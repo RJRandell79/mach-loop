@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { scene } from '../../core/stage.js';
 import { waterU } from './river.js';
-import { MOUTH } from './route.js';
+import { canyonRoot, MOUTH } from './route.js';
 import { GX, GZ, MX0 } from './shore.js';
 import { tWave } from '../../terrain/textures.js';
 import { DISC } from '../../weather/sun.js';
@@ -55,4 +54,4 @@ const seaMat = new THREE.ShaderMaterial({
 export const sea = new THREE.Mesh(new THREE.CircleGeometry(4950, 48).rotateX(-Math.PI / 2), seaMat);
 sea.frustumCulled = false;
 sea.visible = false;
-scene.add(sea);
+canyonRoot.add(sea);

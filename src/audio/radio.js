@@ -1,5 +1,3 @@
-import voicesUrl from './voices.mp3?url';
-import VOICE_AT from './voices.json';
 import { radio, sound } from './state.js';
 import { call, onAir, spoken } from '../career/callsign.js';
 import { readBytes } from '../core/bytes.ts';
@@ -76,7 +74,7 @@ function squelch(on) {
 export function loadVoices(f) {
   if (f.voice !== undefined) return;
   f.voice = null;
-  readBytes(voicesUrl)
+  readBytes(mission.radio.url)
     .then((raw) =>
       f.ctx.decodeAudioData(
         raw.buffer,
@@ -97,7 +95,7 @@ function say(who, bits) {
   if (!f || !f.voice || !spoken || !sound.on || !sound.live || f.ctx.state !== 'running') return 0;
   radio.clip = f.speak(
     f.voice,
-    bits.map((b) => VOICE_AT[who][b]).filter(Boolean),
+    bits.map((b) => mission.radio.pieces[who][b]).filter(Boolean),
     1 + 0.07 * clamp(state.speed - 1, 0, 1),
   );
   radio.talking = true;
@@ -153,4 +151,13 @@ on('callsign', (changed) => {
 });
 on('voices', () => {
   if (!spoken) hush();
+});
+// Each run has its own recordings
+on('mission', () => {
+  stopRadio();
+  radio.said = 0;
+  if (sound.fx) {
+    sound.fx.voice = undefined;
+    loadVoices(sound.fx);
+  }
 });

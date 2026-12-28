@@ -1335,3 +1335,72 @@ input[type='range']::-moz-range-thumb {
   max-width: 36ch;
   line-height: 1.45;
 }
+
+/* Which way to the next marker, when there's more than one way to go */
+#way {
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.3em;
+  fill: #ffb566;
+  vertical-align: -0.04em;
+  transition: transform 0.12s linear;
+}
+#way[hidden] {
+  display: none;
+}
+/* Choosing a run */
+#runs-pick {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: rgba(38, 24, 34, 0.42);
+}
+#runs-pick button {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  color: rgba(255, 244, 230, 0.82);
+  background: none;
+  cursor: pointer;
+}
+#runs-pick button[aria-pressed='true'] {
+  background: #ffb066;
+  color: #2a1a18;
+}
+#runs-pick button[aria-busy='true'] {
+  opacity: 0.6;
+}
+#runs-pick button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+#title.entry #runs-pick {
+  display: none;
+}
+body.moving #title {
+  pointer-events: none;
+}
+@media (max-height: 520px) {
+  #runs-pick {
+    margin-bottom: 6px;
+  }
+  #runs-pick button {
+    min-height: 34px;
+  }
+}
+/* Map credit, small but readable */
+#credit {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: rgba(255, 244, 230, 0.72);
+}
+#credit:empty {
+  display: none;
+}

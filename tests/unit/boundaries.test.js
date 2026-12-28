@@ -22,6 +22,11 @@ const within =
   (f) =>
     dirs.some((d) => f.startsWith(d + '/'));
 
+it('nothing outside the Mach Loop depends on it, and no run depends on another', () => {
+  const loader = 'missions/index.js';
+  expect(breaks((f) => !f.startsWith('missions/mach-loop/') && f !== loader, within('missions/mach-loop'))).toEqual([]);
+  expect(breaks(within('missions/mach-loop'), within('missions/canyon'))).toEqual([]);
+});
 it('only the canyon knows about the canyon', () => {
   expect(breaks((f) => !f.startsWith('missions/canyon/'), within('missions/canyon'))).toEqual([]);
 });

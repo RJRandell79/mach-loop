@@ -286,6 +286,31 @@ export function makeSound(ctx) {
         },
       };
     },
+    // Hitting the ground: a deep thump, then debris and an echo off the hills
+    impact() {
+      const t = ctx.currentTime;
+      for (const [at, loud, low, long] of [
+        [0, 0.9, 420, 1.5],
+        [0.42, 0.2, 260, 1.8],
+      ]) {
+        const s = ctx.createBufferSource(),
+          f = ctx.createBiquadFilter(),
+          g = ctx.createGain(),
+          b = ctx.createBuffer(1, ctx.sampleRate * long, ctx.sampleRate),
+          d = b.getChannelData(0),
+          r = rng(9 + at * 10);
+        for (let i = 0, v = 0; i < d.length; i++) d[i] = v = v * 0.86 + (r() * 2 - 1) * 0.5;
+        s.buffer = b;
+        f.type = 'lowpass';
+        f.frequency.setValueAtTime(low * 5, t + at);
+        f.frequency.exponentialRampToValueAtTime(low * 0.3, t + at + long);
+        g.gain.setValueAtTime(0, t + at);
+        g.gain.linearRampToValueAtTime(loud, t + at + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, t + at + long);
+        s.connect(f).connect(g).connect(talk);
+        s.start(t + at);
+      }
+    },
     level(v, t, k = 0.12) {
       set(out.gain, v, t, k);
     },

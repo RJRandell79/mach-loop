@@ -128,6 +128,47 @@ const sound = await page.evaluate(async () => {
 });
 assert.ok(sound.live && sound.voice && sound.at < 0.3 && sound.length > 40, JSON.stringify(sound));
 step(`sound running, ${sound.length.toFixed(0)}s of radio recordings unpacked`);
+// The other run
+await page.keyboard.press('Escape');
+await page.locator('[data-run="mach-loop"]').tap();
+await page.waitForFunction(
+  () => window.__game.mission.id === 'mach-loop' && !document.body.classList.contains('moving'),
+  null,
+  { timeout: 60000 },
+);
+await run(page, 1);
+assert.equal(await text(page, 'run-name'), 'Mach Loop');
+assert.match(await text(page, 'credit'), /Contains OS data © Crown copyright/);
+step('switches to the Mach Loop, with its map credit');
+await page.locator('#ranked').tap();
+await page.locator('#takeoff').tap();
+await page.waitForTimeout(700);
+await run(page, 1.5);
+assert.match(await text(page, 'said'), /entering Route Mike/);
+assert.equal(await text(page, 'bname'), 'to start line');
+assert.equal(await shown(page, 'way'), true);
+step('radio, start line and direction arrow');
+const crashed = await page.evaluate(() => {
+  const G = window.__game;
+  G.keyIn.u = 1;
+  for (let i = 0; i < 720 && !G.S.crashed; i++) G.tick(1 / 60);
+  G.keyIn.u = 0;
+  return G.S.crashed;
+});
+assert.equal(crashed, true);
+await page.waitForTimeout(3200);
+await run(page, 0.5);
+assert.equal(await page.evaluate(() => window.__game.S.crashed), false);
+step('flying into the ground ends the run, and the jet comes back');
+await page.keyboard.press('Escape');
+await page.locator('[data-run="canyon"]').tap();
+await page.waitForFunction(() => window.__game.mission.id === 'canyon' && !document.body.classList.contains('moving'));
+await run(page, 2);
+assert.equal(await text(page, 'run-name'), 'Canyon Run');
+assert.match(await text(page, 'bname'), /canyon mouth|bridge/);
+step('and back to the canyon');
+await page.reload();
+await page.waitForFunction(() => window.__game && document.getElementById('cover').classList.contains('off'));
 assert.deepEqual(errors, []);
 await chrome.close();
 console.log('All screens work');

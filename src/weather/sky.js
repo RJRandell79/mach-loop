@@ -5,7 +5,7 @@ import { NOISE } from '../terrain/material.js';
 import { HAZE } from './haze.js';
 import { DISC } from './sun.js';
 /* Sky dome: gradient, sun, cirrus and hazy ridgelines */
-export const skyU = { uSea: { value: 0 } };
+export const skyU = { uSea: { value: 0 }, uHills: { value: 1 } };
 export const sky = new THREE.Mesh(
   new THREE.SphereGeometry(4600, 48, 32),
   new THREE.ShaderMaterial({
@@ -14,7 +14,7 @@ export const sky = new THREE.Mesh(
     fog: false,
     uniforms: skyU,
     vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `varying vec3 vD; uniform float uSea; ${HAZE} ${NOISE}
+    fragmentShader: `varying vec3 vD; uniform float uSea,uHills; ${HAZE} ${NOISE}
   float fb(vec2 p){ return pn(p,4096.)*.5+pn(p*2.1,4096.)*.27+pn(p*4.3,4096.)*.15+pn(p*8.9,4096.)*.08; }
   void main(){
     vec3 d = normalize(vD); float s = max(dot(d, ${glslVec3(DISC)}), 0.), h = max(d.y, 0.);
@@ -28,7 +28,7 @@ export const sky = new THREE.Mesh(
     col += vec3(1.,.5,.2)*pow(s, 60.)*.7 + vec3(1.,.62,.3)*pow(s, 700.)*2.;
     col = mix(col, vec3(9.,5.4,2.4), smoothstep(.99945, .9997, s));
     vec2 q = normalize(d.xz);
-    float land = mix(1., smoothstep(-.05,.45,q.y), uSea), r1 = (.035 + .10*fb(q*5.+20.))*land-(1.-land)*.01, r2 = (.012 + .085*fb(q*9.+60.))*land-(1.-land)*.01;
+    float land = mix(1., smoothstep(-.05,.45,q.y), uSea)*uHills, r1 = (.035 + .10*fb(q*5.+20.))*land-(1.-land)*.01, r2 = (.012 + .085*fb(q*9.+60.))*land-(1.-land)*.01;
     col = mix(col, mix(hz, vec3(.34,.20,.17), .16), smoothstep(.0016, -.0016, d.y-r1));
     col = mix(col, mix(hz, vec3(.30,.17,.14), .24), smoothstep(.0016, -.0016, d.y-r2));
     col = mix(col, hz, smoothstep(.03, -.02, d.y));

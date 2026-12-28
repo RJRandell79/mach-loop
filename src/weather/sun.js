@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TOUCH } from '../core/device.js';
 import { Vector3 } from '../core/math.js';
+import { world } from '../core/mission.ts';
 import { _a, _f, _s, _u, UP } from '../core/scratch.js';
 import { camera, scene } from '../core/stage.js';
 import { pose, state } from '../core/state.js';
@@ -30,7 +31,7 @@ export function followSun() {
   const c = _a.copy(state.mode === 'flyby' ? pose.pos : camera.position);
   camera.getWorldDirection(_f);
   c.addScaledVector(_f, state.mode === 'flyby' ? 20 : 135);
-  c.y = 40;
+  c.y = world.shadeLevel(c.x, c.z);
   const r = _s.crossVectors(UP, SUN).normalize(),
     u = _u.crossVectors(SUN, r),
     px = 380 / sun.shadow.mapSize.x;

@@ -38,5 +38,5 @@ export function stepDust() {
   dustU.uC.value.copy(camera.position);
   dustU.uV.value.copy(pose.fwd).multiplyScalar(-(1 + 7 * state.speed));
   dustU.uO.value = state.playing ? 0.07 + 0.13 * state.speed : 0;
-  dust.visible = state.mode !== 'flyby' || shot.kind === 'wing' || shot.kind === 'nose';
+  dust.visible = !state.crashed && (state.mode !== 'flyby' || shot.kind === 'wing' || shot.kind === 'nose');
 }

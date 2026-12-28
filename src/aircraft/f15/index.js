@@ -6,6 +6,7 @@ import { world } from '../../core/mission.ts';
 import { pose, state } from '../../core/state.js';
 /* What the F-15 does as it flies: position, moving tail and ailerons, burners and lights */
 export function stepAircraft(dt) {
+  jet.visible = !state.crashed;
   jet.position.copy(pose.pos);
   jet.quaternion.copy(pose.quat);
   jet.updateMatrixWorld();

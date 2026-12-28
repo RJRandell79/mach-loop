@@ -3,9 +3,12 @@ import { setCam } from '../cameras/index.js';
 import { call, CALL_MAX, CALL_MIN, onAir, setCall, setSpoken, spoken, tidy } from '../career/callsign.js';
 import { TOUCH } from '../core/device.js';
 import { byId } from '../core/dom.js';
-import { emit } from '../core/events.ts';
+import { emit, notify, on } from '../core/events.ts';
+import { mission } from '../core/mission.ts';
 import { state } from '../core/state.js';
+import { save } from '../core/storage.ts';
 import { endDemo, startDemo } from '../missions/demo.js';
+import { openRun } from '../missions/index.js';
 import { setManual, setPlay, startRun } from '../missions/session.js';
 import { dropRun } from '../scoring/run.js';
 import { showCard } from './results.js';
@@ -112,3 +115,33 @@ byId('place').onclick = () => {
   showTitle(true);
   showBoard(true);
 };
+
+/* Which run: the title, its details and a switch between them */
+const names = [...byId('runs-pick').querySelectorAll('button')];
+on('mission', () => {
+  document.title = byId('run-name').textContent = mission.name;
+  byId('ranked').lastElementChild.textContent = mission.words.title;
+  for (const b of names) b.setAttribute('aria-pressed', b.dataset.run === mission.id);
+  byId('credit').textContent = mission.words.credit || '';
+  byId('sea').lastChild.textContent = mission.words.restart;
+  byId('sea').title = `${mission.words.restart} again (R)`;
+  topLine();
+});
+for (const b of names)
+  b.onclick = async () => {
+    if (b.dataset.run === mission.id || document.body.classList.contains('moving')) return;
+    document.body.classList.add('moving');
+    byId('haze').classList.add('on');
+    b.setAttribute('aria-busy', 'true');
+    await new Promise((r) => setTimeout(r, 380));
+    try {
+      await openRun(b.dataset.run);
+      save('run', b.dataset.run);
+      showTitle(true);
+    } catch (e) {
+      notify("That run couldn't be loaded. Check your connection", 3600);
+    }
+    b.removeAttribute('aria-busy');
+    byId('haze').classList.remove('on');
+    document.body.classList.remove('moving');
+  };

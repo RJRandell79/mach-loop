@@ -39,6 +39,12 @@ function showResults({ rows, total, old, record, best, place, rank }) {
   );
 }
 on('run:finish', showResults);
+on('run:crash', ({ rows, total, best }) => {
+  showResults({ rows, total, best, old: best, record: false, place: 0, rank: 0 });
+  byId('done').textContent = call ? `${call}, you hit the ground` : 'You hit the ground';
+  byId('verdict').textContent = 'Crashed. Only finished runs go on the leaderboard';
+  byId('next').textContent = best ? `Your best is ${formatNumber(best)}` : '';
+});
 on('run:debrief', (said) => {
   byId('call').textContent = said;
   byId('call').hidden = !said;

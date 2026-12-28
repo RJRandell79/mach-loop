@@ -167,7 +167,7 @@ export function stepMist(dt) {
   // Low over the river the wash lifts two plumes of spray; over sand it lifts dust
   rightOf(Math.atan2(pose.fwd.x, pose.fwd.z), _r);
   const gy = world.groundAt(pose.pos.x - pose.fwd.x * 7, pose.pos.z - pose.fwd.z * 7),
-    wet = gy < 0.1,
+    wet = world.isWater(pose.pos.x - pose.fwd.x * 7, pose.pos.z - pose.fwd.z * 7),
     clr = pose.pos.y - Math.max(0, gy),
     force = (1 - smoothstep(clr, wet ? 6 : 5, wet ? 23 : 15)) * Math.min(1.25, 0.45 + state.speed * 0.55);
   state.spray = force;
@@ -183,7 +183,7 @@ export function stepMist(dt) {
           x = pose.pos.x - pose.fwd.x * back + _r.x * off,
           z = pose.pos.z - pose.fwd.z * back + _r.z * off,
           g = world.groundAt(x, z),
-          w = g < 0.1,
+          w = world.isWater(x, z),
           y = Math.max(0, g) + 0.3 + rnd() * (1.2 + along * 0.22) * force,
           fine = w && rnd() < 0.42,
           out = s * (5 + rnd() * 10) * force,
@@ -191,7 +191,7 @@ export function stepMist(dt) {
         if (
           w &&
           world.groundAt(x + (pose.fwd.x * v * 0.6 + _r.x * out) * 0.5, z + (pose.fwd.z * v * 0.6 + _r.z * out) * 0.5) >
-            0.5
+            (g > 0.1 ? g : 0) + 0.5
         )
           continue; // river spray stays over the river
         puff(x, y, z, {

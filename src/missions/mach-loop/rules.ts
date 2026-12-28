@@ -1,0 +1,56 @@
+import type { Rules, Words } from '../../core/types.ts';
+import { markers, next } from './course.ts';
+
+/** Jets in Wales normally keep above 250 ft. Here, going under it is how you score. */
+const LIMIT = 76;
+
+export const RULES: Rules = {
+  started: () => next > 0,
+  low: [LIMIT, 38],
+  rock: 72,
+  isTight: ({ clear }) => clear < LIMIT,
+  laps: 1,
+  bridges: markers.length - 1,
+  set: markers.length - 1,
+  minimum: 8,
+  par: 210,
+  isFinish: (gate) => gate === markers[markers.length - 1],
+};
+export const PAY: Record<string, number> = {
+  low: 20,
+  deck: 45,
+  rock: 45,
+  turn: 40,
+  hard: 70,
+  bridge: 400,
+  tight: 400,
+  sweep: 3000,
+  clean: 1500,
+  par: 3000,
+  second: 60,
+}; // rates are per 100 m
+export const RANKS: [number, string][] = [
+  [0, 'Cadet'],
+  [8000, 'Pilot'],
+  [14000, 'Wingman'],
+  [20000, 'Flight lead'],
+  [27000, 'Ace'],
+  [36000, 'Legend'],
+];
+export const WORDS: Words = {
+  gate: 'marker',
+  gates: 'markers',
+  passed: (g) => g.name,
+  missed: (g) => `Missed ${g.label}`,
+  tight: (g) => `${g.name}, under 250 ft`,
+  sweep: 'The full loop',
+  rows: {
+    gates: (n, of) => `Markers, ${n} of ${of}`,
+    tight: 'Markers under 250 ft',
+    sweeps: (n) => (n ? 'The full loop' : 'The full loop, not flown'),
+  },
+  hint: 'Missed. Fly between the amber brackets',
+  restart: 'From the river',
+  title: 'Once round, target 3:30',
+  credit: 'Contains OS data © Crown copyright and database right 2026',
+};

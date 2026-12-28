@@ -28,5 +28,9 @@ export const state = {
   offT: 0,
   count: 0,
   flying: false,
+  crashed: false,
+  warned: false,
+  vap: 0,
+  spray: 0,
 };
 export const pose = { pos: new Vector3(), fwd: new Vector3(0, 0, 1), quat: new THREE.Quaternion() };

@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { Build } from '../../core/build.js';
 import { colour, smoothstep } from '../../core/math.js';
-import { scene } from '../../core/stage.js';
 import { state } from '../../core/state.js';
 import { chunks } from './rock.js';
-import { bridgeGap, BRIDGES, centreAt, CHUNK, MOUTH, seaOn, slopeAt } from './route.js';
+import { bridgeGap, BRIDGES, canyonRoot, centreAt, CHUNK, MOUTH, seaOn, slopeAt } from './route.js';
 import { RULES } from './rules.js';
 import { run } from '../../scoring/run.js';
 // Amber corners mark the way under each bridge while you have control
@@ -62,7 +61,7 @@ const lineMark = (() => {
   m.position.set(centreAt(MOUTH), 0, MOUTH);
   m.rotation.y = Math.atan2(slopeAt(MOUTH), 1);
   m.visible = false;
-  scene.add(m);
+  canyonRoot.add(m);
   return m;
 })();
 const AMBER = new THREE.Color(1.9, 1.05, 0.36),

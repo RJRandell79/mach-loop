@@ -3,8 +3,8 @@ import { formatClock, formatNumber } from '../core/format.js';
 import { lerp, smoothstep } from '../core/math.js';
 import { mission } from '../core/mission.ts';
 import { BASE, state } from '../core/state.js';
+import { controls } from '../flight/index.js';
 import { G_LIMIT } from '../flight/load.js';
-import { reading } from '../flight/step.js';
 import { best, enterRun } from './leaderboard.js';
 import { rankOf } from './ranks.js';
 /* ───────────────────────── The scored run ──────────────────────────────
@@ -101,37 +101,30 @@ function earn(cat, base, flat) {
   return n;
 }
 
-function scoreGate({ gate, under, out, above, side }) {
+function scoreGate({ gate, under, out, ...pass }) {
   // called as the jet passes a gate
-  const { rules, pay } = mission;
+  const { rules, pay, words } = mission;
   if (gate.index === 0) run.sweep = 0;
   if (out) emit('pop', 'bridge', 'Blacked out. No points', 1800);
   else if (under) {
     run.under++;
     run.sweep++;
     chain('bridge');
-    const tight = above < 9 || side < 7;
+    const tight = rules.isTight(pass);
     let n = earn('bridge', pay.bridge);
     if (tight) n += earn('tight', pay.tight);
-    emit(
-      'pop',
-      'bridge',
-      tight
-        ? `Tight squeeze, ${gate.name.toLowerCase()} +${formatNumber(n)}`
-        : `Under the ${gate.label} +${formatNumber(n)}`,
-      1800,
-    );
+    emit('pop', 'bridge', `${tight ? words.tight(gate) : words.passed(gate)} +${formatNumber(n)}`, 1800);
     if (gate.index === rules.set - 1 && run.sweep === rules.set) {
       run.sweeps++;
       run.cat.sweep += pay.sweep;
       run.score += pay.sweep;
-      emit('pop', 'sweep', `All five bridges +${formatNumber(pay.sweep)}`, 2400);
+      emit('pop', 'sweep', `${words.sweep} +${formatNumber(pay.sweep)}`, 2400);
     }
   } else {
     run.links = Math.max(0, run.links - 2);
     run.mult = 1 + (run.links >> 1);
     run.sweep = -9;
-    emit('pop', 'bridge', `Over the ${gate.label}. No points`, 1800);
+    emit('pop', 'bridge', `${words.missed(gate)}. No points`, 1800);
   }
   if (rules.isFinish(gate, run.lap)) finishRun();
 }
@@ -155,9 +148,9 @@ export function stepRun(dt) {
   const { rules, pay } = mission;
   if (dt <= 0) return;
   if (run.ready) {
-    if (state.manual && state.z >= rules.start && run.was) beginRun();
-    else if (state.z >= rules.start) run.ready = false;
-    run.was = state.manual && state.z < rules.start;
+    if (state.manual && rules.started() && run.was) beginRun();
+    else if (rules.started()) run.ready = false;
+    run.was = state.manual && !rules.started();
   }
   if (!run.on) return;
   run.t += dt;
@@ -174,10 +167,13 @@ export function stepRun(dt) {
     return;
   }
   run.awake = true;
-  const { offset, wall, clear } = reading();
+  const { offset, wall, clear } = controls().reading();
   const rate = {
-    low: clear < 10 ? pay.deck : clear < 20 ? pay.low : 0,
-    rock: wall < 15 && Math.abs(offset) > 16 && Math.abs(state.ix) > 0.12 && Math.abs(state.held) < 0.02 ? pay.rock : 0,
+    low: clear < rules.low[1] ? pay.deck : clear < rules.low[0] ? pay.low : 0,
+    rock:
+      wall < rules.rock && Math.abs(offset) > 16 && Math.abs(state.ix) > 0.12 && Math.abs(state.held) < 0.02
+        ? pay.rock
+        : 0,
     turn: will && state.g > 7 ? pay.hard : will && state.g > G_LIMIT ? pay.turn : 0,
   };
   let busy = false;
@@ -219,19 +215,24 @@ export function stepRun(dt) {
   }
 }
 
+// What the run earned, line by line
+function breakdown() {
+  const { rules, words } = mission;
+  return [
+    ['Low flying', run.cat.low],
+    ['Close to rock', run.cat.rock],
+    ['Hard turns', run.cat.turn],
+    [words.rows.gates(run.under, rules.bridges), run.cat.bridge],
+    [words.rows.tight, run.cat.tight],
+    [words.rows.sweeps(run.sweeps, rules.laps), run.cat.sweep],
+  ];
+}
 // Add the bonuses, put the run on the leaderboard and hand over the breakdown
 function finishRun() {
   const { rules, pay } = mission;
   run.on = false;
-  const rows = [
-    ['Low flying', run.cat.low],
-    ['Close to rock', run.cat.rock],
-    ['Hard turns', run.cat.turn],
-    [`Bridges, ${run.under} of ${rules.bridges}`, run.cat.bridge],
-    ['Tight squeezes', run.cat.tight],
-    [`Clean sweeps, ${run.sweeps} of ${rules.laps}`, run.cat.sweep],
-  ];
-  const enough = run.under >= rules.minimum,
+  const rows = breakdown(),
+    enough = run.under >= rules.minimum,
     clean = run.outs || !enough ? 0 : pay.clean,
     spare = Math.floor(rules.par - run.t + 0.0001),
     time = spare >= 0 && enough ? pay.par + spare * pay.second : 0;
@@ -246,3 +247,12 @@ function finishRun() {
     place = enterRun(total, run.t);
   emit('run:finish', { rows, total, old, record, best: best.score, place, rank: rankOf(total), outs: run.outs });
 }
+
+// Hitting the ground ends the run where it is. The score is shown but not kept
+on('crash', () => {
+  if (!run.on && !run.ready) return;
+  const flown = run.on;
+  run.on = run.ready = false;
+  if (flown) emit('run:crash', { rows: breakdown(), total: Math.round(run.score), best: best.score });
+  else emit('run:drop');
+});

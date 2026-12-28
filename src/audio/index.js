@@ -1,7 +1,7 @@
 import { makeSound } from './engine.js';
 import { loadVoices } from './radio.js';
 import { radio, sound } from './state.js';
-import { emit } from '../core/events.ts';
+import { emit, on } from '../core/events.ts';
 import { state } from '../core/state.js';
 import { save } from '../core/storage.ts';
 export const AC = window.AudioContext || window.webkitAudioContext;
@@ -50,7 +50,11 @@ export function stepSound(dt) {
     return;
   }
   const t = f.ctx.currentTime;
-  f.level(sound.on && state.playing ? (radio.talking ? 0.62 : 1) : 0, t, state.playing ? 0.18 : 0.07);
+  f.level(
+    sound.on && state.playing ? (state.crashed ? 0.02 : radio.talking ? 0.62 : 1) : 0,
+    t,
+    state.playing ? 0.18 : 0.07,
+  );
   f.scoop(radio.talking, t);
   if (sound.on && state.playing) f.step(t, dt);
 }
@@ -60,4 +64,7 @@ document.addEventListener('visibilitychange', () => {
     if (document.hidden) c.suspend();
     else if (sound.on) c.resume().catch(() => {});
   }
+});
+on('crash', () => {
+  if (sound.fx && sound.on && sound.live) sound.fx.impact();
 });

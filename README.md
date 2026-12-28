@@ -2,7 +2,10 @@
 
 Low-level jet flying in the browser, built with Three.js.
 
-There's one run so far. **Canyon Run** starts out at sea, then takes an F-15 through five laps of a canyon and under 27 bridges. Next is free flight over the real Mach Loop in Wales, from Ordnance Survey height data.
+There are two runs, both in an F-15:
+
+- **Mach Loop:** free flight over 50 km by 40 km of mid-Wales at its real size, from Ordnance Survey data. In along the River Dyfi, then once round the valleys that jets really train in.
+- **Canyon Run:** in from the sea, then five laps of a canyon and under 27 bridges. The jet is guided, so there's nothing to crash into.
 
 ## Getting started
 
@@ -19,21 +22,22 @@ npm run build:single   # one file that opens on its own, in dist-single/index.ht
 
 ## How it fits together
 
-| Folder | What's in it |
-|---|---|
-| `core/` | Main loop, drawing, shared state, saved data, messages between systems |
-| `input/` | Touch stick and keyboard |
-| `aircraft/` | One folder per aircraft: model, paint, moving parts, cockpit |
-| `flight/` | Guided flight, G-force, the pilot's position |
-| `terrain/` | Rock and soil textures, lit materials, trees and boulders |
-| `weather/` | Sun, sky and haze |
-| `effects/` | Vapour, spray, dust, glow, motion blur |
-| `missions/` | The runs, starting and restarting them, and the demo |
-| `scoring/` | Points, multiplier, ranks, leaderboard |
-| `career/` | Callsign. The logbook will go here |
-| `audio/` | Engine and wind sounds, radio voices |
-| `cameras/` | Chase, cockpit and fly-by |
-| `ui/` | Title, racing screen, results |
+| Folder       | What's in it                                                                |
+| ------------ | --------------------------------------------------------------------------- |
+| `core/`      | Main loop, drawing, shared state, saved data, messages between systems      |
+| `input/`     | Touch stick and keyboard                                                    |
+| `aircraft/`  | One folder per aircraft: model, paint, moving parts, cockpit                |
+| `flight/`    | Free flight (`free.ts`), guided flight (`guided.js`), G-force               |
+| `geography/` | Real places: height and land cover from map data                            |
+| `terrain/`   | Ground that sharpens as you approach (`land.ts`), woods, villages, textures |
+| `weather/`   | Sun, sky and haze                                                           |
+| `effects/`   | Vapour, spray, dust, glow, motion blur                                      |
+| `missions/`  | The runs, starting and restarting them, and the demo                        |
+| `scoring/`   | Points, multiplier, ranks, leaderboard                                      |
+| `career/`    | Callsign. The logbook will go here                                          |
+| `audio/`     | Engine and wind sounds, radio voices                                        |
+| `cameras/`   | Chase, cockpit and fly-by                                                   |
+| `ui/`        | Title, racing screen, results                                               |
 
 Three rules keep them apart. `npm test` checks the imports behind the first two:
 
@@ -45,30 +49,33 @@ Three rules keep them apart. `npm test` checks the imports behind the first two:
 
 ### Adding a run
 
-1. Make a folder in `missions/` that exports a `Mission`: its world, rules, points, ranks and radio lines.
-2. Add it to `RUNS` in `missions/index.js`.
+1. Make a folder in `missions/` that exports a `Mission`: its world, rules, points, ranks, wording and radio lines.
+2. Add it to `RUNS` in `missions/index.js`, and a button for it to `runs-pick` in `index.html`.
 
-Open it with `?run=its-name`. The title screen doesn't have a chooser yet, because there's only one run.
+A run is flown `'free'` or `'guided'`. A free world needs a `route` for the autopilot. A guided one needs a `guide` line with edges.
 
-Only guided flight exists today, so a new world needs a `guide` line to follow. Free flight will remove that.
+For a real place in Great Britain, copy `tools/regions/mach-loop.json`, change the area and the points along the route, and run `tools/prepare_region.py`. The notes at the top say what to download. It finds the way along the valleys, sets a safe height for the autopilot and writes everything the run needs, about 2.5 MB.
 
 ### Changing how it plays
 
-| To change | Look in |
-|---|---|
-| Points, ranks, target time | `missions/canyon/rules.js` |
-| How much speed pays, how long the multiplier lasts | Top of `scoring/run.js` |
-| Pull down to climb, or push | `PULL_TO_CLIMB` in `flight/guided.js` |
-| When you black out | `flight/load.js` |
-| Radio lines | `missions/canyon/radio.js`. New words also need recording in `audio/voices.mp3` |
+| To change                                                                                 | Look in                                                                         |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Points, ranks, target time                                                                | `rules` in each run's folder                                                    |
+| Free flight: how tightly it turns, what climbing and turning cost, what counts as a crash | The numbers at the top of `flight/free.ts`                                      |
+| How much speed pays, how long the multiplier lasts                                        | Top of `scoring/run.js`                                                         |
+| Pull down to climb, or push                                                               | `PULL_TO_CLIMB` in `flight/guided.js`                                           |
+| When you black out                                                                        | `flight/load.js`                                                                |
+| Radio lines                                                                               | `radio` in each run's folder. New words also need recording in its `voices.mp3` |
 
 ## Checks
 
 ```
-npm test                               # scoring, saved scores and the rules above, in a second
+npm test                               # scoring, saved scores, real summit heights and the rules above, in a second
 npx playwright install chromium        # once, before the slower checks
-npm run test:play                      # simulated pilots fly the original and this version: scores and paths must match
-node tests/play/pictures.mjs           # 30 pictures of each, compared pixel by pixel
+npm run test:play                      # the canyon: simulated pilots must score exactly as they did in the original
+node tests/play/pictures.mjs           # the canyon: 30 pictures, compared with the original pixel by pixel
+node tests/play/loop.mjs               # the Mach Loop: the autopilot gets round safely, pilots can finish and crash
+node tests/play/look.mjs out chase:41500   # take pictures anywhere along the loop
 node tests/play/session.mjs            # every screen, with real taps and keys
 npm run types
 ```
@@ -83,11 +90,12 @@ Callsign, settings and scores stay in the player's browser. Each run has its own
 
 ## Credits
 
-| | Source | Terms |
-|---|---|---|
-| Three.js 0.170.0 | threejs.org | MIT |
-| F-15 model | ["F-15 Eagle"](https://www.summerengine.com/asset-store/f-15-eagle-b27fdc1f) by kaarosukamikazen, repainted and re-packed | Listed as "Free", which the store [defines as CC0](https://docs.summerengine.com/art-system/licensing). It was AI-generated from a reference image whose source isn't given |
-| Pilot's voice | Piper voice trained on the CSTR VCTK Corpus, University of Edinburgh | CC BY 4.0, **credit required** |
-| Control's voice | Piper "cori" voice, trained on LibriVox recordings | Public domain |
+|                                            | Source                                                                                                                    | Terms                                                                                                                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Three.js 0.170.0                           | threejs.org                                                                                                               | MIT                                                                                                                                                                         |
+| Heights, water, woods, roads and buildings | [OS Terrain 50 and OS VectorMap District](https://osdatahub.os.uk/downloads/open)                                         | Open Government Licence. **"Contains OS data © Crown copyright and database right 2026" must be shown**, and is, on the title screen                                        |
+| F-15 model                                 | ["F-15 Eagle"](https://www.summerengine.com/asset-store/f-15-eagle-b27fdc1f) by kaarosukamikazen, repainted and re-packed | Listed as "Free", which the store [defines as CC0](https://docs.summerengine.com/art-system/licensing). It was AI-generated from a reference image whose source isn't given |
+| Pilot's voice                              | Piper voice trained on the CSTR VCTK Corpus, University of Edinburgh                                                      | CC BY 4.0, **credit required**                                                                                                                                              |
+| Control's voice                            | Piper "cori" voice, trained on LibriVox recordings                                                                        | Public domain                                                                                                                                                               |
 
 The pilot's voice was built on another Piper voice, "lessac", which has its own terms. Check those before any commercial use.

@@ -1,3 +1,5 @@
+import url from './voices.mp3?url';
+import pieces from './voices.json';
 /* What is said on the way in and on the way home */
 // Each line: its subtitle, then the recorded pieces that make it up. ME stands for the three phonetic words
 const ME = 0,
@@ -39,6 +41,8 @@ const HOMING = [
 
 const CLEAR = [(me) => `${me}, you are clear of Route Alpha.`, [ME, 'you are clear of Route Alpha.']];
 export const script = {
+  url,
+  pieces,
   first: FIRST,
   again: AGAIN,
   replies: REPLIES,

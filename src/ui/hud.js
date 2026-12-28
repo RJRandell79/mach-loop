@@ -26,8 +26,10 @@ function showClock(t) {
 }
 let shown = 0;
 // While racing, only what you need in the moment is on screen. Pausing brings everything else back
+// (and after a crash, nothing at all until the dust settles)
 const racing = () =>
-  state.manual && state.playing && (run.on || run.ready) && state.flying && !byId('card').classList.contains('on');
+  state.crashed ||
+  (state.manual && state.playing && (run.on || run.ready) && state.flying && !byId('card').classList.contains('on'));
 const popAt = { x: 0, y: 0, on: false };
 export function placePops(rt) {
   // points appear just under the jet, where you are already looking
@@ -87,7 +89,7 @@ function showRun() {
 }
 /* ───────────────────────── Read-outs ───────────────────────────────── */
 let hudT = 0,
-  wasOut = false;
+  wasOver = '';
 export function readouts(rt) {
   hudT -= rt;
   if (hudT > 0) return;
@@ -96,24 +98,27 @@ export function readouts(rt) {
   byId('gval').textContent = state.g.toFixed(1);
   byId('gbar').style.transform = `scaleX(${clamp(state.g / 10, 0.02, 1).toFixed(3)})`;
   byId('gee').className = state.g > 7 || state.strain > 0.5 ? 'over' : state.g > G_LIMIT ? 'hot' : '';
-  byId('spd').textContent = Math.round(BASE * state.speed * 3.6);
-  byId('alt').textContent = Math.round(pose.pos.y);
-  const out = world.overSea(),
+  byId('spd').textContent = state.crashed ? 0 : Math.round(BASE * state.speed * 3.6);
+  byId('alt').textContent = Math.max(0, Math.round(world.heightNow()));
+  const over = world.surface(),
     card = byId('card').classList.contains('on'),
     next = world.target(racing());
-  if (out !== wasOut) {
-    wasOut = out;
-    byId('above').textContent = out ? 'm above sea' : 'm above river';
+  if (over !== wasOver) {
+    wasOver = over;
+    byId('above').textContent = 'm above ' + over;
   }
+  byId('way').toggleAttribute('hidden', next.bearing === undefined);
+  if (next.bearing !== undefined) byId('way').style.transform = `rotate(${next.bearing.toFixed(2)}rad)`;
   byId('menu').classList.toggle('on', !card && (!run.on || !state.playing));
   byId('sea').classList.toggle('on', !run.on && !card && world.canRestart());
   byId('start').classList.toggle('on', !card);
-  byId('dist').textContent = Math.round(next.distance / 10) * 10 + ' m';
+  byId('dist').textContent =
+    next.distance >= 9995 ? (next.distance / 1000).toFixed(1) + ' km' : Math.round(next.distance / 10) * 10 + ' m';
   byId('bname').textContent = next.text;
 }
 
 const units = () => {
-    byId('unit').textContent = state.count === 1 ? 'bridge' : 'bridges';
+    byId('unit').textContent = state.count === 1 ? mission.words.gate : mission.words.gates;
   },
   tally = () => {
     byId('count').textContent = state.count;
@@ -131,14 +136,20 @@ on('run:drop', () => {
   byId('run').classList.remove('on');
   units();
 });
-on('run:finish', () => byId('run').classList.remove('on'));
+for (const e of ['run:finish', 'run:crash']) on(e, () => byId('run').classList.remove('on'));
+on('mission', () => {
+  state.count = 0;
+  toldOver = false;
+  tally();
+  units();
+});
 on('gate:free', ({ gate, under }) => {
   if (under) {
     tally();
     units();
-    toast(`Under the ${gate.label}`);
+    toast(mission.words.passed(gate));
   } else {
-    toast(state.count || toldOver ? `Over the ${gate.label}` : 'Over the top. Fly underneath to score', 2600);
+    toast(state.count || toldOver ? mission.words.missed(gate) : mission.words.hint, 2600);
     toldOver = true;
   }
 });

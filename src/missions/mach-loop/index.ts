@@ -1,0 +1,129 @@
+import * as THREE from 'three';
+import { readBytes } from '../../core/bytes.ts';
+import { on } from '../../core/events.ts';
+import { wrapA } from '../../core/math.js';
+import { camera, scene } from '../../core/stage.js';
+import { pose, state } from '../../core/state.js';
+import type { Mission, World } from '../../core/types.ts';
+import { run } from '../../scoring/run.js';
+import { TOUCH } from '../../core/device.js';
+import { Region } from '../../geography/region.ts';
+import { Land } from '../../terrain/land.ts';
+import { buildVillages } from '../../terrain/village.ts';
+import { Woods } from '../../terrain/woods.ts';
+import { skyU } from '../../weather/sky.js';
+import { buildBrackets } from './brackets.ts';
+import { aimFrom, followCourse, markers, next, resetCourse, route } from './course.ts';
+import buildingsUrl from './data/buildings.bin?url';
+import coverUrl from './data/cover.webp?url';
+import heightUrl from './data/height.bin?url';
+import info from './data/region.json';
+import { drawMap, prepareMap } from './map.ts';
+import { script } from './radio.ts';
+import { PAY, RANKS, RULES, WORDS } from './rules.ts';
+
+/* The Mach Loop: 50 km by 40 km of mid-Wales at its real size, flown freely */
+let region: Region, land: Land, woods: Woods, brackets: ReturnType<typeof buildBrackets>;
+const root = new THREE.Group();
+let settled = false;
+
+const ahead = () => markers[Math.min(next, markers.length - 1)];
+const away = () => Math.hypot(ahead().x - pose.pos.x, ahead().z - pose.pos.z);
+
+const world: World = {
+  name: 'Mach Loop',
+  gates: markers,
+  route,
+  margin: (x, z) => region.margin(x, z),
+
+  async build(progress) {
+    region = await Region.load(info, heightUrl, coverUrl);
+    await progress();
+    land = new Land(region);
+    root.add(land.group);
+    woods = new Woods(region, land);
+    root.add(woods.group);
+    root.add(buildVillages(region, land, await readBytes(buildingsUrl)));
+    await progress();
+    brackets = buildBrackets(region);
+    root.add(brackets.group);
+    prepareMap(region);
+    followCourse(region);
+    root.visible = false;
+    scene.add(root);
+  },
+  show(on) {
+    root.visible = on;
+    if (!on) return;
+    camera.far = 42000;
+    skyU.uHills.value = 0;
+    skyU.uSea.value = 0;
+    (scene.fog as THREE.FogExp2).density = 0.000082;
+  },
+  reset: resetCourse,
+
+  groundAt: (x, z) => region.groundAt(x, z),
+  isWater: (x, z) => region.isWater(x, z),
+  sunlit: (x, y, z) => land.sunlit(x, y, z),
+  shadeLevel: (x, z) => region.rough(x, z) + 20,
+
+  // markers are light, not something to shake the jet or echo off
+  past: () => 1e9,
+  gap: (gate) => Math.hypot((gate as (typeof markers)[0]).x - pose.pos.x, gate.z - pose.pos.z),
+  overSea: () => region.rough(pose.pos.x, pose.pos.z) < 0.25,
+  surface: () => (world.overSea() ? 'sea' : 'ground'),
+  heightNow: () => pose.pos.y - region.groundAt(pose.pos.x, pose.pos.z),
+  canRestart: () => Math.hypot(pose.pos.x - start.x, pose.pos.z - start.z) > 5000,
+  next: () => [away(), ahead()],
+  target() {
+    const m = ahead(),
+      bearing = -wrapA(Math.atan2(m.x - pose.pos.x, m.z - pose.pos.z) - Math.atan2(pose.fwd.x, pose.fwd.z));
+    return {
+      distance: away(),
+      text:
+        run.ready && m.place === 0
+          ? 'to start line'
+          : run.on && m.place === markers.length - 1
+            ? 'to finish'
+            : `to ${m.label}`,
+      bearing: state.manual ? bearing : undefined,
+    };
+  },
+
+  animate() {},
+  place(view) {
+    const eye = (view as THREE.Camera).position;
+    if (!settled) {
+      land.settle(eye, state.t);
+      for (let i = 0; i < 40 && woods.update(eye, 40) > 0; i++);
+      settled = true;
+    } else {
+      const left = land.update(eye, state.t, TOUCH ? 1 : 2);
+      woods.update(eye, left > 2 ? 0.5 : 1);
+    }
+    brackets.step(pose.pos);
+    state.open = 1;
+  },
+  drawMap,
+  mapSpan: '5 KM',
+  gatePoint: (_, out) => out.set(ahead().x, region.rough(ahead().x, ahead().z) + 80, ahead().z),
+};
+const start = route.at(route.start, new THREE.Vector3());
+
+// A jump to somewhere new needs its ground straight away
+on('cut', () => {
+  settled = false;
+  if (region) aimFrom(route.nearest(pose.pos.x, pose.pos.z));
+});
+
+export const machLoop: Mission = {
+  id: 'mach-loop',
+  name: 'Mach Loop',
+  flight: 'free',
+  world,
+  rules: RULES,
+  pay: PAY,
+  ranks: RANKS,
+  words: WORDS,
+  radio: script,
+};

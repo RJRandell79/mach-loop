@@ -1,4 +1,6 @@
+import * as THREE from 'three';
 import { clamp, smoothstep, TAU, wrapTo } from '../../core/math.js';
+import { scene } from '../../core/stage.js';
 import { state } from '../../core/state.js';
 /* ───────────────────────── World constants ─────────────────────────
    The canyon runs along +Z and repeats seamlessly every L metres, so the
@@ -99,3 +101,5 @@ export const setSea = (on) => {
 };
 export const overSea = () => seaOn && state.z < MOUTH;
 export const across = (p) => (p.x - centreAt(p.z)) / Math.sqrt(1 + slopeAt(p.z) ** 2); // metres to port of the river's centre
+export const canyonRoot = new THREE.Group();
+scene.add(canyonRoot);

@@ -1,58 +1,146 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<!-- Pilot's voice: made with a voice trained on the CSTR VCTK Corpus, University of Edinburgh, CC BY 4.0. Control's voice: LibriVox, public domain. -->
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Canyon Run</title>
-</head>
-<body class="titled">
-<canvas id="view" aria-label="3D animation of a jet flying through a canyon"></canvas>
-<div class="vignette"></div>
-<div class="top">
-  <div class="read">
-    <div><span class="big" id="spd">0</span><span class="small">km/h</span></div>
-    <div><span class="big" id="alt">0</span><span class="small" id="above">m above river</span></div>
-    <div id="tally" hidden><span class="big" id="count">0</span><span class="small" id="unit">bridges</span></div>
-  </div>
-  <div class="next"><span class="big" id="dist">0 m</span><span class="small" id="bname">to next bridge</span></div>
-</div>
-<div class="panel" role="group" aria-label="Flight controls">
-  <div class="seg" role="group" aria-label="Camera">
-    <button data-cam="chase" aria-pressed="true">Chase</button>
-    <button data-cam="cockpit" aria-pressed="false">Cockpit</button>
-    <button data-cam="flyby" aria-pressed="false">Fly-by</button>
-  </div>
-  <div class="drive">
-    <button id="play" aria-label="Pause"><svg viewBox="0 0 18 18"><path id="playIcon" d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button>
-    <button id="sound" aria-label="Turn sound on" aria-pressed="false"><svg viewBox="0 0 20 20"><path fill="currentColor" d="M3 7.6v4.8h3.2l4.1 3.4V4.2L6.2 7.6z"/><path id="waves" style="display:none" d="M13 7.3a3.8 3.8 0 0 1 0 5.4M15.4 5a7 7 0 0 1 0 10"/><path id="mute" d="M13.6 7.9l4.2 4.2M17.8 7.9l-4.2 4.2"/></svg></button>
-    <button id="fly" aria-pressed="false" title="Take control of the jet">Fly</button>
-    <div class="speed">
-      <label for="throttle">Speed</label>
-      <input id="throttle" type="range" min="0.4" max="2" step="0.05" value="1">
-      <output id="mult" for="throttle">1.0×</output>
+  <!-- Pilot's voice: made with a voice trained on the CSTR VCTK Corpus, University of Edinburgh, CC BY 4.0. Control's voice: LibriVox, public domain. -->
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Mach Loop</title>
+  </head>
+  <body class="titled">
+    <canvas id="view" aria-label="3D view of a jet flying low"></canvas>
+    <div class="vignette"></div>
+    <div class="top">
+      <div class="read">
+        <div><span class="big" id="spd">0</span><span class="small">km/h</span></div>
+        <div><span class="big" id="alt">0</span><span class="small" id="above">m above river</span></div>
+        <div id="tally" hidden><span class="big" id="count">0</span><span class="small" id="unit">bridges</span></div>
+      </div>
+      <div class="next">
+        <span class="big"
+          ><svg id="way" viewBox="0 0 20 20" aria-hidden="true" hidden><path d="M10 2.5 16 17l-6-3.4L4 17z" /></svg
+          ><span id="dist">0 m</span></span
+        ><span class="small" id="bname"></span>
+      </div>
     </div>
-  </div>
-</div>
-<main id="title"><div class="name"><h1>Canyon Run</h1><p id="best" hidden></p></div>
-<div class="pick" id="choices"><button id="ranked"><b>Start ranked run</b><span>27 bridges, target 2:15</span></button><div class="pair"><button id="demo"><b>Demo flight</b><span>Watch it fly</span></button><button id="scores"><b>Leaderboard</b><span>Top 10 runs</span></button></div><p id="how"></p></div>
-<form id="form" class="pick" autocomplete="off" hidden><label for="callsign">Your callsign</label><input id="callsign" type="text" maxlength="12" placeholder="HAVOC" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="phonetic"><p id="phonetic" aria-live="polite"></p>
-<button type="button" id="voices" role="switch" aria-checked="true"><span>Radio voices</span><i></i></button>
-<div class="acts"><button type="submit" id="takeoff">Take off</button><button type="button" id="back">Back</button></div><p id="how2"></p></form>
-<section id="board" aria-label="Leaderboard" hidden><h2>Leaderboard</h2><ol id="runs"></ol><p id="none">No runs yet. Fly a ranked run and your callsign goes here.</p><p id="kept"></p><div class="acts"><button id="done2">Back</button><button id="wipe">Clear</button></div></section></main>
-<div id="radio" role="status"><b id="who"></b><p id="said"></p></div>
-<button id="menu" title="Back to the title screen (Esc)">Title</button>
-<div id="gee" aria-hidden="true"><b id="gval">1.0</b><span>G</span><i><u id="gbar"></u></i></div>
-<button id="start" title="Fly the scored run (Enter)"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 16V2.5M4 3h10l-2.6 3.4L14 10H4"/></svg>Ranked run</button>
-<button id="sea" title="Fly in from the sea again (R)"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.2 9a5.8 5.8 0 1 0 2-4.4M5.6 1.6v3.4H9"/></svg>From the sea</button>
-<div id="haze" aria-hidden="true"></div>
-<div id="stick" aria-hidden="true"><i></i></div>
-<div id="run" aria-hidden="true"><div><b id="pts">0</b><em id="mul">×1</em></div><i><u id="fuse"></u></i><small><span id="time">2:15</span> <span id="over">left</span><span id="nb"></span></small></div>
-<div id="pops" aria-hidden="true"><p id="p-go"></p><p id="p-sweep"></p><p id="p-bridge"></p><p id="p-turn"></p><p id="p-rock"></p><p id="p-low"></p></div>
-<section id="card" role="dialog" aria-label="Run complete" inert><h2 id="done">Run complete</h2><strong id="total">0</strong><p id="verdict"></p><p id="next"></p><p id="call" hidden></p><button id="place" hidden><span></span><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6"/></svg></button><div id="rows"></div><div class="acts"><button id="again">Fly again</button><button id="onward">Keep flying</button><button id="totitle">Title</button></div></section>
-<div id="toast" role="status"></div>
-<div id="hint" role="status">Tap anywhere for sound</div>
-<div id="cover"><b>Canyon Run</b><span id="msg">Carving the canyon…</span></div>
-<script type="module" src="/src/main.js"></script>
-</body>
+    <div class="panel" role="group" aria-label="Flight controls">
+      <div class="seg" role="group" aria-label="Camera">
+        <button data-cam="chase" aria-pressed="true">Chase</button>
+        <button data-cam="cockpit" aria-pressed="false">Cockpit</button>
+        <button data-cam="flyby" aria-pressed="false">Fly-by</button>
+      </div>
+      <div class="drive">
+        <button id="play" aria-label="Pause">
+          <svg viewBox="0 0 18 18"><path id="playIcon" d="M3 2h4v14H3zM11 2h4v14h-4z" /></svg>
+        </button>
+        <button id="sound" aria-label="Turn sound on" aria-pressed="false">
+          <svg viewBox="0 0 20 20">
+            <path fill="currentColor" d="M3 7.6v4.8h3.2l4.1 3.4V4.2L6.2 7.6z" />
+            <path id="waves" style="display: none" d="M13 7.3a3.8 3.8 0 0 1 0 5.4M15.4 5a7 7 0 0 1 0 10" />
+            <path id="mute" d="M13.6 7.9l4.2 4.2M17.8 7.9l-4.2 4.2" />
+          </svg>
+        </button>
+        <button id="fly" aria-pressed="false" title="Take control of the jet">Fly</button>
+        <div class="speed">
+          <label for="throttle">Speed</label>
+          <input id="throttle" type="range" min="0.4" max="2" step="0.05" value="1" />
+          <output id="mult" for="throttle">1.0×</output>
+        </div>
+      </div>
+    </div>
+    <main id="title">
+      <div class="name">
+        <div id="runs-pick" role="group" aria-label="Choose a run">
+          <button data-run="mach-loop" aria-pressed="false">Mach Loop</button
+          ><button data-run="canyon" aria-pressed="false">Canyon Run</button>
+        </div>
+        <h1 id="run-name">Mach Loop</h1>
+        <p id="best" hidden></p>
+      </div>
+      <div class="pick" id="choices">
+        <button id="ranked"><b>Start ranked run</b><span>27 bridges, target 2:15</span></button>
+        <div class="pair">
+          <button id="demo"><b>Demo flight</b><span>Watch it fly</span></button
+          ><button id="scores"><b>Leaderboard</b><span>Top 10 runs</span></button>
+        </div>
+        <p id="how"></p>
+        <p id="credit"></p>
+      </div>
+      <form id="form" class="pick" autocomplete="off" hidden>
+        <label for="callsign">Your callsign</label
+        ><input
+          id="callsign"
+          type="text"
+          maxlength="12"
+          placeholder="HAVOC"
+          autocapitalize="characters"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          enterkeyhint="go"
+          aria-describedby="phonetic"
+        />
+        <p id="phonetic" aria-live="polite"></p>
+        <button type="button" id="voices" role="switch" aria-checked="true"><span>Radio voices</span><i></i></button>
+        <div class="acts">
+          <button type="submit" id="takeoff">Take off</button><button type="button" id="back">Back</button>
+        </div>
+        <p id="how2"></p>
+      </form>
+      <section id="board" aria-label="Leaderboard" hidden>
+        <h2>Leaderboard</h2>
+        <ol id="runs"></ol>
+        <p id="none">No runs yet. Fly a ranked run and your callsign goes here.</p>
+        <p id="kept"></p>
+        <div class="acts"><button id="done2">Back</button><button id="wipe">Clear</button></div>
+      </section>
+    </main>
+    <div id="radio" role="status">
+      <b id="who"></b>
+      <p id="said"></p>
+    </div>
+    <button id="menu" title="Back to the title screen (Esc)">Title</button>
+    <div id="gee" aria-hidden="true">
+      <b id="gval">1.0</b><span>G</span><i><u id="gbar"></u></i>
+    </div>
+    <button id="start" title="Fly the scored run (Enter)">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 16V2.5M4 3h10l-2.6 3.4L14 10H4" /></svg>Ranked run
+    </button>
+    <button id="sea" title="Fly in from the sea again (R)">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.2 9a5.8 5.8 0 1 0 2-4.4M5.6 1.6v3.4H9" /></svg>From the
+      sea
+    </button>
+    <div id="haze" aria-hidden="true"></div>
+    <div id="stick" aria-hidden="true"><i></i></div>
+    <div id="run" aria-hidden="true">
+      <div><b id="pts">0</b><em id="mul">×1</em></div>
+      <i><u id="fuse"></u></i
+      ><small><span id="time">2:15</span> <span id="over">left</span><span id="nb"></span></small>
+    </div>
+    <div id="pops" aria-hidden="true">
+      <p id="p-go"></p>
+      <p id="p-sweep"></p>
+      <p id="p-bridge"></p>
+      <p id="p-turn"></p>
+      <p id="p-rock"></p>
+      <p id="p-low"></p>
+    </div>
+    <section id="card" role="dialog" aria-label="Run complete" inert>
+      <h2 id="done">Run complete</h2>
+      <strong id="total">0</strong>
+      <p id="verdict"></p>
+      <p id="next"></p>
+      <p id="call" hidden></p>
+      <button id="place" hidden>
+        <span></span><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" /></svg>
+      </button>
+      <div id="rows"></div>
+      <div class="acts">
+        <button id="again">Fly again</button><button id="onward">Keep flying</button><button id="totitle">Title</button>
+      </div>
+    </section>
+    <div id="toast" role="status"></div>
+    <div id="hint" role="status">Tap anywhere for sound</div>
+    <div id="cover"><b>Mach Loop</b><span id="msg">Getting ready…</span></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
 </html>

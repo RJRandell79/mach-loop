@@ -27,7 +27,11 @@ export async function browser() {
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   });
 }
-export async function open(chrome, which, { width = 400, height = 300, phone = false, saved = {} } = {}) {
+export async function open(
+  chrome,
+  which,
+  { width = 400, height = 300, phone = false, saved = {}, run = 'canyon' } = {},
+) {
   const context = await chrome.newContext({
       viewport: { width, height },
       hasTouch: phone,
@@ -66,7 +70,7 @@ export async function open(chrome, which, { width = 400, height = 300, phone = f
       ? route.fulfill({ path: path.join(root, 'node_modules/three', three), contentType: 'text/javascript' })
       : route.abort();
   });
-  await page.goto('http://game.test/');
+  await page.goto('http://game.test/' + (old ? '' : '?run=' + run));
   await page
     .waitForFunction(() => window.__game && document.getElementById('cover').classList.contains('off'), null, {
       timeout: 120000,

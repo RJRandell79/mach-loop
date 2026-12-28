@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { state } from '../../core/state.js';
+import { camera } from '../../core/stage.js';
+import { pose, state } from '../../core/state.js';
 import { glow } from '../../effects/glow.js';
 import { beacons, beaconSprites, buildBridge } from './bridges.js';
 import { buildCoast } from './coast.js';
@@ -15,6 +16,7 @@ import {
   across,
   bridgeGap,
   BRIDGES,
+  canyonRoot,
   centreAt,
   CHUNK,
   CHUNKS,
@@ -28,9 +30,10 @@ import {
   setSea,
   slopeAt,
 } from './route.js';
-import { PAY, RANKS, RULES } from './rules.js';
+import { PAY, RANKS, RULES, WORDS } from './rules.js';
 import { buildScatter } from './scatter.js';
 import { run } from '../../scoring/run.js';
+import { skyU } from '../../weather/sky.js';
 /* Canyon Run: in from the sea, then five laps of the canyon and 27 bridges, flown guided */
 const nextBridge = () =>
   overSea() ? [MOUTH - state.z, COAST] : BRIDGES.map((B) => [bridgeGap(B), B]).sort((a, b) => a[0] - b[0])[0];
@@ -64,13 +67,24 @@ async function build(progress) {
   setSea(true);
   await buildCoast(progress);
 }
+/* Everything in the canyon hangs from one group, so it can be put away while you fly somewhere else */
+function show(on) {
+  canyonRoot.visible = on;
+  if (!on) return;
+  camera.far = 5200;
+  skyU.uHills.value = 1;
+}
 const canyonWorld = {
   name: 'Canyon',
-  startZ: SEA_START,
   gates: BRIDGES,
   build,
   reset: () => setSea(true),
   groundAt,
+  isWater: (x, z) => groundAt(x, z) < 0.1,
+  shadeLevel: () => 40,
+  show,
+  surface: () => (overSea() ? 'sea' : 'river'),
+  heightNow: () => pose.pos.y,
   sunlit,
   past,
   gap: bridgeGap,
@@ -80,6 +94,8 @@ const canyonWorld = {
   animate,
   place,
   drawMap,
+  mapSpan: '1.5 KM',
+  gatePoint: (gap, out) => pathAt(state.z + gap, out),
   canRestart: () => state.z > MOUTH + 150 || !seaOn,
   guide: {
     at: centreAt,
@@ -90,6 +106,7 @@ const canyonWorld = {
     room: roomTo,
     edges,
     reach: OUT,
+    start: SEA_START,
     loop: LOOP,
   },
 };
@@ -101,5 +118,6 @@ export const canyon = {
   rules: RULES,
   pay: PAY,
   ranks: RANKS,
+  words: WORDS,
   radio: script,
 };

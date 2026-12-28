@@ -2,9 +2,10 @@ import { setCam } from '../cameras/index.js';
 import { cam } from '../cameras/state.js';
 import { emit, notify, on } from '../core/events.ts';
 import { clamp } from '../core/math.js';
-import { world } from '../core/mission.ts';
+import { setMission, world } from '../core/mission.ts';
 import { state } from '../core/state.js';
-import { letGo, startLine, takeStick } from '../flight/guided.js';
+import { controls } from '../flight/index.js';
+import { openBoard } from '../scoring/leaderboard.js';
 import { dropRun, resetRun, run } from '../scoring/run.js';
 /* Starting, stopping and handing over: who is flying, how fast, and where the run begins */
 let fade = 0;
@@ -23,7 +24,7 @@ export function setManual(on, quiet) {
   emit('control', on);
   if (on) {
     if (state.mode === 'flyby') setCam('chase');
-    takeStick();
+    controls().takeStick();
     cam.yaw = cam.tilt = 0;
     if (!state.playing) setPlay(true);
     emit('control:taken', quiet);
@@ -32,7 +33,7 @@ export function setManual(on, quiet) {
       dropRun('Run ended. Only your own flying scores');
       quiet = true;
     }
-    letGo();
+    controls().letGo();
     if (!quiet) notify('Autopilot on');
   }
 }
@@ -49,7 +50,7 @@ export function restart(then) {
   fade = setTimeout(() => {
     fade = 0;
     world.reset();
-    startLine();
+    controls().startLine();
     emit('cut');
     if (!state.playing) setPlay(true);
     emit('restarted');
@@ -68,4 +69,45 @@ export function startRun() {
     setManual(true);
     emit('run:inbound');
   });
+}
+
+// After a crash: hold on the wreck for a moment, then put the jet back in the air a little way before it
+let scored = false;
+on('run:crash', () => {
+  scored = true;
+});
+on('crash', () => {
+  const ranked = scored;
+  scored = false;
+  if (!ranked) notify('Crashed', 2200);
+  clearTimeout(fade);
+  fade = setTimeout(() => {
+    emit('restart');
+    fade = setTimeout(() => {
+      fade = 0;
+      controls().recover();
+      emit('cut');
+      if (ranked) {
+        setManual(false, true);
+        if (state.mode !== 'flyby') setCam('flyby');
+      } else if (state.manual) controls().takeStick();
+      emit('restarted');
+      if (ranked) emit('run:debrief', '');
+    }, 420);
+  }, 2300);
+});
+
+// Move to another run. Each place stays in memory once visited, so coming back is instant
+export function changeRun(next) {
+  dropRun();
+  if (world) world.show(false);
+  setMission(next);
+  openBoard();
+  world.show(true);
+  world.reset();
+  controls().startLine();
+  emit('mission');
+  emit('cut');
+  resetRun();
+  run.ready = false;
 }

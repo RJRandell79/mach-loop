@@ -25,7 +25,10 @@ const mission = {
   flight: 'guided',
   world: { gates },
   rules: {
-    start: 0,
+    started: () => true,
+    low: [20, 10],
+    rock: 15,
+    isTight: (p) => p.above < 9 || p.side < 7,
     laps: 2,
     bridges: 4,
     set: 2,
@@ -52,6 +55,13 @@ const mission = {
     [9000, 'High'],
   ],
   radio: {},
+  words: {
+    passed: (g) => g.name,
+    missed: (g) => g.name,
+    tight: (g) => g.name,
+    sweep: 'All',
+    rows: { gates: () => 'Gates', tight: 'Tight', sweeps: () => 'Sweeps' },
+  },
 };
 const pass = (gate, how = {}) => emit('gate', { gate, under: true, out: false, above: 20, side: 20, ...how });
 let result;
@@ -125,6 +135,15 @@ it('reads the single-file version’s scores', () => {
   setMission({ ...mission, id: 'canyon' });
   openBoard();
   expect(board).toEqual([{ c: 'HAVOC', s: 21571, t: 134 }]);
+});
+it('ends a run at a crash without keeping the score', () => {
+  pass(gates[0]);
+  let crashed = null;
+  on('run:crash', (r) => (crashed = r));
+  emit('crash');
+  expect(crashed.total).toBe(250);
+  expect(run.on).toBe(false);
+  expect(board).toHaveLength(0);
 });
 it('ranks at the exact threshold', () => {
   expect([0, 4999, 5000, 9000].map(rankOf)).toEqual([0, 0, 1, 2]);

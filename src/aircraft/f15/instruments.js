@@ -90,7 +90,7 @@ function drawHud() {
   q.lineTo(px / 2, fy - 27);
   q.stroke();
   const [gap, B] = world.next();
-  world.guide.path(state.z + gap, _h);
+  world.gatePoint(gap, _h);
   _h.sub(pose.pos).applyQuaternion(_hq.copy(pose.quat).invert()).sub(EYE);
   if (_h.z > 12) {
     let x = px / 2 - (_h.x / _h.z) * k,
@@ -291,7 +291,7 @@ function drawPanels() {
     q.textAlign = 'left';
     q.fillText('MAP  NOSE UP', X + 12, Y + 19);
     q.textAlign = 'right';
-    q.fillText('1.5 KM', X + W - 12, Y + 19);
+    q.fillText(world.mapSpan, X + W - 12, Y + 19);
   }
   // Engines and stores
   {
@@ -385,7 +385,7 @@ function drawPanels() {
         ['LOAD', `${gLoad().toFixed(1)} G`],
       ],
       [
-        [world.overSea() ? 'SEA HT' : 'RIVER HT', `${Math.round(pose.pos.y * 3.28084)} FT`],
+        [`${world.surface().toUpperCase()} HT`, `${Math.round(world.heightNow() * 3.28084)} FT`],
         [
           'CLEARANCE',
           `${Math.round(Math.max(0, pose.pos.y - Math.max(0, world.groundAt(pose.pos.x, pose.pos.z))) * 3.28084)} FT`,
@@ -430,7 +430,7 @@ function drawPanels() {
     q.textBaseline = 'middle';
     q.fillText(Math.round(BASE * state.speed * 1.94384), 6, 24);
     q.textAlign = 'right';
-    q.fillText(Math.round(pose.pos.y * 3.28084), px - 6, 24);
+    q.fillText(Math.round(world.heightNow() * 3.28084), px - 6, 24);
     t.needsUpdate = true;
   }
   {

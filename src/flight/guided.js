@@ -8,7 +8,7 @@ import { keyIn, stickIn } from '../input/state.js';
 /* ───────────────────────── Guided flight ───────────────────────────────
    On autopilot the jet follows the planned line. By hand, it has its own position, heading and climb angle;
    the walls, the ground and the sides of each gate lean it away gently, so there is nothing to crash into. */
-const PULL_TO_CLIMB = true; // like a real stick: back (down) climbs, forward (up) dives. false swaps them
+export const PULL_TO_CLIMB = true; // like a real stick: back (down) climbs, forward (up) dives. false swaps them
 
 // Everything that bounds the jet at one point: the world's own edges, then the opening at the next gate
 const lim = { lo: 0, hi: 0, top: 0, floor: 0 };
@@ -216,7 +216,7 @@ export function letGo() {
 
 // Put the jet at the start of the line, flying level and rested
 export function startLine() {
-  state.z = world.startZ;
+  state.z = world.guide.start;
   state.off = null;
   state.roll = state.pitchRate = state.rollRate = state.turn = state.gam = state.vap = state.spray = state.strain = 0;
   state.g = 1;
@@ -239,3 +239,14 @@ function wrap() {
   pose.pos.z -= L;
   emit('shift', -L);
 }
+/* How close the jet is to things, for scoring */
+export function reading() {
+  const X = world.guide.across(handPos),
+    wall = world.overSea()
+      ? 99
+      : Math.min(world.guide.room(1, state.z, handPos.y) - X, world.guide.room(0, state.z, handPos.y) + X);
+  return { offset: X, wall, clear: handPos.y - Math.max(0, world.groundAt(handPos.x, handPos.z)) };
+}
+
+export const step = (dt) => (state.manual ? flyByHand(dt) : flyTheLine(dt));
+export const facing = (out) => world.guide.dir(state.z, out);

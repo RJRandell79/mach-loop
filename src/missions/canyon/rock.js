@@ -1,16 +1,15 @@
 import * as THREE from 'three';
 import { TOUCH } from '../../core/device.js';
 import { clamp, rng } from '../../core/math.js';
-import { scene } from '../../core/stage.js';
 import { groundAt, KC, MR, MX, MY, NM, sunlit } from './geology.js';
-import { CHUNK, CHUNKS, DZ, ROWS } from './route.js';
+import { canyonRoot, CHUNK, CHUNKS, DZ, ROWS } from './route.js';
 import { litMaterial } from '../../terrain/material.js';
 import { tRock, tSoil } from '../../terrain/textures.js';
 /* ───────────────────────── Terrain, river, scatter ─────────────────── */
 export const chunks = Array.from({ length: CHUNKS }, (_, i) => {
   const g = new THREE.Group();
   g.userData.mid = (i + 0.5) * CHUNK;
-  scene.add(g);
+  canyonRoot.add(g);
   return g;
 });
 // Rock colour by height through the layers: shale at the foot, red then orange cliffs, pale cap

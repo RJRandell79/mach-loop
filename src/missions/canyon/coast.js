@@ -2,12 +2,11 @@ import * as THREE from 'three';
 import { Build } from '../../core/build.js';
 import { TOUCH } from '../../core/device.js';
 import { clamp, colour, lerp, matrix, rng, smoothstep, TAU, Vector3 } from '../../core/math.js';
-import { scene } from '../../core/stage.js';
 import { glow } from '../../effects/glow.js';
 import { groundAt, KC, MX, MY, NM, noise, section, sunlit } from './geology.js';
 import { waterMat, waterU } from './river.js';
 import { rockMat } from './rock.js';
-import { centreAt, DZ, LOOP, loopCentreAt, loopSlopeAt, MOUTH, ROWS, slopeAt } from './route.js';
+import { canyonRoot, centreAt, DZ, LOOP, loopCentreAt, loopSlopeAt, MOUTH, ROWS, slopeAt } from './route.js';
 import { seaU } from './sea.js';
 import { coastAt, coastH, GNX, GNZ, GS, GX, GZ, MX0 } from './shore.js';
 import { boulderGeo, boulderMat, leafMat, pineGeo, scrubGeo } from '../../terrain/foliage.js';
@@ -469,7 +468,7 @@ export async function buildCoast(nextFrame) {
     coast.add(m);
     boats.push(m);
   }
-  scene.add(coast);
+  canyonRoot.add(coast);
 }
 export const seaFloor = (x, z) => {
   let f = 0;

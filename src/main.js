@@ -10,30 +10,27 @@ import { cam, shot } from './cameras/state.js';
 import { trailPts } from './cameras/trail.js';
 import { TOUCH } from './core/device.js';
 import { byId, fail } from './core/dom.js';
+import { emit } from './core/events.ts';
 import { startLoop, tick } from './core/loop.js';
-import { mission, setMission, world } from './core/mission.ts';
+import { mission, world } from './core/mission.ts';
 import { renderer } from './core/stage.js';
 import { pose, state } from './core/state.js';
 import { composer, resize } from './core/view.js';
-import { startLine } from './flight/guided.js';
+import { controls } from './flight/index.js';
 import { gate, handPos } from './flight/pilot.js';
 import { stepFlight } from './flight/step.js';
 import { keyIn } from './input/state.js';
-import { chosenRun, RUNS } from './missions/index.js';
+import { chosenRun, openRun } from './missions/index.js';
 import { setManual, setPlay, setSpeed } from './missions/session.js';
-import { openBoard } from './scoring/leaderboard.js';
 import { resetRun, run, stepRun } from './scoring/run.js';
 import { showTitle } from './ui/title.js';
 async function start() {
   const nextFrame = () => new Promise((r) => setTimeout(r, 0));
   const id = chosenRun();
   try {
-    setMission(await RUNS[id]());
-    openBoard();
-    state.z = world.startZ;
     await nextFrame();
     await loadModel();
-    await world.build(nextFrame);
+    await openRun(id);
   } catch (e) {
     fail('The game could not be loaded. Check your connection and reload.');
     throw e;
@@ -53,8 +50,15 @@ async function start() {
         cam,
         shot,
         gate,
-        world,
-        mission,
+        get world() {
+          return world;
+        },
+        get mission() {
+          return mission;
+        },
+        openRun,
+        emit,
+        controls,
         composer,
         renderer,
         sound,
@@ -66,8 +70,8 @@ async function start() {
         resetRun,
         tick,
         showTitle,
-        startLine: () => {
-          startLine();
+        startLine: (s) => {
+          controls().startLine(s);
           trailPts.length = 0;
         },
       },

@@ -143,10 +143,16 @@ export function stepTrails(dt) {
   }
 }
 
-on('cut', () => {
-  for (let i = 0; i < N_P; i++) pAge[i * 2] = 2;
-  for (const w of vapour) w.seeded = false;
-});
+for (const e of ['cut', 'crash'])
+  on(e, () => {
+    for (let i = 0; i < N_P; i++) pAge[i * 2] = 2;
+    puffGeo.attributes.aAge.needsUpdate = true;
+    for (const w of vapour) {
+      w.seeded = false;
+      w.mesh.geometry.attributes.aA.array.fill(0);
+      w.mesh.geometry.attributes.aA.needsUpdate = true;
+    }
+  });
 on('shift', (dz) => {
   for (let i = 0; i < N_P; i++) pPos[i * 3 + 2] += dz;
   for (const w of vapour) for (const q of w.pts) q.p.z += dz;

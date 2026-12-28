@@ -3,7 +3,7 @@ import { cam, shot } from './state.js';
 import { behind } from './trail.js';
 import { CALM } from '../core/device.js';
 import { emit, on } from '../core/events.ts';
-import { clamp, damp, lerp, rightOf, smoothstep, wobble } from '../core/math.js';
+import { clamp, damp, lerp, rightOf, smoothstep, wobble, wrapA } from '../core/math.js';
 import { world } from '../core/mission.ts';
 import { _a, _b, _f, _g, _q, _s, UP, Zax } from '../core/scratch.js';
 import { camera } from '../core/stage.js';
@@ -26,6 +26,7 @@ on('shift', (dz) => {
   for (const v of [cam.pos, cam.look, shot.pos, shot.look]) v.z += dz;
 });
 function pickShot() {
+  if (!world.guide) return pickOpenShot();
   const { at, slope, path: pathAt, dir: dirAt } = world.guide,
     { groundAt } = world,
     v = BASE * state.speed,
@@ -61,9 +62,43 @@ function pickShot() {
   shot.look.copy(pose.pos);
   cam.cut = true;
 }
+// Out in the open: wait on a hillside or by the valley floor ahead, somewhere the jet can be seen from
+function pickOpenShot() {
+  const v = BASE * state.speed,
+    h = Math.atan2(pose.fwd.x, pose.fwd.z);
+  shot.n++;
+  shot.t = 0;
+  shot.dur = 4.2;
+  shot.side = shot.n % 2 ? 1 : -1;
+  shot.kind = shot.kind === 'wing' ? 'bank' : shot.kind === 'bank' ? 'nose' : 'wing';
+  if (shot.kind === 'bank') {
+    const s = world.route.nearest(pose.pos.x, pose.pos.z);
+    world.route.at(world.route.wrap(s + v * 1.5), _a);
+    world.route.at(world.route.wrap(s + v * 1.5 + 50), _b);
+    _b.sub(_a).setY(0).normalize();
+    shot.pos.set(_a.x + _b.z * shot.side * 34, 0, _a.z - _b.x * shot.side * 34);
+    shot.pos.y = Math.max(world.groundAt(shot.pos.x, shot.pos.z) + 4, _a.y - 38);
+    // nothing in the way, and roughly where the jet is going
+    let clear = Math.abs(wrapA(Math.atan2(shot.pos.x - pose.pos.x, shot.pos.z - pose.pos.z) - h)) < 0.6;
+    for (let t = 0.1; t < 1 && clear; t += 0.1) {
+      _g.copy(shot.pos).lerp(pose.pos, t);
+      clear = _g.y > world.groundAt(_g.x, _g.z) + 3;
+    }
+    if (!clear) shot.kind = 'nose';
+  }
+  shot.look.copy(pose.pos);
+  cam.cut = true;
+}
+const gone = (v) => {
+  _g.copy(pose.pos).sub(shot.pos);
+  return (_g.dot(pose.fwd) > 0 && _g.length() > v * 1.1) || _g.length() > v * 6;
+};
 export function stepCamera(dt, rt) {
-  const { path: pathAt, dir: dirAt, across, slope } = world.guide,
+  const { path: pathAt, dir: dirAt, across, slope } = world.guide || {},
+    open = !world.guide,
     { groundAt, past, gates, gap } = world;
+  if (state.crashed) return watchWreck(dt, rt);
+  wreck = false;
   const portrait = camera.aspect < 1,
     wide = portrait ? lerp(1.35, 1, clamp((camera.aspect - 0.45) / 0.55, 0, 1)) : 1,
     sp = clamp((state.speed - 0.4) / 1.6, 0, 1);
@@ -75,7 +110,7 @@ export function stepCamera(dt, rt) {
   if (state.mode === 'chase') {
     // The camera rides the same curve a little behind the jet, so turns swing the jet across frame
     cam.back = damp(cam.back, (19 + 7 * sp + (state.speed - state.want) * -9) * wide, 2.4, dt);
-    const own = state.manual || state.off;
+    const own = open || state.manual || state.off;
     if (own) {
       behind(cam.back + 5, pose.pos, _b);
       behind(cam.back, pose.pos, _a);
@@ -137,8 +172,10 @@ export function stepCamera(dt, rt) {
       !shot.kind ||
       (shot.kind === 'wing' || shot.kind === 'nose'
         ? shot.t > shot.dur
-        : state.z > shot.end || state.z < shot.end - v * 8) ||
-      (shot.kind !== 'bridge' && shot.t > 1.8 && gates.some((B) => gap(B) < v * 1.5 && gap(B) > v * 0.6))
+        : open
+          ? gone(v)
+          : state.z > shot.end || state.z < shot.end - v * 8) ||
+      (!open && shot.kind !== 'bridge' && shot.t > 1.8 && gates.some((B) => gap(B) < v * 1.5 && gap(B) > v * 0.6))
     )
       pickShot();
     if (shot.kind === 'wing' || shot.kind === 'nose') {
@@ -148,7 +185,8 @@ export function stepCamera(dt, rt) {
             ? (portrait ? lerp(0.35, 1, u) : lerp(0.95, 2.0, u)) * shot.side
             : lerp(2.75, 3.4, u) * shot.side,
         r = shot.kind === 'wing' && portrait ? 30 : 20 * wide;
-      dirAt(state.z, _f);
+      if (open) _f.copy(pose.fwd);
+      else dirAt(state.z, _f);
       const h = Math.atan2(_f.x, _f.z) + Math.PI + a;
       cam.pos.set(
         pose.pos.x + Math.sin(h) * r,
@@ -170,7 +208,7 @@ export function stepCamera(dt, rt) {
     cam.roll = 0;
   }
   // Follow the jet under a gate rather than through its deck
-  if (state.mode === 'chase' && (state.manual || state.off))
+  if (!open && state.mode === 'chase' && (state.manual || state.off))
     for (const B of gates) {
       const g = Math.abs(past(cam.pos.z, B));
       const far = 40 + BASE * state.speed * 0.14;
@@ -210,6 +248,30 @@ export function stepCamera(dt, rt) {
   cam.cut = false;
   camera.fov = cam.fov;
   camera.near = near;
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+}
+// Stand off from where the jet hit, and pull back slowly
+let wreck = false;
+function watchWreck(dt, rt) {
+  if (cam.cut || !wreck)
+    cam.pos
+      .copy(pose.pos)
+      .addScaledVector(pose.fwd, -58)
+      .setY(pose.pos.y + 20);
+  wreck = true;
+  cam.cut = false;
+  _g.copy(cam.pos).sub(pose.pos).setY(0).normalize();
+  if (_g.lengthSq() < 0.5) _g.set(0, 0, 1);
+  _g.multiplyScalar(120).add(pose.pos);
+  _g.y = Math.max(pose.pos.y + 38, world.groundAt(_g.x, _g.z) + 8);
+  cam.pos.lerp(_g, 1 - Math.exp(-1.4 * rt));
+  cam.pos.y = Math.max(cam.pos.y, world.groundAt(cam.pos.x, cam.pos.z) + 3);
+  camera.position.copy(cam.pos);
+  camera.up.copy(UP);
+  camera.lookAt(_f.copy(pose.pos).setY(pose.pos.y + 4));
+  camera.near = 1;
+  camera.fov = cam.fov = damp(cam.fov, 58, 3, rt);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 }

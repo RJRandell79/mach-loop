@@ -1,0 +1,203 @@
+import * as THREE from 'three';
+import { readBytes } from '../core/bytes.ts';
+
+/** What tools/prepare_region.py writes to region.json. Positions are game metres: x east, z south. */
+export interface RegionInfo {
+  west: number;
+  north: number;
+  cell: number;
+  cols: number;
+  rows: number;
+  cover: { west: number; north: number; texel: number; size: number };
+}
+
+const smooth = (v: number, a: number, b: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+// Repeatable noise for the crags, from a table so that it costs next to nothing
+const TABLE = new Float32Array(65536);
+{
+  let s = 77;
+  for (let i = 0; i < TABLE.length; i++) TABLE[i] = (s = (s * 48271) % 2147483647) / 2147483647;
+}
+const at = (i: number, j: number) => TABLE[((Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 7) & 65535];
+function noise(x: number, z: number): number {
+  const i = Math.floor(x),
+    j = Math.floor(z);
+  let u = x - i,
+    v = z - j;
+  u *= u * (3 - 2 * u);
+  v *= v * (3 - 2 * v);
+  const a = at(i, j),
+    b = at(i, j + 1);
+  return (a + (at(i + 1, j) - a) * u) * (1 - v) + (b + (at(i + 1, j + 1) - b) * u) * v;
+}
+const ridge = (n: number) => 1 - Math.abs(2 * n - 1);
+
+/** A real place: the height of its ground, and what covers it. */
+export class Region {
+  readonly east: number;
+  readonly south: number;
+  /** Land cover for the graphics chip. Red: woods, green: water, blue: roads. */
+  cover!: THREE.Texture;
+  private woods!: Uint8Array;
+  private water!: Uint8Array;
+
+  constructor(
+    readonly info: RegionInfo,
+    private readonly heights: Float32Array,
+  ) {
+    this.east = info.west + info.cols * info.cell;
+    this.south = info.north + info.rows * info.cell;
+  }
+
+  static async load(info: RegionInfo, heightUrl: string, coverUrl: string): Promise<Region> {
+    // Heights are stored as the change from the one before, in tenths of a metre, low bytes then high bytes
+    const packed = new Response(
+      new Blob([await readBytes(heightUrl)]).stream().pipeThrough(new DecompressionStream('gzip')),
+    );
+    const bytes = new Uint8Array(await packed.arrayBuffer()),
+      n = info.cols * info.rows,
+      heights = new Float32Array(n);
+    let first = 0;
+    for (let r = 0, i = 0; r < info.rows; r++) {
+      let v = first;
+      for (let c = 0; c < info.cols; c++, i++) {
+        v += ((bytes[i] | (bytes[i + n] << 8)) << 16) >> 16;
+        if (c === 0) first = v;
+        heights[i] = v / 10;
+      }
+    }
+    const region = new Region(info, heights),
+      image = new Image();
+    image.src = coverUrl;
+    await image.decode();
+    region.readCover(image);
+    return region;
+  }
+
+  private readCover(image: HTMLImageElement): void {
+    const { size } = this.info.cover,
+      canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const context = canvas.getContext('2d', { willReadFrequently: true })!;
+    context.drawImage(image, 0, 0);
+    this.woods = new Uint8Array(size * size);
+    this.water = new Uint8Array(size * size);
+    for (let y = 0; y < size; y += 256) {
+      const { data } = context.getImageData(0, y, size, 256);
+      for (let i = 0, k = y * size; i < data.length; i += 4, k++) {
+        this.woods[k] = data[i];
+        this.water[k] = data[i + 1];
+      }
+    }
+    canvas.width = canvas.height = 1;
+    const texture = new THREE.Texture(image);
+    texture.flipY = false;
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.anisotropy = 4;
+    texture.needsUpdate = true;
+    this.cover = texture;
+  }
+
+  /** The surveyed height, straight lines between points. Quick, for shadows and looking ahead. */
+  rough(x: number, z: number): number {
+    const { west, north, cell, cols, rows } = this.info,
+      u = Math.min(cols - 1.001, Math.max(0, (x - west) / cell - 0.5)),
+      v = Math.min(rows - 1.001, Math.max(0, (z - north) / cell - 0.5)),
+      c = u | 0,
+      r = v | 0,
+      fu = u - c,
+      fv = v - r,
+      i = r * cols + c,
+      h = this.heights;
+    return (h[i] * (1 - fu) + h[i + 1] * fu) * (1 - fv) + (h[i + cols] * (1 - fu) + h[i + cols + 1] * fu) * fv;
+  }
+
+  /**
+   * The ground as it is drawn and as you hit it: a smooth curve through the surveyed heights, plus crags on steep slopes.
+   * The curve passes through every surveyed point, so summits keep their height.
+   */
+  groundAt(x: number, z: number): number {
+    const { west, north, cell, cols, rows } = this.info,
+      u = Math.min(cols - 2.001, Math.max(1, (x - west) / cell - 0.5)),
+      v = Math.min(rows - 2.001, Math.max(1, (z - north) / cell - 0.5)),
+      c = u | 0,
+      r = v | 0,
+      t = u - c,
+      s = v - r,
+      h = this.heights;
+    const w0 = t * (-0.5 + t * (1 - 0.5 * t)),
+      w1 = 1 + t * t * (-2.5 + 1.5 * t),
+      w2 = t * (0.5 + t * (2 - 1.5 * t)),
+      w3 = t * t * (-0.5 + 0.5 * t),
+      // and the slope of the same curve, so that crags fade in without a step
+      d0 = -0.5 + t * (2 - 1.5 * t),
+      d1 = t * (-5 + 4.5 * t),
+      d2 = 0.5 + t * (4 - 4.5 * t),
+      d3 = t * (-1 + 1.5 * t);
+    let i = (r - 1) * cols + c - 1;
+    const p0 = h[i] * w0 + h[i + 1] * w1 + h[i + 2] * w2 + h[i + 3] * w3;
+    i += cols;
+    const p1 = h[i] * w0 + h[i + 1] * w1 + h[i + 2] * w2 + h[i + 3] * w3,
+      sx1 = h[i] * d0 + h[i + 1] * d1 + h[i + 2] * d2 + h[i + 3] * d3;
+    i += cols;
+    const p2 = h[i] * w0 + h[i + 1] * w1 + h[i + 2] * w2 + h[i + 3] * w3,
+      sx2 = h[i] * d0 + h[i + 1] * d1 + h[i + 2] * d2 + h[i + 3] * d3;
+    i += cols;
+    const p3 = h[i] * w0 + h[i + 1] * w1 + h[i + 2] * w2 + h[i + 3] * w3;
+    const y =
+        p0 * s * (-0.5 + s * (1 - 0.5 * s)) +
+        p1 * (1 + s * s * (-2.5 + 1.5 * s)) +
+        p2 * s * (0.5 + s * (2 - 1.5 * s)) +
+        p3 * s * s * (-0.5 + 0.5 * s),
+      dx = sx1 * (1 - s) + sx2 * s,
+      dz =
+        p0 * (-0.5 + s * (2 - 1.5 * s)) +
+        p1 * s * (-5 + 4.5 * s) +
+        p2 * (0.5 + s * (4 - 4.5 * s)) +
+        p3 * s * (-1 + 1.5 * s),
+      steep = Math.sqrt(dx * dx + dz * dz) / cell;
+    if (steep < 0.12) return y < 0 ? 0 : y;
+    const crag = smooth(steep, 0.4, 0.95),
+      swell = (noise(x * 0.021, z * 0.021) - 0.5) * 3 * smooth(steep, 0.12, 0.4);
+    if (crag <= 0) return y + swell;
+    const a = ridge(noise(x * 0.0085 + 40, z * 0.0085)),
+      b = ridge(noise(x * 0.021 + 9, z * 0.021 + 70)),
+      d = noise(x * 0.052, z * 0.052 + 30);
+    return y + swell + crag * (a * a * 9 + b * b * 5 + d * 2.6 - 6.5);
+  }
+
+  /** Metres inside a wood or a stretch of water. Negative outside. Nothing is known beyond the covered area. */
+  private inside(map: Uint8Array, x: number, z: number): number {
+    const { west, north, texel, size } = this.info.cover,
+      u = (x - west) / texel - 0.5,
+      v = (z - north) / texel - 0.5;
+    if (u < 0 || v < 0 || u >= size - 1 || v >= size - 1) return -64;
+    const c = u | 0,
+      r = v | 0,
+      fu = u - c,
+      fv = v - r,
+      i = r * size + c;
+    return (
+      ((map[i] * (1 - fu) + map[i + 1] * fu) * (1 - fv) +
+        (map[i + size] * (1 - fu) + map[i + size + 1] * fu) * fv -
+        128) /
+      2
+    );
+  }
+  woodsAt(x: number, z: number): number {
+    return this.inside(this.woods, x, z);
+  }
+  isWater(x: number, z: number): boolean {
+    return this.inside(this.water, x, z) > 0 || this.rough(x, z) < 0.25;
+  }
+
+  /** Metres to the nearest edge of the map. Negative beyond it. */
+  margin(x: number, z: number): number {
+    return Math.min(x - this.info.west, this.east - x, z - this.info.north, this.south - z);
+  }
+}
