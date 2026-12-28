@@ -13,6 +13,7 @@ import { stepFlight } from '../flight/step.js';
 import { stepDemo } from '../missions/demo.js';
 import { stepRun } from '../scoring/run.js';
 import { placePops, readouts } from '../ui/hud.js';
+import { closeFrame, openFrame } from '../ui/stats.js';
 import { sky } from '../weather/sky.js';
 import { followSun } from '../weather/sun.js';
 /* ───────────────────────── Main loop ───────────────────────────────── */
@@ -45,8 +46,11 @@ function frame(now) {
   const rt = Math.min((now - last) / 1000, 0.25);
   last = now;
   if (rt <= 0) return;
+  const began = performance.now();
   keepUp(rt);
+  openFrame();
   tick(rt);
+  closeFrame(rt, performance.now() - began);
 }
 document.addEventListener('visibilitychange', () => {
   last = performance.now();

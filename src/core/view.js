@@ -87,3 +87,21 @@ export function draw(rt) {
   lens.uniforms.uG.value = state.mode === 'flyby' ? 0 : clamp((state.strain - 0.04) / 0.96, 0, 1);
   composer.render();
 }
+
+/** What is being drawn right now, for the performance read-out. */
+export function graphics() {
+  const { width, height } = renderer.domElement;
+  return {
+    profile: 'Auto',
+    note: drops ? `lowered ${drops} of 7 times` : '',
+    scale: quality,
+    width,
+    height,
+    effects: [
+      'smooth edges 4×',
+      `shadows ${TOUCH ? 1536 : 2048}`,
+      bloom.enabled && 'glow',
+      blur.enabled && blur.on && 'motion blur',
+    ].filter(Boolean),
+  };
+}

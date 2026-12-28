@@ -8,6 +8,7 @@ import { STEER } from './stick.js';
 import { restart, setManual, setPlay, setSpeed, startRun } from '../missions/session.js';
 import { run } from '../scoring/run.js';
 import { rankedRun, showTitle } from '../ui/title.js';
+import { showStats, statsShown } from '../ui/stats.js';
 import { toast } from '../ui/toast.js';
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -54,6 +55,10 @@ addEventListener('keydown', (e) => {
       blur.reset = true;
     }
     toast(blur.on ? 'Motion blur on' : 'Motion blur off');
+    return;
+  }
+  if (k === 'p') {
+    showStats(!statsShown());
     return;
   }
   if (k === '+' || k === '=') {
