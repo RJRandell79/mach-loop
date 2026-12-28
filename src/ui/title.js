@@ -10,6 +10,7 @@ import { save } from '../core/storage.ts';
 import { endDemo, startDemo } from '../missions/demo.js';
 import { openRun } from '../missions/index.js';
 import { setManual, setPlay, startRun } from '../missions/session.js';
+import { hasReplay, raceBest, setRaceBest } from '../scoring/replay.ts';
 import { dropRun } from '../scoring/run.js';
 import { showCard } from './results.js';
 import { showBoard, topLine } from './scores.js';
@@ -68,6 +69,7 @@ function showCall() {
       : `${CALL_MIN} to ${CALL_MAX} letters`;
   byId('phonetic').className = ok ? 'ok' : '';
   byId('takeoff').disabled = !ok;
+  byId('race').hidden = !(ok && hasReplay(c));
 }
 function takeOff() {
   const c = tidy(byId('callsign').value);
@@ -105,6 +107,11 @@ const showVoice = () => {
 };
 byId('voices').hidden = !AC;
 showVoice();
+byId('race').setAttribute('aria-checked', raceBest);
+byId('race').onclick = () => {
+  setRaceBest(!raceBest);
+  byId('race').setAttribute('aria-checked', raceBest);
+};
 byId('voices').onclick = () => {
   setSpoken(!spoken);
   showVoice();

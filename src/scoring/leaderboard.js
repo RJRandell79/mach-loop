@@ -1,5 +1,5 @@
 import { call, tidy } from '../career/callsign.js';
-import { on } from '../core/events.ts';
+import { emit, on } from '../core/events.ts';
 import { mission } from '../core/mission.ts';
 import { canSave, loadJson, save } from '../core/storage.ts';
 /* ───────────────────────── Leaderboard ─────────────────────────────────
@@ -45,6 +45,7 @@ function saveBoard() {
   if (keeps) keeps = save(key('board'), JSON.stringify(board)) && save(key('bests'), JSON.stringify(bests));
 }
 export function clearBoard() {
+  emit('board:clear', [...new Set([call, ...Object.keys(bests), ...board.map((r) => r.c)])]);
   board = [];
   bests = {};
   latest = null;

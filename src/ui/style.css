@@ -866,7 +866,8 @@ input[type='range']::-moz-range-thumb {
 #phonetic.ok {
   color: var(--amber);
 }
-.pick #voices {
+.pick #voices,
+.pick #race {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -877,14 +878,17 @@ input[type='range']::-moz-range-thumb {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-.pick #voices[hidden] {
+.pick #voices[hidden],
+.pick #race[hidden] {
   display: none;
 }
-.pick #voices span {
+.pick #voices span,
+.pick #race span {
   font-size: 15px;
   color: var(--ink);
 }
-#voices i {
+#voices i,
+#race i {
   width: 46px;
   height: 28px;
   border-radius: 14px;
@@ -892,7 +896,8 @@ input[type='range']::-moz-range-thumb {
   position: relative;
   transition: background 0.2s;
 }
-#voices i::after {
+#voices i::after,
+#race i::after {
   content: '';
   position: absolute;
   left: 3px;
@@ -903,10 +908,12 @@ input[type='range']::-moz-range-thumb {
   background: var(--ink);
   transition: transform 0.2s;
 }
-#voices[aria-checked='true'] i {
+#voices[aria-checked='true'] i,
+#race[aria-checked='true'] i {
   background: var(--amber);
 }
-#voices[aria-checked='true'] i::after {
+#voices[aria-checked='true'] i::after,
+#race[aria-checked='true'] i::after {
   transform: translateX(18px);
 }
 .pair {
@@ -1278,7 +1285,7 @@ input[type='range']::-moz-range-thumb {
   font-size: 12px;
 }
 .racing #run.on ~ #toast {
-  top: calc(env(safe-area-inset-top) + 100px);
+  top: calc(env(safe-area-inset-top) + 112px);
 }
 .racing #radio.on ~ #toast {
   top: calc(env(safe-area-inset-top) + 178px);
@@ -1402,5 +1409,19 @@ body.moving #title {
   color: rgba(255, 244, 230, 0.72);
 }
 #credit:empty {
+  display: none;
+}
+
+/* How this run compares with your best, updated at each marker */
+#run #versus {
+  display: block;
+  margin-top: 2px;
+  font-weight: 600;
+  color: #9fe6ff;
+}
+#run #versus.behind {
+  color: #ffc48a;
+}
+#run #versus:empty {
   display: none;
 }

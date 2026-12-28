@@ -7,7 +7,9 @@ import { camera } from '../core/stage.js';
 import { state } from '../core/state.js';
 /* ───────────────────────── Post-processing & sizing ────────────────── */
 /* Motion blur. Each pixel is traced back to where it was a moment ago using its depth, and smeared along that
-   path. The jet and cockpit are picked out by position and left sharp, and never bleed into the streaks. */
+   path. The jet and cockpit are picked out by position and left sharp, and never bleed into the streaks. So is one
+   other moving thing, inside the ball given by `moving`: its centre in the world, and its radius or 0 for none. */
+export const moving = new THREE.Vector4();
 export class MotionBlur extends Pass {
   constructor() {
     super();
@@ -26,6 +28,7 @@ export class MotionBlur extends Pass {
       uK: { value: 0 },
       uAsp: { value: 1 },
       uIn: { value: 0 },
+      uBall: { value: new THREE.Vector4() },
     };
     this.q = new FullScreenQuad(
       new THREE.ShaderMaterial({
@@ -33,9 +36,9 @@ export class MotionBlur extends Pass {
         depthTest: false,
         depthWrite: false,
         vertexShader: `varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }`,
-        fragmentShader: `uniform sampler2D tDiffuse,tDepth; uniform mat4 uInv,uCam,uLoc; uniform float uK,uAsp,uIn; varying vec2 vU;
+        fragmentShader: `uniform sampler2D tDiffuse,tDepth; uniform mat4 uInv,uCam,uLoc; uniform float uK,uAsp,uIn; uniform vec4 uBall; varying vec2 vU;
       vec4 view(vec2 u,float z){ vec4 p=uInv*vec4(u*2.-1.,z*2.-1.,1.); return vec4(p.xyz/p.w,1.); }
-      float own(vec4 p){ vec3 q=(uLoc*p).xyz; vec3 a=step(vec3(-7.1,-1.9,-10.2),q)*step(q,vec3(7.1,3.9,10.4)); return max(a.x*a.y*a.z, uIn*step(-2.4,p.z)); }
+      float own(vec4 p){ vec3 q=(uLoc*p).xyz; vec3 a=step(vec3(-7.1,-1.9,-10.2),q)*step(q,vec3(7.1,3.9,10.4)); vec3 b=p.xyz-uBall.xyz; return max(max(a.x*a.y*a.z, uIn*step(-2.4,p.z)), step(dot(b,b),uBall.w)); }
       void main(){ vec4 c0=texture2D(tDiffuse,vU); float z=texture2D(tDepth,vU).x; if(z<=0.){ gl_FragColor=c0; return; }
         vec4 p=view(vU,z); float me=own(p); if(me>.5){ gl_FragColor=c0; return; } vec4 h=uCam*p; if(h.w<=.01){ gl_FragColor=c0; return; } vec2 d=(vU-(h.xy/h.w*.5+.5))*uK;
         vec2 m=vec2(d.x*uAsp,d.y); float l=length(m); if(l<.0009){ gl_FragColor=c0; return; } d*=min(1.,${TOUCH ? '.074' : '.085'}/l);
@@ -67,6 +70,8 @@ export class MotionBlur extends Pass {
     u.uK.value = k;
     u.uAsp.value = camera.aspect;
     u.uIn.value = state.mode === 'cockpit' ? 1 : 0;
+    u.uBall.value.set(moving.x, moving.y, moving.z, 1).applyMatrix4(camera.matrixWorldInverse);
+    u.uBall.value.w = moving.w ? moving.w * moving.w : -1;
     u.tDiffuse.value = read.texture;
     u.tDepth.value = read.depthTexture;
     r.setRenderTarget(this.renderToScreen ? null : write);

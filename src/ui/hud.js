@@ -27,7 +27,7 @@ function showClock(t) {
 let shown = 0;
 // While racing, only what you need in the moment is on screen. Pausing brings everything else back
 // (and after a crash, nothing at all until the dust settles)
-const racing = () =>
+export const racing = () =>
   state.crashed ||
   (state.manual && state.playing && (run.on || run.ready) && state.flying && !byId('card').classList.contains('on'));
 const popAt = { x: 0, y: 0, on: false };
@@ -153,6 +153,15 @@ on('gate:free', ({ gate, under }) => {
     toldOver = true;
   }
 });
+// How this run's score compares with your best one so far. The ghost shows who's in front
+on('compare', (points) => {
+  const e = byId('versus');
+  e.textContent = points
+    ? `${formatNumber(Math.abs(points))} ${points > 0 ? 'ahead of' : 'behind'} best`
+    : 'Level with best';
+  e.className = points < 0 ? 'behind' : '';
+});
+for (const e of ['run:reset', 'run:start', 'mission']) on(e, () => (byId('versus').textContent = ''));
 // Radio subtitles
 on('radio', (who, said, base) => {
   byId('who').textContent = who;
