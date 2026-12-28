@@ -1438,23 +1438,39 @@ body.moving #title {
     font-size: 9.5px;
   }
 }
+/* Frosted glass has to be redone over every new frame, so it goes when frames are short of time */
+.no-frost .panel,
+.no-frost #radio {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.no-frost .panel {
+  background: rgba(34, 20, 30, 0.62);
+}
+.no-frost.racing .panel {
+  background: rgba(34, 20, 30, 0.46);
+}
 /* Graphics settings, on the title */
 .tune {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 .pick .tune button {
   display: block;
+  flex: 1 1 auto;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 10px;
   border-radius: 12px;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   text-align: center;
   color: rgba(255, 244, 230, 0.82);
 }
 .pick .tune button[aria-pressed='true'] {
-  background: var(--amber);
-  border-color: transparent;
-  color: var(--amber-ink);
+  background: rgba(255, 180, 105, 0.3);
+  border-color: var(--amber);
+  color: var(--ink);
+}
+.pick .tune #stats-on {
+  margin-left: 6px;
 }
