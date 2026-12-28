@@ -7,7 +7,7 @@ import { state } from '../core/state.js';
 import { load, save } from '../core/storage.ts';
 import { graphics } from '../core/view.js';
 /* Performance read-out, off unless you ask for it: the Stats button on the title, P in flight, or ?stats in the address.
-   The lower half covers the whole flight since the last start, so a complete run can be read off at the end. */
+   Pause, or finish a run, and it adds a summary of the whole flight since the last start. */
 const asked = new URLSearchParams(location.search).has('stats');
 let shown = asked || load('stats') === 'on',
   recent = new RecentFrames(),
@@ -66,7 +66,7 @@ export function closeFrame(rt, spent) {
     `${g.profile}${g.note ? ', ' + g.note : ''}`,
     `On: ${g.effects.join(', ') || 'none'}`,
   ];
-  if (all)
+  if (all && (over || !state.playing))
     lines.push(
       '',
       `${over ? 'Finished' : 'This flight'} ${formatClock(all.seconds)}   ${all.fps.toFixed(1)} fps`,

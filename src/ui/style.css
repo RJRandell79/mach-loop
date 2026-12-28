@@ -1425,7 +1425,8 @@ body.moving #title {
   pointer-events: none;
 }
 #stats[hidden],
-.titled #stats {
+.titled #stats,
+#card.on ~ #stats {
   display: none;
 }
 .racing #stats {

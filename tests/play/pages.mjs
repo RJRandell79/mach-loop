@@ -31,13 +31,13 @@ export async function browser() {
 export async function open(
   chrome,
   which,
-  { width = 400, height = 300, phone = false, saved = {}, run = 'canyon' } = {},
+  { width = 400, height = 300, phone = false, saved = {}, run = 'canyon', density = 1 } = {},
 ) {
   const context = await chrome.newContext({
       viewport: { width, height },
       hasTouch: phone,
       isMobile: phone,
-      deviceScaleFactor: 1,
+      deviceScaleFactor: density,
     }),
     page = await context.newPage(),
     errors = [];
