@@ -70,6 +70,15 @@ export interface Target {
   bearing?: number;
 }
 
+/** The colour and strength of the sun, and of the light bounced from the sky and the ground. */
+export interface Light {
+  sun: number;
+  sunPower: number;
+  sky: number;
+  ground: number;
+  skyPower: number;
+}
+
 /** A place to fly. Everything shared asks this instead of knowing where it is. */
 export interface World {
   name: string;
@@ -80,6 +89,8 @@ export interface World {
   route?: Route;
   /** For free flight: metres to the nearest edge of the map. */
   margin?(x: number, z: number): number;
+  /** Left out, it's the low orange evening the canyon was made for. */
+  light?: Light;
   build(progress: () => Promise<void>): Promise<void>;
   /** Show or hide everything this world put on screen. */
   show(on: boolean): void;

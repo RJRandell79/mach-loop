@@ -35,6 +35,8 @@ const world: World = {
   gates: markers,
   route,
   margin: (x, z) => region.margin(x, z),
+  // The same low sun, but paler: the canyon's orange turned every green field brown
+  light: { sun: 0xffc994, sunPower: 5.4, sky: 0xa3b8f2, ground: 0x5f6e48, skyPower: 1.65 },
 
   async build(progress) {
     region = await Region.load(info, heightUrl, coverUrl);
