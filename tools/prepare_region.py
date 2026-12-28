@@ -116,9 +116,9 @@ fly = gaussian_filter1d(fly, 3, mode='nearest'); print(f'route: {len(way) / 10:.
 along = [int(np.hypot(*(way - p).T).argmin()) for p in [g['at'] for g in config['gates']]]
 gates = [{'name': g['name'], 's': i * 100} for g, i in zip(config['gates'], along)]
 # Each marker has to be visible from the one before, or players miss the turn between them
-half = config['gateSize'] / 2
+MIDDLE = 76  # every marker is centred on 250 ft
 for a, b, i, j in zip(gates, gates[1:], along, along[1:]):
-    t = np.linspace(.02, .98, 300); ends = ground(*way[[i, j]].T) + half; line = way[i] + (way[j] - way[i]) * t[:, None]
+    t = np.linspace(.02, .98, 300); ends = ground(*way[[i, j]].T) + MIDDLE; line = way[i] + (way[j] - way[i]) * t[:, None]
     sight = (ends[0] + (ends[1] - ends[0]) * t - ground(*line.T)).min()
     print(f"   {a['name']} to {b['name']}: {(j - i) / 10:.1f} km, sight line clears by {sight:.0f} m" + ('   HIDDEN' if sight < 5 else ''))
 json.dump({'step': 100, 'gateSize': config['gateSize'], 'points': [[round(e - ox, 1), round(float(f), 1), round(oy - n, 1)] for (e, n), f in zip(way, fly)], 'gates': gates}, open(out / 'route.json', 'w'), separators=(',', ':'))

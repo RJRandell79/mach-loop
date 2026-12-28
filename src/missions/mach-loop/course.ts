@@ -16,7 +16,7 @@ export interface Marker extends Gate {
   /** Heading of the route here, and how far along it is. */
   h: number;
   s: number;
-  /** The brackets make a square standing on the ground. Half its width, and its height. */
+  /** The brackets make a square centred on 250 ft. Half its width, and the height of its top edge. */
   half: number;
   top: number;
 }
@@ -58,6 +58,9 @@ export const route: Route = {
   wrap: (s) => (s > last * step - 700 ? s - (last * step - 700) + 10300 : s),
 };
 
+/** 250 ft, in metres: how low jets normally go in Wales. Here, going under it is how you score. */
+export const LIMIT = 76;
+
 export const markers: Marker[] = data.gates.map((g, index) => {
   const i = g.s / step,
     a = points[i - 1],
@@ -72,8 +75,8 @@ export const markers: Marker[] = data.gates.map((g, index) => {
     z: points[i][2],
     h: Math.atan2(b[0] - a[0], b[2] - a[2]),
     half: data.gateSize / 2,
-    top: data.gateSize,
-    deck: data.gateSize,
+    top: LIMIT + data.gateSize / 2,
+    deck: LIMIT + data.gateSize / 2,
   };
 });
 
@@ -89,7 +92,7 @@ export function aimFrom(s: number): void {
 }
 
 /**
- * Watch the jet go by. Through the square counts; crossing level with it but outside is a miss. Cutting a corner can
+ * Watch the jet go by. Through the square counts, and so does below it; crossing level with it but outside is a miss. Cutting a corner can
  * bypass a marker altogether, so reaching a later one counts those in between as missed.
  */
 export function followCourse(region: Region): void {

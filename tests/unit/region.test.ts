@@ -6,7 +6,7 @@ vi.hoisted(() => {
   (globalThis as any).matchMedia = () => ({ matches: false });
 });
 import { Region } from '../../src/geography/region.ts';
-import { markers, route } from '../../src/missions/mach-loop/course.ts';
+import { LIMIT, markers, route } from '../../src/missions/mach-loop/course.ts';
 import info from '../../src/missions/mach-loop/data/region.json';
 import * as THREE from 'three';
 
@@ -61,8 +61,8 @@ it('shows you each marker from the one before it', () => {
   for (let i = 1; i < markers.length; i++) {
     const a = markers[i - 1],
       b = markers[i],
-      ya = region.rough(a.x, a.z) + a.half,
-      yb = region.rough(b.x, b.z) + b.half;
+      ya = region.rough(a.x, a.z) + LIMIT,
+      yb = region.rough(b.x, b.z) + LIMIT;
     let clear = 1e9;
     for (let t = 0.02; t < 0.98; t += 0.005)
       clear = Math.min(clear, ya + (yb - ya) * t - region.groundAt(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t));

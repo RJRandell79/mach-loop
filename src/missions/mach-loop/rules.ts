@@ -1,8 +1,5 @@
 import type { Rules, Words } from '../../core/types.ts';
-import { markers, next } from './course.ts';
-
-/** Jets in Wales normally keep above 250 ft. Here, going under it is how you score. */
-const LIMIT = 76;
+import { LIMIT, markers, next } from './course.ts';
 
 export const RULES: Rules = {
   started: () => next > 0,

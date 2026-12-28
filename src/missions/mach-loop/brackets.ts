@@ -3,7 +3,7 @@ import { Build } from '../../core/build.js';
 import { smoothstep } from '../../core/math.js';
 import { state } from '../../core/state.js';
 import type { Region } from '../../geography/region.ts';
-import { markers, next } from './course.ts';
+import { LIMIT, markers, next } from './course.ts';
 
 /** Amber corners standing across the valley at each marker. Only the next two show, and only while you're flying. */
 export function buildBrackets(region: Region): { group: THREE.Group; step(eye: THREE.Vector3): void } {
@@ -19,11 +19,11 @@ export function buildBrackets(region: Region): { group: THREE.Group; step(eye: T
         z = m.z - Math.sin(m.h) * s * m.half,
         foot = Math.max(region.groundAt(x, z), base) - base;
       for (const [y, d] of [
-        [foot + 6, 1],
+        [Math.max(foot + 6, 2 * LIMIT - m.top), 1],
         [m.top, -1],
       ]) {
-        b.box(36, 3.6, 3.6, s * (m.half - 18), y, 0, white);
-        b.box(3.6, 36, 3.6, s * m.half, y + d * 18, 0, white);
+        b.box(28, 3.4, 3.4, s * (m.half - 14), y, 0, white);
+        b.box(3.4, 28, 3.4, s * m.half, y + d * 14, 0, white);
       }
     }
     const mesh = new THREE.Mesh(
