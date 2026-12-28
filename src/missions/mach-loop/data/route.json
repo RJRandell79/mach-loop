@@ -1,5 +1,6 @@
 {
   "step": 100,
+  "gateSize": 152,
   "points": [
     [-7952.2, 89.7, 10885.0],
     [-7859.6, 89.8, 10847.3],
@@ -555,17 +556,28 @@
     [-470.6, 194.5, 5643.2]
   ],
   "gates": [
-    { "name": "Machynlleth", "say": "Machynlleth", "s": 9000, "half": 500 },
-    { "name": "Cemmaes Road", "say": "Cemmaes Road", "s": 16900, "half": 500 },
-    { "name": "Cemmaes", "say": "Cemmaes", "s": 20100, "half": 500 },
-    { "name": "Aberangell", "say": "Aberangell", "s": 23900, "half": 500 },
-    { "name": "Dinas Mawddwy", "say": "Dinas Mawddwy", "s": 27400, "half": 420 },
-    { "name": "The Bwlch", "say": "The Bwlch", "s": 35000, "half": 280 },
-    { "name": "Cross Foxes", "say": "Cross Foxes", "s": 38200, "half": 500 },
-    { "name": "Cad East", "say": "Cad East", "s": 41900, "half": 290 },
-    { "name": "Tal-y-llyn", "say": "Tal-y-llyn", "s": 44200, "half": 430 },
-    { "name": "Corris Corner", "say": "Corris Corner", "s": 46800, "half": 390 },
-    { "name": "Corris", "say": "Corris", "s": 49500, "half": 290 },
-    { "name": "Pantperthog", "say": "Pantperthog", "s": 53300, "half": 460 }
+    { "name": "Machynlleth", "s": 9000 },
+    { "name": "Dovey Valley", "s": 11500 },
+    { "name": "Llanwrin", "s": 14100 },
+    { "name": "Cemmaes Road", "s": 16700 },
+    { "name": "Cemmaes", "s": 19300 },
+    { "name": "Cwm Llinau", "s": 21500 },
+    { "name": "Aberangell", "s": 23800 },
+    { "name": "Camlan", "s": 25700 },
+    { "name": "Minllyn", "s": 27400 },
+    { "name": "Dinas Mawddwy", "s": 28700 },
+    { "name": "Dolobran", "s": 30900 },
+    { "name": "Cwm Cerist", "s": 33500 },
+    { "name": "The Bwlch", "s": 35300 },
+    { "name": "Cross Foxes", "s": 37400 },
+    { "name": "Bylan", "s": 39200 },
+    { "name": "Cad East", "s": 41600 },
+    { "name": "Cad West", "s": 43000 },
+    { "name": "Minffordd", "s": 44600 },
+    { "name": "Corris Corner", "s": 46100 },
+    { "name": "Corris Uchaf", "s": 47900 },
+    { "name": "Corris", "s": 49600 },
+    { "name": "Esgairgeiliog", "s": 51300 },
+    { "name": "Pantperthog", "s": 53300 }
   ]
 }

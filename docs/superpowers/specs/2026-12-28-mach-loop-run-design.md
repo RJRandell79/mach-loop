@@ -15,7 +15,7 @@ In along the River Dyfi, near its estuary, then once round the real Mach Loop in
 
 ## My calls
 
-- **Route:** a start line and eleven markers along the valleys, each marked with corner brackets across the valley. Fly between them to score. Missing one loses its points but doesn't end the run.
+- **Route:** a start line and 22 markers along the valleys, never more than 2.7 km apart. Each is a square 152 m each way, standing on the ground, and can be seen from the one before. Fly through to score. Missing one loses its points but doesn't end the run. (First version: 11 wide markers. Doubled and made square after the first flights, because hills hid five of them.)
 - **Points:** same system as the canyon. "Low" is under 250 ft above the ground, which is the usual limit for jets in Wales. Lower still pays more.
 - **Crashing:** the run stops there and isn't put on the leaderboard.
 - **Skimming:** a shallow brush with flat ground lifts you off instead of ending the run.

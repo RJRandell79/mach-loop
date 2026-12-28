@@ -16,7 +16,7 @@ export interface Marker extends Gate {
   /** Heading of the route here, and how far along it is. */
   h: number;
   s: number;
-  /** Half the width between the brackets, and how far above the ground they reach. */
+  /** The brackets make a square standing on the ground. Half its width, and its height. */
   half: number;
   top: number;
 }
@@ -71,9 +71,9 @@ export const markers: Marker[] = data.gates.map((g, index) => {
     x: points[i][0],
     z: points[i][2],
     h: Math.atan2(b[0] - a[0], b[2] - a[2]),
-    half: Math.min(g.half, 260),
-    top: 170,
-    deck: 170,
+    half: data.gateSize / 2,
+    top: data.gateSize,
+    deck: data.gateSize,
   };
 });
 
@@ -88,29 +88,34 @@ export function aimFrom(s: number): void {
   next = i < 0 ? 0 : i;
 }
 
-/** Watch the jet go by. Between the brackets counts; anywhere else across the valley is a miss. */
+/**
+ * Watch the jet go by. Through the square counts; crossing level with it but outside is a miss. Cutting a corner can
+ * bypass a marker altogether, so reaching a later one counts those in between as missed.
+ */
 export function followCourse(region: Region): void {
-  on('moved', (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) => {
-    const m = markers[next];
-    if (!m) return;
-    const sin = Math.sin(m.h),
-      cos = Math.cos(m.h),
-      d0 = (a.x - m.x) * sin + (a.z - m.z) * cos,
-      d1 = (b.x - m.x) * sin + (b.z - m.z) * cos;
-    if (d0 >= 0 || d1 < 0) return skipAhead(b);
-    const side = Math.abs((b.x - m.x) * cos - (b.z - m.z) * sin);
-    if (side > 2200) return;
-    const clear = b.y - region.groundAt(b.x, b.z);
-    advance(m, side < m.half && b.y - region.groundAt(m.x, m.z) < m.top, clear, side);
+  type Point = { x: number; y: number; z: number };
+  on('moved', (a: Point, b: Point) => {
+    for (let i = next; i < Math.min(markers.length, next + 4); i++) {
+      const m = markers[i],
+        sin = Math.sin(m.h),
+        cos = Math.cos(m.h),
+        d0 = (a.x - m.x) * sin + (a.z - m.z) * cos,
+        d1 = (b.x - m.x) * sin + (b.z - m.z) * cos;
+      if (d0 >= 0 || d1 < 0) continue;
+      const t = d0 / (d0 - d1),
+        x = a.x + (b.x - a.x) * t,
+        y = a.y + (b.y - a.y) * t,
+        z = a.z + (b.z - a.z) * t,
+        side = Math.abs((x - m.x) * cos - (z - m.z) * sin);
+      if (side > 700) continue; // somewhere else entirely, not flying past
+      while (next < i) advance(markers[next], false, 999, 0);
+      const clear = y - region.groundAt(x, z);
+      return advance(m, side < m.half && y - region.groundAt(m.x, m.z) < m.top, clear, side);
+    }
   });
 }
 function advance(m: Marker, under: boolean, clear: number, side: number): void {
   next = m.place + 1 < markers.length ? m.place + 1 : 0;
   if (m.place === 0 && run.ready) return; // crossing the line starts the clock
   emit('gate', { gate: m, under, out: state.out, above: m.top - clear, side: m.half - side, clear });
-}
-/** Cutting a corner can bypass a marker altogether. Reaching the next one counts the first as missed. */
-function skipAhead(p: { x: number; z: number }): void {
-  const m = markers[next + 1];
-  if (m && Math.hypot(p.x - m.x, p.z - m.z) < m.half + 60) advance(markers[next], false, 999, 0);
 }

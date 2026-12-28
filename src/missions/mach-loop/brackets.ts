@@ -14,13 +14,6 @@ export function buildBrackets(region: Region): { group: THREE.Group; step(eye: T
   const all = markers.map((m) => {
     const b = new Build(),
       base = region.groundAt(m.x, m.z);
-    // bring the brackets in from ground so steep that there'd be no room between them
-    const ground = (o: number) =>
-      Math.max(
-        region.groundAt(m.x + Math.cos(m.h) * o, m.z - Math.sin(m.h) * o),
-        region.groundAt(m.x - Math.cos(m.h) * o, m.z + Math.sin(m.h) * o),
-      );
-    while (m.half > 130 && ground(m.half) > base + 62) m.half -= 10;
     for (const s of [-1, 1]) {
       const x = m.x + Math.cos(m.h) * s * m.half,
         z = m.z - Math.sin(m.h) * s * m.half,
@@ -29,8 +22,8 @@ export function buildBrackets(region: Region): { group: THREE.Group; step(eye: T
         [foot + 6, 1],
         [m.top, -1],
       ]) {
-        b.box(46, 3.2, 3.2, s * (m.half - 23), y, 0, white);
-        b.box(3.2, 46, 3.2, s * m.half, y + d * 23, 0, white);
+        b.box(36, 3.6, 3.6, s * (m.half - 18), y, 0, white);
+        b.box(3.6, 36, 3.6, s * m.half, y + d * 18, 0, white);
       }
     }
     const mesh = new THREE.Mesh(

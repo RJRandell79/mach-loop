@@ -114,12 +114,14 @@ top = np.max([ground(*(way + side * o).T) for o in range(-120, 121, 30)], axis=0
 for _ in range(40): fly = np.maximum(gaussian_filter1d(fly, 1.5, mode='nearest'), top + config['clearance'] * .8)
 fly = gaussian_filter1d(fly, 3, mode='nearest'); print(f'route: {len(way) / 10:.1f} km, tightest turn {radius:.0f} m, steepest {np.abs(np.gradient(fly) / 100).max():.2f}, clearance {(fly - top).min():.0f} to {(fly - ground(*way.T)).max():.0f} m')
 along = [int(np.hypot(*(way - p).T).argmin()) for p in [g['at'] for g in config['gates']]]
-gates = []
-for g, i in zip(config['gates'], along):
-    # how far the valley stays open to each side at the height of the brackets
-    y = ground(*way[i:i + 1].T)[0] + config['gateHeight']; room = [next((o for o in range(60, 500, 10) if ground(*(way[i:i + 1] + side[i] * o * k).T)[0] > y - 40), 500) for k in (-1, 1)]
-    gates.append({'name': g['name'], 'say': g.get('say', g['name']), 's': i * 100, 'half': int(min(room))}); print('  ', gates[-1])
-json.dump({'step': 100, 'points': [[round(e - ox, 1), round(float(f), 1), round(oy - n, 1)] for (e, n), f in zip(way, fly)], 'gates': gates}, open(out / 'route.json', 'w'), separators=(',', ':'))
+gates = [{'name': g['name'], 's': i * 100} for g, i in zip(config['gates'], along)]
+# Each marker has to be visible from the one before, or players miss the turn between them
+half = config['gateSize'] / 2
+for a, b, i, j in zip(gates, gates[1:], along, along[1:]):
+    t = np.linspace(.02, .98, 300); ends = ground(*way[[i, j]].T) + half; line = way[i] + (way[j] - way[i]) * t[:, None]
+    sight = (ends[0] + (ends[1] - ends[0]) * t - ground(*line.T)).min()
+    print(f"   {a['name']} to {b['name']}: {(j - i) / 10:.1f} km, sight line clears by {sight:.0f} m" + ('   HIDDEN' if sight < 5 else ''))
+json.dump({'step': 100, 'gateSize': config['gateSize'], 'points': [[round(e - ox, 1), round(float(f), 1), round(oy - n, 1)] for (e, n), f in zip(way, fly)], 'gates': gates}, open(out / 'route.json', 'w'), separators=(',', ':'))
 
 # ── Buildings near the route ──
 line = LineString(way); homes = []

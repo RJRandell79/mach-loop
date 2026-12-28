@@ -55,5 +55,18 @@ it('keeps the route clear of the ground all the way round', () => {
     route.at(s, p);
     expect(p.y - region.groundAt(p.x, p.z), `${s} m along`).toBeGreaterThan(38);
   }
-  expect(markers).toHaveLength(12);
+});
+it('shows you each marker from the one before it', () => {
+  expect(markers).toHaveLength(23);
+  for (let i = 1; i < markers.length; i++) {
+    const a = markers[i - 1],
+      b = markers[i],
+      ya = region.rough(a.x, a.z) + a.half,
+      yb = region.rough(b.x, b.z) + b.half;
+    let clear = 1e9;
+    for (let t = 0.02; t < 0.98; t += 0.005)
+      clear = Math.min(clear, ya + (yb - ya) * t - region.groundAt(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t));
+    expect(clear, `${a.name} to ${b.name}`).toBeGreaterThan(5);
+    expect(b.s - a.s).toBeLessThan(2700);
+  }
 });

@@ -69,8 +69,7 @@ function pilot([who, speed, seed]) {
   G.emit('cut');
   G.tick(dt);
   G.setManual(true);
-  const good = who !== 'casual',
-    a = P.clone();
+  const a = P.clone();
   let s = world.route.start,
     sway = 0,
     next = 0,
@@ -83,32 +82,43 @@ function pilot([who, speed, seed]) {
     const v = 215 * S.speed;
     let k = {};
     if (who !== 'none') {
-      s = Math.max(s, world.route.nearest(P.x, P.z));
+      // Aim down the line through the next square, as you would by eye. Until it's close, follow the valley
+      const m = world.next()[1],
+        base = world.groundAt(m.x, m.z),
+        d = Math.hypot(m.x - P.x, m.z - P.z),
+        reach = 240 + v * 1.15,
+        wide = { ace: 34, skilled: 34, casual: 95 }[who],
+        high = { ace: 42, skilled: 66, casual: 100 }[who];
+      s = world.route.nearest(P.x, P.z);
       if ((next -= dt) < 0) {
-        sway = (rnd() - 0.5) * (who === 'ace' ? 500 : good ? 120 : 260);
+        sway = (rnd() - 0.5) * 2 * wide;
         next = 2 + rnd() * 3;
       }
-      world.route.at(s + 250 + v * (good ? 1.1 : 1.5), a);
-      const h = Math.atan2(a.x - P.x, a.z - P.z),
-        e = Math.atan2(Math.sin(h - S.h + sway / 900), Math.cos(h - S.h + sway / 900));
-      let need = -1e9;
-      for (const t of [0.25, 0.6, 1.1, 1.7, 2.5])
-        need = Math.max(
-          need,
-          (world.groundAt(P.x + Math.sin(S.h) * v * t, P.z + Math.cos(S.h) * v * t) +
-            (who === 'ace' ? 24 : good ? 42 : 85) -
-            P.y) /
+      if (d < reach * 1.7)
+        a.set(m.x - Math.sin(m.h) * Math.max(-300, d - reach), 0, m.z - Math.cos(m.h) * Math.max(-300, d - reach));
+      else world.route.at(s + reach, a);
+      a.x += Math.cos(m.h) * sway;
+      a.z -= Math.sin(m.h) * sway;
+      const h = Math.atan2(a.x - P.x, a.z - P.z) - S.h,
+        e = Math.atan2(Math.sin(h), Math.cos(h)),
+        far = Math.max(200, Math.hypot(a.x - P.x, a.z - P.z));
+      let climb = d < v * 5 ? (base + high - P.y) / Math.max(150, d) : -0.2;
+      for (const t of [0.3, 0.7, 1.2, 1.9, 2.8])
+        climb = Math.max(
+          climb,
+          (world.groundAt(P.x + Math.sin(S.h) * v * t, P.z + Math.cos(S.h) * v * t) + (who === 'ace' ? 24 : 42) - P.y) /
             (v * t),
         );
-      const wantRoll = Math.max(-1, Math.min(1, -e * 2.6)),
-        wantClimb = Math.max(-0.5, Math.min(1, need * 1.7)),
-        rest = S.strain > (good ? 0.5 : 0.75);
-      // keys are all or nothing, so tap them
+      const ease = S.strain > 0.55 ? 0.55 : 1,
+        roll = (-Math.atan((2 * Math.sin(e) * 1000) / far) / 1.2) * ease,
+        pull = Math.atan(climb * 1.25) / 0.7,
+        push = (t) => Math.sign(t) * Math.pow(Math.min(1, Math.abs(t)), 1);
+      if (who !== 'casual') G.setSpeed(S.strain > 0.4 ? Math.max(0.8, speed - 0.6) : speed);
       k = {
-        l: +(wantRoll - S.ix < -0.22 && !rest),
-        r: +(wantRoll - S.ix > 0.22 && !rest),
-        d: +(wantClimb - S.iy > 0.18),
-        u: +(wantClimb - S.iy < -0.18),
+        l: Math.max(0, -push(roll)),
+        r: Math.max(0, push(roll)),
+        d: Math.max(0, push(pull)),
+        u: Math.max(0, -push(pull)),
       };
     }
     Object.assign(keyIn, { l: 0, r: 0, u: 0, d: 0 }, k);
@@ -171,6 +181,8 @@ for (const p of [
 ]) {
   const r = await page.evaluate(pilot, p);
   console.log(JSON.stringify(r));
+  if (p[0] === 'skilled')
+    check(r.end === 'finished' && r.markers >= 20, 'a careful pilot should manage nearly every square');
   if (p[0] === 'none') check(r.end === 'crashed', 'letting go should not get you round');
 }
 errors.forEach((e) => {
