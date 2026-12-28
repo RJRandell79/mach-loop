@@ -1,3 +1,4 @@
+import './graphics.css';
 import { currentProfile, setProfile } from '../core/view.js';
 /* Graphics on the title screen: Auto adjusts as you fly, Performance favours a steady frame rate, Quality never gives way */
 const choices = [...document.querySelectorAll('[data-graphics]')],
