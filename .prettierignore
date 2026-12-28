@@ -1,0 +1,4 @@
+prototype/
+dist*/
+src/audio/voices.json
+package-lock.json

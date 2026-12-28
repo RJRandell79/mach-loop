@@ -1,0 +1,135 @@
+import type { Camera, Quaternion, Vector3 } from 'three';
+
+/** The opening the aircraft can use at a gate. X is metres to port of the guide line. */
+export interface Opening {
+  lo: number;
+  hi: number;
+  /** Highest line underneath. */
+  top(x: number): number;
+  /** Lowest line over the top. */
+  over(x: number): number;
+  wide: number;
+}
+
+/** Something to fly under. In the canyon, a bridge. */
+export interface Gate {
+  index: number;
+  z: number;
+  name: string;
+  /** How it reads in a sentence: "steel arch bridge". */
+  label: string;
+  deck: number;
+  room: Opening;
+}
+
+/** The limits on the aircraft at one point. */
+export interface Edges {
+  lo: number;
+  hi: number;
+  top: number;
+  floor: number;
+}
+
+/** The line and edges that guided flight follows. Only worlds flown that way have one. */
+export interface Guide {
+  /** Where the centre of the route is, across, at this point along it. */
+  at(z: number): number;
+  slope(z: number): number;
+  path(z: number, out: Vector3): Vector3;
+  dir(z: number, out: Vector3, step?: number): Vector3;
+  /** Metres to port of the centre line. */
+  across(p: Vector3): number;
+  /** Clear space from the centre line to the rock. Side 0 is starboard, 1 is port. */
+  room(side: 0 | 1, z: number, y: number): number;
+  edges(z: number, y: number, x: number, bank: number, out: Edges): void;
+  /** The furthest the aircraft may stray from the centre line. */
+  reach: number;
+  /** Distance after which the world repeats. */
+  loop: number;
+}
+
+/** What to aim for next, as the screen shows it. */
+export interface Target {
+  distance: number;
+  text: string;
+}
+
+/** A place to fly. Everything shared asks this instead of knowing where it is. */
+export interface World {
+  name: string;
+  /** Where a run in begins. */
+  startZ: number;
+  gates: Gate[];
+  guide: Guide;
+  build(progress: () => Promise<void>): Promise<void>;
+  /** Put the world back as it is at the start of a run in. */
+  reset(): void;
+  groundAt(x: number, z: number): number;
+  /** 0 in full shadow, 1 in full sun. */
+  sunlit(x: number, y: number, z: number): number;
+  /** Metres past a gate. Negative before it. */
+  past(z: number, gate: Gate): number;
+  /** Metres from the aircraft forward to a gate. */
+  gap(gate: Gate): number;
+  overSea(): boolean;
+  /** Whether "From the sea" would take you anywhere new. */
+  canRestart(): boolean;
+  next(): [number, Pick<Gate, 'name' | 'z' | 'deck'>];
+  /** Pass true for the shorter wording used while racing. */
+  target(short: boolean): Target;
+  animate(): void;
+  place(camera: Camera): void;
+  /** Draw the ground on the cockpit's moving map. */
+  drawMap(
+    q: CanvasRenderingContext2D,
+    toMap: (x: number, z: number) => [number, number],
+    scale: number,
+    width: number,
+    next: unknown,
+  ): void;
+}
+
+export interface Rules {
+  /** Where the clock starts. */
+  start: number;
+  laps: number;
+  /** Gates in the whole run, and in one lap. */
+  bridges: number;
+  set: number;
+  /** Gates needed before the clean flying and time bonuses count. */
+  minimum: number;
+  /** Target time in seconds. */
+  par: number;
+  isFinish(gate: Pick<Gate, 'z'>, lap: number): boolean;
+}
+
+/** A spoken line: its subtitle, and the recorded pieces that make it up. 0 stands for the callsign. */
+export type Line = [text: (callsign: string) => string, pieces: (string | 0)[]];
+
+export interface RadioScript {
+  first: Line;
+  again: Line;
+  replies: Line[];
+  dare: Line;
+  signoff: Line[];
+  clear: Line;
+  homing: string[];
+}
+
+/** One run: a world, how it is flown, and how it is scored. */
+export interface Mission {
+  id: string;
+  name: string;
+  flight: 'guided' | 'free';
+  world: World;
+  rules: Rules;
+  pay: Record<string, number>;
+  ranks: [score: number, name: string][];
+  radio: RadioScript;
+}
+
+export interface Pose {
+  pos: Vector3;
+  fwd: Vector3;
+  quat: Quaternion;
+}

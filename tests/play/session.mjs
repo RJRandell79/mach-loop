@@ -1,0 +1,133 @@
+/* Play through the screens with real taps and keys: title, callsign, radio, pause, results, leaderboard, old scores */
+import assert from 'node:assert/strict';
+import { browser, buildForTest, open } from './pages.mjs';
+
+if (!process.env.NO_BUILD) buildForTest();
+const chrome = await browser();
+const run = (page, seconds) =>
+  page.evaluate((s) => {
+    const G = window.__game;
+    G.composer.render = () => {};
+    for (let i = 0; i < s * 60; i++) G.tick(1 / 60);
+  }, seconds);
+const text = (page, id) => page.locator('#' + id).textContent();
+const shown = (page, id) =>
+  page.evaluate((i) => {
+    const e = document.getElementById(i),
+      s = getComputedStyle(e);
+    return (
+      s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.05 && e.getBoundingClientRect().width > 0
+    );
+  }, id);
+const step = (name) => console.log('ok   ' + name);
+
+// Scores and callsign saved by the single-file version
+const old = {
+  'canyon-board': JSON.stringify([{ c: 'HAVOC', s: 21571, t: 134 }]),
+  'canyon-bests': JSON.stringify({ HAVOC: 21571 }),
+  'canyon-callsign': 'HAVOC',
+  'canyon-voices': 'off',
+};
+const { page, errors } = await open(chrome, 'new', { width: 390, height: 844, phone: true, saved: old });
+await run(page, 1);
+assert.match(await text(page, 'best'), /21,571, HAVOC/);
+step('old score carried over to the title');
+await page.locator('#scores').tap();
+assert.match(await text(page, 'runs'), /1HAVOCPilot21,571/);
+step('old score on the leaderboard as Pilot');
+await page.locator('#done2').tap();
+await page.locator('#ranked').tap();
+assert.equal(await page.locator('#callsign').inputValue(), 'HAVOC');
+assert.equal(await text(page, 'phonetic'), 'Hotel Alpha Victor');
+step('old callsign remembered');
+assert.equal(await page.locator('#voices').getAttribute('aria-checked'), 'false');
+step('old voice setting remembered');
+await page.locator('#callsign').fill('rob7!x');
+assert.equal(await page.locator('#callsign').inputValue(), 'ROBX');
+assert.equal(await text(page, 'phonetic'), 'Romeo Oscar Bravo');
+step('callsign tidied as you type');
+await page.locator('#takeoff').tap();
+await page.waitForTimeout(700);
+await run(page, 1.5);
+assert.match(await text(page, 'said'), /Mission Control, this is Romeo Oscar Bravo, entering Route Alpha/);
+step('radio opens with the callsign');
+assert.equal(await page.evaluate(() => window.__game.S.manual && window.__game.run.ready), true);
+assert.equal(await text(page, 'bname'), 'to start line');
+step('ranked run armed over the sea');
+assert.equal(await shown(page, 'fly'), false);
+await page.locator('#play').tap();
+await run(page, 0.2);
+assert.equal(await shown(page, 'fly'), true);
+assert.equal(await shown(page, 'menu'), true);
+assert.equal(await shown(page, 'start'), true);
+step('pausing brings the controls back');
+await page.locator('#play').tap();
+await run(page, 0.2);
+assert.equal(await shown(page, 'fly'), false);
+step('resuming hides them');
+await run(page, 16);
+assert.equal(await page.evaluate(() => window.__game.run.on), true);
+assert.match(await text(page, 'nb'), /of 27/);
+step('clock starts at the canyon mouth');
+await run(page, 150);
+assert.equal(await page.locator('#card.on').count(), 1);
+assert.equal(await text(page, 'done'), 'ROBX, run complete');
+assert.match(await text(page, 'call'), /Your rank is Cadet/);
+step('results card and debrief');
+assert.equal(await page.evaluate(() => window.__game.S.manual), false);
+step('autopilot takes over at the finish');
+await page.locator('#onward').tap();
+await run(page, 0.3);
+// Score something, so it goes on the board
+await page.locator('#start').tap();
+await page.waitForTimeout(700);
+await page.evaluate(() => (window.__game.keyIn.u = 1));
+await run(page, 170);
+await page.evaluate(() => (window.__game.keyIn.u = 0));
+const total = await text(page, 'total');
+assert.ok(+total.replace(',', '') > 15000, total);
+assert.match(await text(page, 'place'), /2nd on the leaderboard/);
+step(`second run scored ${total}, 2nd place`);
+await page.reload();
+await page.waitForFunction(() => window.__game && document.getElementById('cover').classList.contains('off'));
+await run(page, 0.5);
+await page.locator('#scores').tap();
+assert.match(await text(page, 'runs'), new RegExp(`1HAVOCPilot21,5712ROBXCadet${total}`));
+step('both scores kept after reloading');
+await page.locator('#wipe').tap();
+assert.equal(await text(page, 'wipe'), 'Clear all scores?');
+await page.locator('#wipe').tap();
+assert.equal(await shown(page, 'none'), true);
+step('clearing scores asks first');
+await page.reload();
+await page.waitForFunction(() => window.__game && document.getElementById('cover').classList.contains('off'));
+assert.equal(await page.locator('#best').isVisible(), false);
+step('cleared scores stay cleared, old copy included');
+await page.locator('#demo').tap();
+await page.waitForTimeout(700);
+await run(page, 25);
+assert.equal(await page.evaluate(() => window.__game.S.mode), 'flyby');
+step('demo flies and changes camera');
+await page.keyboard.press('f');
+assert.equal(await page.evaluate(() => window.__game.S.manual && window.__game.S.mode === 'chase'), true);
+step('F takes the stick');
+await run(page, 20);
+assert.ok(+(await text(page, 'count')) >= 0);
+await page.keyboard.press('Escape');
+assert.equal(await page.evaluate(() => document.body.classList.contains('titled')), true);
+step('Esc returns to the title');
+const sound = await page.evaluate(async () => {
+  const { sound } = window.__game;
+  for (let i = 0; i < 40 && !(sound.fx && sound.fx.voice); i++) await new Promise((r) => setTimeout(r, 100));
+  return {
+    live: sound.live,
+    voice: !!(sound.fx && sound.fx.voice),
+    at: sound.fx?.voice?.at,
+    length: sound.fx?.voice?.b.duration,
+  };
+});
+assert.ok(sound.live && sound.voice && sound.at < 0.3 && sound.length > 40, JSON.stringify(sound));
+step(`sound running, ${sound.length.toFixed(0)}s of radio recordings unpacked`);
+assert.deepEqual(errors, []);
+await chrome.close();
+console.log('All screens work');

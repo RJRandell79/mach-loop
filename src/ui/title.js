@@ -1,0 +1,114 @@
+import { AC } from '../audio/index.js';
+import { setCam } from '../cameras/index.js';
+import { call, CALL_MAX, CALL_MIN, onAir, setCall, setSpoken, spoken, tidy } from '../career/callsign.js';
+import { TOUCH } from '../core/device.js';
+import { byId } from '../core/dom.js';
+import { emit } from '../core/events.ts';
+import { state } from '../core/state.js';
+import { endDemo, startDemo } from '../missions/demo.js';
+import { setManual, setPlay, startRun } from '../missions/session.js';
+import { dropRun } from '../scoring/run.js';
+import { showCard } from './results.js';
+import { showBoard, topLine } from './scores.js';
+import { hideToast } from './toast.js';
+/* ───────────────────────── Title screen ────────────────────────────────
+   The title sits over a live flight. */
+const titled = () => document.body.classList.contains('titled');
+export function showTitle(on) {
+  document.body.classList.toggle('titled', on);
+  state.flying = !on;
+  byId('title').inert = !on;
+  askCall(false);
+  showBoard(false);
+  if (!on) return;
+  endDemo();
+  dropRun();
+  showCard(false);
+  if (state.manual) setManual(false, true);
+  hideToast();
+  if (!state.playing) setPlay(true);
+  if (state.mode !== 'flyby') setCam('flyby');
+  topLine();
+  setTimeout(() => byId('ranked').focus({ preventScroll: true, focusVisible: false }), 80);
+}
+byId('ranked').onclick = () => askCall(true);
+byId('demo').onclick = () => {
+  showTitle(false);
+  startDemo();
+};
+byId('menu').onclick = byId('totitle').onclick = () => showTitle(true);
+byId('how').textContent = TOUCH ? 'Drag to steer. Pull down to climb.' : 'Arrow keys or drag to steer. Down climbs.';
+/* Entry form, on the title screen */
+function askCall(on) {
+  byId('title').classList.toggle('entry', on);
+  byId('form').hidden = !on;
+  byId('choices').hidden = on;
+  if (!on) return;
+  const e = byId('callsign');
+  e.value = call;
+  showCall();
+  if (!TOUCH)
+    setTimeout(() => {
+      e.focus();
+      e.select();
+    }, 60);
+}
+function showCall() {
+  const e = byId('callsign'),
+    c = tidy(e.value);
+  if (e.value !== c) e.value = c;
+  const ok = c.length >= CALL_MIN;
+  byId('phonetic').textContent = ok
+    ? onAir(c)
+    : c
+      ? `${CALL_MIN - c.length} more letter${CALL_MIN - c.length > 1 ? 's' : ''}`
+      : `${CALL_MIN} to ${CALL_MAX} letters`;
+  byId('phonetic').className = ok ? 'ok' : '';
+  byId('takeoff').disabled = !ok;
+}
+function takeOff() {
+  const c = tidy(byId('callsign').value);
+  if (c.length < CALL_MIN) {
+    byId('callsign').focus();
+    return;
+  }
+  setCall(c);
+  byId('callsign').blur();
+  showTitle(false);
+  startRun();
+}
+export function rankedRun() {
+  if (call) startRun();
+  else {
+    showTitle(true);
+    askCall(true);
+  }
+}
+byId('how2').textContent = byId('how').textContent;
+byId('callsign').oninput = (e) => {
+  if (!e.isComposing) showCall();
+};
+byId('callsign').addEventListener('compositionend', showCall);
+byId('form').onsubmit = (e) => {
+  e.preventDefault();
+  takeOff();
+};
+byId('back').onclick = () => {
+  askCall(false);
+  byId('ranked').focus({ preventScroll: true, focusVisible: false });
+};
+const showVoice = () => {
+  byId('voices').setAttribute('aria-checked', spoken);
+};
+byId('voices').hidden = !AC;
+showVoice();
+byId('voices').onclick = () => {
+  setSpoken(!spoken);
+  showVoice();
+  emit('voices');
+};
+byId('start').onclick = () => rankedRun();
+byId('place').onclick = () => {
+  showTitle(true);
+  showBoard(true);
+};
