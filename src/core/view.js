@@ -1,6 +1,5 @@
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import * as THREE from 'three';
 import { TOUCH } from './device.js';
@@ -8,26 +7,48 @@ import { emit, on } from './events.ts';
 import { clamp } from './math.js';
 import { camera, renderer, scene } from './stage.js';
 import { state } from './state.js';
+import { Bloom } from '../effects/bloom.js';
 import { MotionBlur } from '../effects/blur.js';
-export const composer = new EffectComposer(
-    renderer,
-    new THREE.WebGLRenderTarget(4, 4, {
-      type: THREE.HalfFloatType,
-      samples: 4,
-      depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType),
-    }),
-  ),
+/* The scene is drawn with smooth edges, which takes four samples a pixel and its own depth. Everything after that works on
+   finished pixels, so it gets a plain target: the extra samples would cost four times the memory traffic and change nothing. */
+class Passes extends EffectComposer {
+  constructor() {
+    super(
+      renderer,
+      new THREE.WebGLRenderTarget(4, 4, {
+        type: THREE.HalfFloatType,
+        samples: 4,
+        depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType),
+      }),
+    );
+    this.renderTarget1.dispose();
+    this.renderTarget1 = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
+  }
+  render(dt) {
+    // Always start with the scene in the smooth one, however many passes ran last time
+    this.readBuffer = this.renderTarget2;
+    this.writeBuffer = this.renderTarget1;
+    super.render(dt);
+  }
+}
+export const composer = new Passes(),
   blur = new MotionBlur();
-const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.38, 0.55, 1.0);
+const bloom = new Bloom(new THREE.Vector2(4, 4), 0.38, 0.55, 1.0);
+bloom.needsSwap = false;
 composer.addPass(new RenderPass(scene, camera));
 composer.addPass(blur);
 composer.addPass(bloom);
 const lens = new OutputPass();
 composer.addPass(lens);
-lens.uniforms.uG = { value: 0 };
+Object.assign(lens.uniforms, { uG: { value: 0 }, uGlow: { value: 1 }, tGlow: { value: bloom.glow } });
 {
   const m = lens.material,
-    f = m.fragmentShader.replace('void main()', 'uniform float uG;\nvoid main()'),
+    f = m.fragmentShader
+      .replace('void main()', 'uniform float uG, uGlow; uniform sampler2D tGlow;\nvoid main()')
+      .replace(
+        'gl_FragColor = texture2D( tDiffuse, vUv );',
+        'gl_FragColor = texture2D( tDiffuse, vUv ); if (uGlow > 0.) { vec4 g = texture2D( tGlow, vUv ); gl_FragColor += g*g.a; }',
+      ),
     i = f.lastIndexOf('}');
   // Colour goes first, then the edges close in, then the light
   m.fragmentShader =
@@ -73,7 +94,10 @@ export function keepUp(rt) {
           quality = Math.max(0.75, quality * 0.8);
           resize();
         } else if (blur.enabled && blur.on) blur.enabled = false;
-        else bloom.enabled = false;
+        else {
+          bloom.enabled = false;
+          lens.uniforms.uGlow.value = 0;
+        }
         settle = 20;
       }
     }
