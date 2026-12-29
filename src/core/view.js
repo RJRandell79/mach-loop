@@ -124,6 +124,7 @@ export function graphics() {
     profile: { auto: 'Auto', performance: 'Performance', quality: 'Quality' }[profile],
     note: governor.note,
     scale,
+    look: scale.toFixed(2) + '×' + (governor.level.glow ? (governor.level.blur ? '' : ' no blur') : ' plain'),
     width,
     height,
     effects: [

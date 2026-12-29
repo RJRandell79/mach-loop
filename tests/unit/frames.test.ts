@@ -33,3 +33,16 @@ it('has nothing to say before the first frame', () => {
   expect(new FlightFrames().read()).toBe(null);
   expect(new RecentFrames().read().fps).toBe(0);
 });
+
+it('notes when the quality changed, and how it was going just before', () => {
+  const f = new FlightFrames();
+  for (let i = 0; i < 3000; i++) f.push(20, 1.6, '1.60×', i === 2990 ? 9 : 2);
+  for (let i = 0; i < 2000; i++) f.push(10, 1.28, '1.28×', 2);
+  expect(f.moves).toHaveLength(1);
+  expect(f.moves[0]).toMatchObject({ from: '1.60×', to: '1.28×', work: 9 });
+  expect(f.moves[0].at).toBeCloseTo(60, 1);
+  expect(f.moves[0].fps).toBeCloseTo(50, 3);
+  const { minutes } = f.read()!;
+  expect(minutes).toHaveLength(1); // the second minute is too short to count
+  expect(minutes[0]).toBeCloseTo(50, 0);
+});
