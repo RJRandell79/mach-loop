@@ -4,7 +4,7 @@ import type { Region } from '../geography/region.ts';
 import { HAZE } from '../weather/haze.js';
 import { DISC, SUN } from '../weather/sun.js';
 import { litMaterial } from './material.js';
-import { tRock, tSoil, tWave } from './textures.js';
+import { FIELDS, tFields, tRock, tSoil, tWave } from './textures.js';
 
 /*
  * Ground for a real place, tens of kilometres across.
@@ -270,6 +270,7 @@ function landMaterial(region: Region, eye: { value: THREE.Vector2 }, time: { val
     tRock,
     tSoil,
     tWave,
+    tFields,
     tCover: { value: region.cover },
     uEye: eye,
     uTime: time,
@@ -279,34 +280,55 @@ function landMaterial(region: Region, eye: { value: THREE.Vector2 }, time: { val
     vpars: 'attribute vec2 aCoarse; uniform vec2 uEye; varying vec3 vW,vNw;',
     vert: `vW = (modelMatrix*vec4(position,1.)).xyz; vNw = normal;
       transformed.y = vW.y = mix(vW.y, aCoarse.x, smoothstep(aCoarse.y*.72, aCoarse.y*.98, distance(vW.xz,uEye)));`,
-    pars: `uniform sampler2D tRock,tSoil,tWave,tCover; uniform float uTime; uniform vec2 uEye; varying vec3 vW,vNw; vec3 gWN; float gWet;
-      vec2 cell(vec2 p){ vec2 i=floor(p),f=p-i; float a=9.,b=9.,id=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),o=g+.15+.7*vec2(h21(i+g),h21(i+g+31.7))-f; float d=max(abs(o.x),abs(o.y))*.6+length(o)*.4; if(d<a){ b=a; a=d; id=h21(i+g+7.3); } else if(d<b) b=d; } return vec2(b-a,id); }`,
+    pars: `uniform sampler2D tRock,tSoil,tWave,tCover,tFields; uniform float uTime; uniform vec2 uEye; varying vec3 vW,vNw; vec3 gWN; float gWet,gDeep;
+      // Metres inside the water, along a smooth curve through the map's points (Mitchell and Netravali's) instead of straight
+      // lines between them. It takes the corners off the banks and leaves the river where it is: 99% of the bank moves by less than 1.4 m
+      vec4 curve(float t){ float u=1.-t; return vec4((7.*u-6.)*u*u, (21.*t-36.)*t*t+16., (21.*u-36.)*u*u+16., (7.*t-6.)*t*t)/18.; }
+      float bank(vec2 uv){ vec2 p=uv*${cover.size}.-.5, i=floor(p), f=p-i; ivec2 c=ivec2(i); vec4 x=curve(f.x), y=curve(f.y); float d=0.;
+        for(int r=0;r<4;r++) d+=y[r]*dot(x,vec4(texelFetch(tCover,c+ivec2(-1,r-1),0).g,texelFetch(tCover,c+ivec2(0,r-1),0).g,texelFetch(tCover,c+ivec2(1,r-1),0).g,texelFetch(tCover,c+ivec2(2,r-1),0).g));
+        return (d*255.-128.)*.5; }`,
     normal: 'normal = normalize((viewMatrix*vec4(gWN,0.)).xyz);',
-    // Reading the rock and working out the fields are the expensive parts. Each is skipped where none of it would show, and
+    // Each part is skipped where none of it would show, and
     // the whole land is skipped under water. Texture reads inside a branch have to be told how far apart the pixels are.
     albedo: `
 {
-  vec3 P = vW, N0 = normalize(vNw); float far = length(P.xz-uEye), near = exp(-far*.0016), close = exp(-far*.006);
+  vec3 P = vW, N0 = normalize(vNw); float far = length(P.xz-uEye), near = max(0.,exp(-far*.0016)*1.1-.1), close = exp(-far*.006);
   vec3 Px = dFdx(P), Py = dFdy(P);
   vec2 cuv = (P.xz-vec2(${cover.west.toFixed(1)},${cover.north.toFixed(1)}))/${span.toFixed(1)};
   vec4 cov = texture2D(tCover, cuv); float known = step(0.,min(cuv.x,cuv.y))*step(max(cuv.x,cuv.y),1.);
-  vec4 s1 = texture2D(tSoil, P.xz*.041), s2 = texture2D(tSoil, P.xz*.0043+.4), s3 = texture2D(tSoil, P.zx*.00063+.17), r2 = texture2D(tRock, P.xz*.0021+.3);
-  float wet = max(smoothstep(0.,3.,(cov.g*255.-128.)*.5)*known, 1.-smoothstep(.12,.35,P.y));
-  gWet = wet; gWN = vec3(0.,1.,0.); diffuseColor.rgb = vec3(.010,.014,.013);
+  vec4 s1 = vec4(.48,.5,.5,.5), s2 = texture2D(tSoil, P.xz*.0043+.4), s3 = texture2D(tSoil, P.zx*.00063+.17);
+  if (near > 0.) s1 = texture2DGradEXT(tSoil, P.xz*.041, Px.xz*.041, Py.xz*.041);
+  // Edges are drawn at least as soft as a pixel is wide, or they turn into steps in the distance
+  float soft = far*.0022, inside = (cov.g*255.-128.)*.5, sharp = 1.-smoothstep(1200.,1700.,far);
+  if (abs(inside) < 16. && sharp > 0. && known > 0.) inside = mix(inside, bank(cuv), sharp);
+  // Ground at sea level is under water too. Its slope says how many metres away the edge is
+  float level = clamp((.24-P.y)*N0.y/max(length(N0.xz),.012), -64., 64.);
+  inside = max(mix(-64.,inside,known), level);
+  inside += (s1.r-.48)*7.*near+(s2.r-.48)*6.; // no bank is a perfect curve
+  float wet = smoothstep(.9-soft,2.1+soft,inside);
+  gWet = wet; gDeep = smoothstep(0.,6.,inside); gWN = vec3(0.,1.,0.); diffuseColor.rgb = vec3(.010,.014,.013);
   if (wet < 1.) {
     float wobble = (s1.r-.5)*8.*near;
-    float wood = smoothstep(-3.,3.,(cov.r*255.-128.)*.5+wobble)*known, road = cov.b*known*(1.-wet);
-    float steep = 1.-N0.y, crag = smoothstep(.13,.30,steep+(s1.r-.5)*.10*near+(r2.r-.5)*.10);
+    float wood = smoothstep(-3.-soft,3.+soft,(cov.r*255.-128.)*.5+wobble)*known, road = cov.b*known*(1.-wet);
+    // One patch of soil, repeated, gives itself away as rows of dots. So the small one is used only near to, and a patch ten
+    // times larger, which has just as much detail at that distance, takes over
+    float tone = mix(.48+(s2.r-.48)*1.7, s1.r, near), low = exp(-far*.0065);
+    vec3 tuft = vec3(.48,.5,.5);
+    if (low > .04) { mat2 turn = mat2(.106,.075,-.075,.106); tuft = mix(tuft, texture2DGradEXT(tSoil, turn*P.xz, turn*Px.xz, turn*Py.xz).rgb, min(1.,low*1.6)); }
+    tone += (tuft.r-.48)*.9;
+    float steep = 1.-N0.y, crag = smoothstep(.13,.30,steep+(s1.r-.5)*.10*near+(s3.g-.5)*.10);
     float high = smoothstep(110.,330.,P.y+(s2.r-.5)*150.+(s3.r-.5)*170.), lowland = (1.-high)*(1.-smoothstep(.03,.12,steep));
 
     // Grazed valley floors in walled fields, bracken on the slopes, pale moor grass and heather on the tops
-    vec3 bracken = mix(vec3(.138,.098,.050), vec3(.112,.118,.050), smoothstep(.35,.65,s2.a*.5+r2.r*.5))*(.55+.85*s1.r);
-    vec3 moor = mix(vec3(.215,.178,.088), vec3(.105,.074,.058), smoothstep(.44,.60,s3.r*.55+s2.r*.45))*(.60+.76*s1.r);
+    vec3 bracken = mix(vec3(.138,.098,.050), vec3(.112,.118,.050), smoothstep(.35,.65,s2.a*.5+s3.r*.5))*(.55+.85*tone);
+    vec3 moor = mix(vec3(.215,.178,.088), vec3(.105,.074,.058), smoothstep(.44,.60,s3.r*.55+s2.r*.45))*(.60+.76*tone);
     vec3 col = mix(bracken, moor, smoothstep(260.,520.,P.y+(s2.r-.5)*200.));
     if (lowland > 0. && wood < 1. && crag < 1.) {
-      vec2 f = cell(P.xz*mat2(.0056,.0021,-.0021,.0056)+(s2.gb-.5)*.10); float line = 1.-smoothstep(.0,.022+.00006*far,f.x);
-      vec3 grass = mix(vec3(.115,.155,.035), vec3(.215,.205,.060), f.y*.75+s2.r*.25)*(.62+.72*s1.r);
-      grass = mix(grass, grass*mix(.34,1.,smoothstep(1500.,9000.,far)), line*.85*(1.-smoothstep(3000.,9000.,far)));
+      vec4 field = texture2D(tFields, (P.xz*mat2(.0056,.0021,-.0021,.0056)+(s2.gb-.5)*.10)/${FIELDS}.);
+      float line = 1.-smoothstep(.0,.088+.00024*far,field.r);
+      vec3 grass = mix(vec3(.098,.142,.030), vec3(.184,.188,.050), field.a*.75+s2.r*.25)*(.62+.72*tone);
+      grass = mix(grass, vec3(.300,.275,.110), smoothstep(.56,.78,tuft.r)*.45); // dry tips catch the light
+      grass *= 1.-.66*line*.85*(1.-smoothstep(1500.,9000.,far));
       col = mix(col, grass, lowland);
     }
 
@@ -332,7 +354,17 @@ function landMaterial(region: Region, eye: { value: THREE.Vector2 }, time: { val
     }
     col = mix(col, vec3(.170,.160,.150)*(.8+.4*s1.r), smoothstep(.25,.62,road)*(1.-wood*.4));
 
-    gWN = mix(normalize(N0 + bump + (1.-crag)*vec3(s1.g*2.-1.,0.,s1.b*2.-1.)*.30*close), gWN, wet);
+    // Shingle on some banks and grass to the edge on others, with a dark wet line where the land stops
+    float shore = smoothstep(-7.-soft,-1.,inside);
+    if (shore > 0.) {
+      // but not along ditches, which are too narrow to show any water
+      shore *= max(smoothstep(-20.,-9.,(textureLod(tCover,cuv,2.).g*255.-128.)*.5)*known, step(-7.,level));
+      vec3 shingle = vec3(.185,.165,.135)*(.45+1.1*tuft.r);
+      col = mix(col, shingle, shore*smoothstep(.44,.58,s2.g*.6+s2.r*.4)*.9);
+      col *= 1.-.6*smoothstep(-1.8-soft,0.,inside)*(1.-smoothstep(300.,1500.,far));
+    }
+
+    gWN = mix(normalize(N0 + bump + (1.-crag)*(vec3(s1.g*2.-1.,0.,s1.b*2.-1.)*.30*close+vec3(tuft.g*2.-1.,0.,tuft.b*2.-1.)*.55)), gWN, wet);
     diffuseColor.rgb = mix(col, diffuseColor.rgb, wet);
   }
 }`,
@@ -346,12 +378,19 @@ function landMaterial(region: Region, eye: { value: THREE.Vector2 }, time: { val
       .replace(
         'outgoingLight = min(outgoingLight, vec3(40.));',
         `if (gWet > .001) {
-          vec3 V = normalize(vW-cameraPosition); float d = length(vW-cameraPosition), calm = exp(-d*.0009);
-          vec2 w = (texture2D(tWave,vW.xz*.021+uTime*vec2(.011,.017)).gb+texture2D(tWave,vW.zx*.0067-uTime*vec2(.006,.004)).gb-1.)*(.10+.22*calm);
-          vec3 n = normalize(vec3(w.x,1.,w.y)), r = reflect(V,n); r.y = abs(r.y)+.02; r = normalize(r);
+          vec3 V = normalize(vW-cameraPosition); float d = length(vW-cameraPosition), calm = exp(-d*.0009), close = exp(-d*.0042);
+          vec3 a = texture2D(tWave,vW.xz*.021+uTime*vec2(.011,.017)).rgb, b = texture2D(tWave,vW.zx*.0067-uTime*vec2(.006,.004)).rgb, c = texture2D(tWave,mat2(.150,.105,-.034,.048)*vW.xz+uTime*vec2(.055,.018)).rgb;
+          vec2 w = (a.gb+b.gb-1.)*(.10+.22*calm)+(c.gb-.5)*.30*close;
+          vec3 n = normalize(vec3(w.x,1.,w.y)), r = reflect(V,n);
+          // Far off, the ripples are too small to see but still tip the reflection up towards the darker sky
+          r.y = abs(r.y)+.02+.16*(1.-calm); r = normalize(r);
           float fres = .025+.975*pow(1.-max(dot(-V,n),0.),5.), s = max(dot(r,${glslVec3(DISC)}),0.);
-          vec3 sky = mix(skyLow(r), vec3(.16,.17,.30), smoothstep(.05,.62,r.y));
-          vec3 water = mix(vec3(.018,.026,.024), sky, clamp(fres,0.,1.)) + vec3(9.,5.2,2.3)*pow(s,520.)*vLit.x + vec3(1.,.55,.24)*pow(s,40.)*.22*vLit.x;
+          vec3 sky = mix(skyLow(r), vec3(.13,.16,.33), smoothstep(.03,.50,r.y));
+          vec3 bed = mix(vec3(.024,.030,.024), vec3(.007,.015,.024), gDeep);
+          // Ripples catch the sky along their crests, and those towards the sun spark
+          float crest = smoothstep(.50,.80,c.r)*close, facing = max(dot(normalize(V.xz),normalize(vec2(${DISC.x.toFixed(4)},${DISC.z.toFixed(4)}))),0.);
+          float glint = smoothstep(.60,.90,c.r+(a.r-.5)*.8)*facing*facing*(.12+.88*close);
+          vec3 water = mix(bed, sky, clamp(fres,0.,1.)) + (vec3(9.,5.2,2.3)*pow(s,520.) + vec3(1.,.55,.24)*pow(s,40.)*.22 + vec3(1.00,.60,.36)*glint)*vLit.x + vec3(.022,.031,.056)*crest;
           outgoingLight = mix(outgoingLight, water, gWet);
         }
         outgoingLight = min(outgoingLight, vec3(40.));`,
