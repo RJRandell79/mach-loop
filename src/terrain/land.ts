@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { glslVec3 } from '../core/math.js';
 import type { Region } from '../geography/region.ts';
-import { HAZE } from '../weather/haze.js';
+import { VALLEY_HAZE } from '../weather/haze.js';
+import { cloudShade } from '../weather/shade.ts';
 import { DISC, SUN } from '../weather/sun.js';
 import { FIELDS, TURN } from './fields.ts';
 import { litMaterial } from './material.js';
@@ -253,7 +254,7 @@ export class Land {
     this.group.add(mesh);
   }
 
-  /** 0 where a hill stands in front of the sun, 1 in the open. */
+  /** 0 where a hill stands in front of the sun, 1 in the open, and between the two in the shadow of a cloud. */
   sunlit(x: number, y: number, z: number): number {
     let clear = 1;
     for (let t = 30; t < 2600; t *= 1.42) {
@@ -266,7 +267,7 @@ export class Land {
       }
     }
     const s = Math.min(1, Math.max(0, (clear + 1) / 2));
-    return s * s * (3 - 2 * s);
+    return s * s * (3 - 2 * s) * cloudShade(x, z);
   }
 }
 
@@ -418,7 +419,7 @@ function landMaterial(
   material.onBeforeCompile = (shader, renderer) => {
     compile(shader, renderer);
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', `${HAZE.replace('hazeCol', 'skyLow')}\nvoid main() {`)
+      .replace('void main() {', `${VALLEY_HAZE.replaceAll('valley', 'over')}\nvoid main() {`)
       .replace(
         'outgoingLight = min(outgoingLight, vec3(40.));',
         `if (gWet > .001) {
@@ -429,7 +430,7 @@ function landMaterial(
           // Far off, the ripples are too small to see but still tip the reflection up towards the darker sky
           r.y = abs(r.y)+.02+.16*(1.-calm); r = normalize(r);
           float fres = .025+.975*pow(1.-max(dot(-V,n),0.),5.), s = max(dot(r,${glslVec3(DISC)}),0.);
-          vec3 sky = mix(skyLow(r), vec3(.13,.16,.33), smoothstep(.03,.50,r.y));
+          vec3 sky = overSky(r);
           vec3 bed = mix(vec3(.024,.030,.024), vec3(.007,.015,.024), gDeep);
           // Ripples catch the sky along their crests, and those towards the sun spark
           float crest = smoothstep(.50,.80,c.r)*close, facing = max(dot(normalize(V.xz),normalize(vec2(${DISC.x.toFixed(4)},${DISC.z.toFixed(4)}))),0.);

@@ -76,7 +76,12 @@ const look = () =>
         scene = window.__game.composer.passes[0].scene;
       let sun;
       scene.traverse((o) => o.isDirectionalLight && (sun = o));
-      return { ...info.memory, programs: info.programs.length, sun: sun.color.getHexString() };
+      return {
+        ...info.memory,
+        programs: info.programs.length,
+        sun: sun.color.getHexString(),
+        air: scene.fog.isFogExp2 ? 'even' : 'layered',
+      };
     }),
   go = async (id) => {
     await page.locator(`[data-run="${id}"]`).tap();
@@ -104,9 +109,11 @@ for (const id in seen) {
   assert.equal(last.programs, first.programs);
   assert.ok(last.geometries <= first.geometries * 1.05);
 }
+for (const l of seen.canyon) assert.equal(l.air, 'even');
+for (const l of seen['mach-loop']) assert.equal(l.air, 'layered');
 assert.equal(seen.canyon[0].sun, 'ffae66');
 assert.notEqual(seen['mach-loop'][0].sun, 'ffae66');
-step('each run keeps its own light, and four round trips leave nothing behind');
+step('each run keeps its own light and air, and four round trips leave nothing behind');
 assert.deepEqual(errors, []);
 await chrome.close();
 console.log('Graphics settings work');
