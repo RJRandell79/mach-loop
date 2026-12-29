@@ -98,11 +98,12 @@ Full ranked Mach Loop runs on Auto, one of each, flown by Rob on 29 December. Bo
 
 The missing 1.4% is the start: it began at 1.02× and had every effect back at 1.28× by 0:05.
 
+**The sky:** Rob saw no bands or crawling grain.
+
 **Corris:** Rob finds the marker borderline for being washed out by the sun, and chose to keep the light as it is, because it's a highlight near the end of the run. If it needs help later, change the marker, not the light.
 
 ## Not tested
 
-- Bands or crawling in the sky on a real screen. A trace of grain is there to prevent bands.
 - How dark the cloud shadows look outdoors, or with the screen turned down.
 
 ## Going back
