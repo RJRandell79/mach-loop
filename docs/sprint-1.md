@@ -1,6 +1,6 @@
 # Sprint 1: sharper flight
 
-28 December 2026. Branch `sprint-1-sharper-flight`, from `main` at `fdc3905`. **Not yet tested on an iPhone.**
+28 December 2026. Branch `sprint-1-sharper-flight`, from `main` at `fdc3905`. **Tested on Rob's iPhone on 29 December: 1.28× held for a whole run.**
 
 **For the player:** the picture stays sharp on a phone and comes back after a busy moment. Trees near the jet look like trees, and Welsh fields are green.
 
@@ -37,7 +37,7 @@ Auto gives up motion blur sooner than it used to, in both runs, because sharpnes
 
 ### The specks around the afterburners
 
-They were in the glow texture. In `IMG_6073` the pattern of specks repeats at an offset of 102 × 36 pixels, which is the distance between the two nozzles. Both halos use the same 64-pixel texture, so the fault had to be in it, not in the bloom, particles or blur. That texture was drawn on a canvas, and Safari adds noise to canvases as protection against tracking. Adding similar noise to the old build brings the specks back; the new build is unaffected by it. **Safari being the cause is inferred, not yet confirmed on a phone.**
+They were in the glow texture. In `IMG_6073` the pattern of specks repeats at an offset of 102 × 36 pixels, which is the distance between the two nozzles. Both halos use the same 64-pixel texture, so the fault had to be in it, not in the bloom, particles or blur. That texture was drawn on a canvas, and Safari adds noise to canvases as protection against tracking. Adding similar noise to the old build brings the specks back; the new build is unaffected by it. The specks are gone on the phone. **Safari's noise being the cause is still inferred.**
 
 ![Phone, old build with noise added, new build with the same noise](sprint-1/afterburner-specks.jpg)
 
@@ -73,6 +73,24 @@ Same position, camera, speed, screen (393 × 739) and scale (1.28), from `tests/
 | Settings, saved scores, light and graphics memory over 4 trips between the runs | Pass |
 | A whole loop in the real game loop with a simulated phone clock | Holds 1.28 or sharper through 40 heavy seconds; Low Power Mode keeps 1.6 |
 
+## Result on the iPhone
+
+One complete ranked run of the Mach Loop on Auto, 29 December 2026. The screen is 393 points wide at 3×. The model and iOS version weren't noted.
+
+| | Whole run, 3:15 |
+|---|---|
+| Time at 1.28× or sharper | 100% |
+| Lowest scale | 1.28× |
+| Scale changes | 1 |
+| Average | 58.8 fps |
+| Typical frame, slowest 5% | 17.1 ms, 20.1 ms |
+
+- **The scale target is met.** At 1.28× the phone draws about 2.4 times the pixels it did at 0.82×.
+- **Smoothness was judged by eye.** Rob found it no worse than before. The old build wasn't measured, but the screen tops out at 60 fps, so the old build can't have averaged more than about 1 fps better.
+- **1.6× doesn't last on this phone.** Flying on after the finish, Auto had tried it and stepped back twice. 1.28× with everything on is where it settles, so there's little to spare for extra detail.
+- **No specks** show around the burners or wingtip lights in four screenshots, though the read-out partly covers the burners.
+- "Late" read 0%, but it only counts frames over 33.4 ms, so it misses most single dropped frames. The average suggests about 2% were dropped.
+
 ## Testing on the iPhone
 
 The target is **1.28× held for a whole Mach Loop run, no less smooth than before**.
@@ -99,7 +117,7 @@ It passes if "1.28× or sharper" is about 100% after the first few seconds, and 
 
 ## Known limits
 
-- Nothing here has run on a real phone, or in Safari.
+- Tested on one iPhone, in one run, in portrait. Landscape, longer sessions and other phones are untested.
 - A device too slow for 5 fps never steps down, as before.
 - Changing scale rebuilds the drawing targets, which may cost a frame.
 - Still to come: stepped river banks, a dotted pattern on distant slopes, cones for far-off broadleaves.
