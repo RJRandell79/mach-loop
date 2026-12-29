@@ -3,8 +3,9 @@ import { glslVec3 } from '../core/math.js';
 import type { Region } from '../geography/region.ts';
 import { HAZE } from '../weather/haze.js';
 import { DISC, SUN } from '../weather/sun.js';
+import { FIELDS, TURN } from './fields.ts';
 import { litMaterial } from './material.js';
-import { FIELDS, tFields, tRock, tSoil, tWave } from './textures.js';
+import { tFields, tRock, tSoil, tWave } from './textures.js';
 
 /*
  * Ground for a real place, tens of kilometres across.
@@ -325,7 +326,7 @@ function landMaterial(region: Region, eye: { value: THREE.Vector2 }, time: { val
     vec3 moor = mix(vec3(.215,.178,.088), vec3(.105,.074,.058), smoothstep(.44,.60,s3.r*.55+s2.r*.45))*(.60+.76*tone);
     vec3 col = mix(bracken, moor, smoothstep(260.,520.,P.y+(s2.r-.5)*200.));
     if (lowland > 0. && wood < 1. && crag < 1.) {
-      vec4 field = texture2D(tFields, (P.xz*mat2(.0056,.0021,-.0021,.0056)+(s2.gb-.5)*.10)/${FIELDS}.);
+      vec4 field = texture2D(tFields, (P.xz*${TURN}+(s2.gb-.5)*.012)/${FIELDS}.);
       float line = 1.-smoothstep(.0,.088+.00024*far,field.r);
       vec3 grass = mix(vec3(.098,.142,.030), vec3(.184,.188,.050), field.a*.75+s2.r*.25)*(.62+.72*tone);
       grass = mix(grass, vec3(.300,.275,.110), smoothstep(.56,.78,tuft.r)*.45); // dry tips catch the light

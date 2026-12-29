@@ -3,6 +3,20 @@ import type { Region } from '../geography/region.ts';
 import type { Land } from './land.ts';
 import { litMaterial } from './material.js';
 
+const CELL = 20;
+/** Whether a building stands within about 20 m, so that nothing is planted through one. */
+export function builtUp(bytes: Uint8Array<ArrayBuffer>): (x: number, z: number) => boolean {
+  const view = new DataView(bytes.buffer, bytes.byteOffset),
+    taken = new Set<number>(),
+    key = (i: number, j: number) => (i + 4096) * 8192 + j + 4096;
+  for (let i = 0; i + 8 <= bytes.length; i += 8) {
+    const c = Math.floor((view.getUint16(i, true) - 32768) / CELL),
+      r = Math.floor((view.getUint16(i + 2, true) - 32768) / CELL);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) taken.add(key(c + a, r + b));
+  }
+  return (x, z) => taken.has(key(Math.floor(x / CELL), Math.floor(z / CELL)));
+}
+
 /** Every building near the route, at its real position, size and angle. The height and roof are invented. */
 export function buildVillages(region: Region, land: Land, bytes: Uint8Array<ArrayBuffer>): THREE.Mesh {
   const view = new DataView(bytes.buffer, bytes.byteOffset),

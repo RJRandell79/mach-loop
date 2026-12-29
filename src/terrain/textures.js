@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TOUCH } from '../core/device.js';
 import { renderer } from '../core/stage.js';
+import { FIELDS, PATTERN } from './fields.ts';
 import { NOISE } from './material.js';
 /* ───────────────────────── Rock and soil textures ──────────────────────
    Drawn once on the graphics chip at load: R = tone, G/B = surface slope, A = crevices. Both tile.     */
@@ -59,18 +60,15 @@ export const tWave = {
     512,
   ),
 };
-/* Walled fields, FIELDS of them each way before the pattern repeats: R = distance from the wall, up to a quarter of a field,
-   A = a number of its own for each field. The game makes them up; no map shows them. Working this out for every pixel cost
-   more than everything else about the ground, and a drawn one also blurs properly in the distance instead of breaking into dashes. */
-export const FIELDS = 24;
+/* Fields: R = distance from the edge, up to a quarter of a field, A = a number of its own for each field. Working this out
+   for every pixel cost more than everything else about the ground, and a drawn one also blurs properly in the distance
+   instead of breaking into dashes. */
 export const tFields = {
   value: bake(
     `
   #define SLOPE 0.
-  vec2 ht(vec2 u){ vec2 p=u*${FIELDS}., i=floor(p), f=p-i; float a=9., b=9., id=0.;
-    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y), c=mod(i+g,${FIELDS}.), o=g+.15+.7*vec2(h21(c),h21(c+31.7))-f;
-      float d=max(abs(o.x),abs(o.y))*.6+length(o)*.4; if(d<a){ b=a; a=d; id=h21(c+7.3); } else if(d<b) b=d; }
-    return vec2((b-a)*4.,id); }`,
+  ${PATTERN}
+  vec2 ht(vec2 u){ vec2 f=fieldAt(u*${FIELDS}.); return vec2(f.x*4.,f.y); }`,
     1024,
   ),
 };
