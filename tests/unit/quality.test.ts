@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { asProfile, Governor, levelsFor, type Level } from '../../src/core/quality.ts';
+
+const scales = (levels: Level[]) => levels.map((l) => +l.scale.toFixed(3));
+
+/** A made-up device: how long a frame takes to draw at each level, shown on a screen that refreshes "rate" times a second. */
+const device =
+  (fixed: number, perPixel: number, blur = 0, rate = 60) =>
+  (l: Level) => {
+    const work = fixed + perPixel * l.scale ** 2 + (l.blur ? blur * l.scale ** 2 : 0),
+      tick = 1000 / rate;
+    return (Math.max(1, Math.ceil(work / tick - 0.02)) * tick) / 1000;
+  };
+function fly(g: Governor, cost: (l: Level, t: number) => number, seconds: number) {
+  const visits: [number, number][] = [[0, g.index]];
+  let sharp = 0;
+  for (let t = 0; t < seconds;) {
+    const dt = cost(g.level, t);
+    t += dt;
+    if (g.level.scale >= 1.279) sharp += dt;
+    if (g.frame(dt)) visits.push([t, g.index]);
+  }
+  return { visits, sharp: sharp / seconds };
+}
+
+describe('levels', () => {
+  it('on an iPhone, keep 1.28 before giving up the scale', () => {
+    const levels = levelsFor('auto', 1.6);
+    expect(scales(levels)).toEqual([1.6, 1.28, 1.28, 1.024, 0.819, 0.75, 0.75]);
+    expect(levels.map((l) => l.blur)).toEqual([true, true, false, false, false, false, false]);
+    expect(levels.at(-1)!.glow).toBe(false);
+  });
+  it('never rise as you go down, on any screen', () => {
+    for (const top of [0.8, 1, 1.25, 1.5, 1.6, 1.75])
+      for (const p of ['auto', 'performance'] as const) {
+        const s = scales(levelsFor(p, top));
+        expect(s).toEqual([...s].sort((a, b) => b - a));
+        expect(Math.min(...s)).toBeGreaterThanOrEqual(0.75);
+      }
+  });
+  it('performance starts lower without blur, quality never moves', () => {
+    expect(levelsFor('performance', 1.6)[0]).toMatchObject({ scale: 1.6 * 0.64, blur: false, frost: false });
+    expect(levelsFor('quality', 1.6)).toEqual([{ scale: 1.6, blur: true, glow: true, frost: true }]);
+    const g = new Governor(levelsFor('quality', 1.6));
+    expect(fly(g, () => 0.05, 60).visits).toHaveLength(1);
+  });
+  it('an unknown saved setting means auto', () => {
+    expect(asProfile('quality')).toBe('quality');
+    expect(asProfile('best')).toBe('auto');
+    expect(asProfile(null)).toBe('auto');
+  });
+});
+
+describe('the governor', () => {
+  const auto = () => new Governor(levelsFor('auto', 1.6));
+
+  it('leaves a fast device alone', () => {
+    expect(fly(auto(), device(3, 3), 240).visits).toHaveLength(1);
+  });
+  it('steps down within three seconds on a slow one', () => {
+    const { visits } = fly(auto(), device(4, 7.5), 10);
+    expect(visits[1][0]).toBeLessThan(3);
+  });
+  it('comes back once a busy stretch is over, but not straight away', () => {
+    const quick = device(4, 4),
+      busy = device(4, 12);
+    const g = auto();
+    const { visits } = fly(g, (l, t) => (t < 12 ? busy(l) : quick(l)), 90);
+    expect(g.index).toBe(0);
+    const up = visits.filter(([t], i) => i && t > 12);
+    expect(up[0][0]).toBeGreaterThan(12 + 7);
+    for (let i = 1; i < up.length; i++) expect(up[i][0] - up[i - 1][0]).toBeGreaterThan(8);
+  });
+  it('gives up on a level that keeps failing instead of swinging', () => {
+    // 1.28 without blur is fine; anything more isn't
+    const g = auto(),
+      { visits, sharp } = fly(g, device(4, 7, 4), 600);
+    expect(visits.length).toBeLessThanOrEqual(9);
+    expect(visits.at(-1)![0]).toBeLessThan(200);
+    expect(sharp).toBeCloseTo(1, 3);
+  });
+  it('waits longer after each failure', () => {
+    const { visits } = fly(auto(), device(4, 7, 4), 300);
+    const ups = visits.filter(([, i], k) => k && i < visits[k - 1][1]).map(([t]) => t),
+      downs = visits
+        .filter(([, i], k) => k && i > visits[k - 1][1])
+        .map(([t]) => t)
+        .slice(1);
+    const waits = ups.map((t, i) => t - downs[i]);
+    expect(waits.length).toBeGreaterThan(1);
+    for (let i = 1; i < waits.length; i++) expect(waits[i]).toBeGreaterThan(waits[i - 1] * 2);
+  });
+  it('gives every level another chance on a new flight', () => {
+    const g = auto();
+    fly(g, device(4, 7, 4), 600);
+    expect(g.index).toBeGreaterThan(0);
+    g.fresh();
+    fly(g, device(3, 3), 60);
+    expect(g.index).toBe(0);
+  });
+  it('keeps the picture sharp when Low Power Mode is what limits the frame rate', () => {
+    const g = auto();
+    fly(g, device(3, 3, 1, 30), 60);
+    expect(g.index).toBe(0);
+    expect(g.note).toMatch(/held to 30 fps/);
+    // and notices when it's switched off
+    fly(g, device(3, 3), 10);
+    expect(g.note).not.toMatch(/held/);
+  });
+  it('goes all the way down on a device that is simply too slow', () => {
+    const g = auto();
+    fly(g, device(6, 45), 60);
+    expect(g.level.scale).toBe(0.75);
+  });
+  it('ignores one long frame', () => {
+    let n = 0;
+    expect(fly(auto(), () => (++n % 400 ? 1 / 60 : 0.12), 60).visits).toHaveLength(1);
+  });
+});

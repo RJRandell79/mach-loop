@@ -1,0 +1,111 @@
+/* The graphics settings and the performance read-out, with real taps, and what's left on the graphics chip after moving
+   between runs. PICTURES=folder saves what the screens look like. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { browser, buildForTest, open } from './pages.mjs';
+
+if (!process.env.NO_BUILD) buildForTest();
+const SAVE = process.env.PICTURES;
+if (SAVE) fs.mkdirSync(SAVE, { recursive: true });
+const chrome = await browser(),
+  step = (name) => console.log('ok   ' + name),
+  scores = {
+    'mach-loop/mach-loop/board': JSON.stringify([{ c: 'TESTER', s: 12345, t: 200 }]),
+    'mach-loop/canyon/board': JSON.stringify([{ c: 'TESTER', s: 23456, t: 130 }]),
+    'mach-loop/callsign': 'TESTER',
+  },
+  { page, errors } = await open(chrome, 'new', {
+    width: 390,
+    height: 844,
+    phone: true,
+    density: 3,
+    saved: scores,
+    run: 'mach-loop',
+  });
+const pressed = () =>
+    page.evaluate(() => document.querySelector('[data-graphics][aria-pressed="true"]').dataset.graphics),
+  saved = (name) => page.evaluate((n) => localStorage.getItem('mach-loop/' + n), name),
+  size = () => page.evaluate(() => window.__game.renderer.domElement.width),
+  run = (seconds) =>
+    page.evaluate((s) => {
+      const G = window.__game;
+      G.render ??= G.composer.render.bind(G.composer);
+      G.composer.render = () => {};
+      for (let i = 0; i < s * 60; i++) G.tick(1 / 60);
+      G.composer.render = G.render;
+      G.tick(1e-6);
+    }, seconds),
+  loaded = () =>
+    page.waitForFunction(() => window.__game && document.getElementById('cover').classList.contains('off'), null, {
+      timeout: 120000,
+    }),
+  shot = async (name) => SAVE && page.screenshot({ path: `${SAVE}/${name}.png` });
+
+assert.equal(await pressed(), 'auto');
+assert.equal(await page.locator('#stats').isVisible(), false);
+step('starts on Auto, with nothing extra on screen');
+const full = await size();
+await page.locator('[data-graphics="performance"]').tap();
+assert.equal(await pressed(), 'performance');
+assert.equal(await saved('graphics'), 'performance');
+assert.ok((await size()) < full);
+assert.equal(await page.evaluate(() => document.body.classList.contains('no-frost')), true);
+step(`Performance draws less: ${await size()} px across instead of ${full}`);
+await page.locator('[data-graphics="quality"]').tap();
+assert.equal(await size(), full);
+step('Quality is back to full size');
+await page.locator('#stats-on').tap();
+assert.equal(await saved('stats'), 'on');
+await shot('title');
+await page.reload();
+await loaded();
+assert.equal(await pressed(), 'quality');
+assert.equal(await page.locator('#stats-on').getAttribute('aria-pressed'), 'true');
+step('both are remembered');
+for (const run of ['mach-loop', 'canyon']) assert.equal(await saved(run + '/board'), scores[`mach-loop/${run}/board`]);
+assert.equal(await saved('callsign'), 'TESTER');
+step('scores and callsign untouched');
+await page.locator('#stats-on').tap();
+await page.locator('[data-graphics="auto"]').tap();
+
+// Back and forth between the runs: the light must follow, and nothing may pile up
+const look = () =>
+    page.evaluate(() => {
+      const { info } = window.__game.renderer,
+        scene = window.__game.composer.passes[0].scene;
+      let sun;
+      scene.traverse((o) => o.isDirectionalLight && (sun = o));
+      return { ...info.memory, programs: info.programs.length, sun: sun.color.getHexString() };
+    }),
+  go = async (id) => {
+    await page.locator(`[data-run="${id}"]`).tap();
+    await page.waitForFunction(
+      (i) => window.__game.mission.id === i && !document.body.classList.contains('moving'),
+      id,
+      { timeout: 90000 },
+    );
+    await run(1);
+  };
+const seen = { canyon: [], 'mach-loop': [] };
+for (let i = 0; i < 4; i++)
+  for (const id of ['canyon', 'mach-loop']) {
+    await go(id);
+    seen[id].push(await look());
+  }
+for (const id in seen) {
+  assert.equal(new Set(seen[id].map((l) => l.sun)).size, 1);
+  const [, first] = seen[id],
+    last = seen[id].at(-1);
+  console.log(
+    `     ${id}: sun #${last.sun}, ${first.geometries} then ${last.geometries} shapes, ${first.textures} then ${last.textures} textures`,
+  );
+  assert.equal(last.textures, first.textures);
+  assert.equal(last.programs, first.programs);
+  assert.ok(last.geometries <= first.geometries * 1.05);
+}
+assert.equal(seen.canyon[0].sun, 'ffae66');
+assert.notEqual(seen['mach-loop'][0].sun, 'ffae66');
+step('each run keeps its own light, and four round trips leave nothing behind');
+assert.deepEqual(errors, []);
+await chrome.close();
+console.log('Graphics settings work');

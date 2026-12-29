@@ -282,42 +282,59 @@ function landMaterial(region: Region, eye: { value: THREE.Vector2 }, time: { val
     pars: `uniform sampler2D tRock,tSoil,tWave,tCover; uniform float uTime; uniform vec2 uEye; varying vec3 vW,vNw; vec3 gWN; float gWet;
       vec2 cell(vec2 p){ vec2 i=floor(p),f=p-i; float a=9.,b=9.,id=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),o=g+.15+.7*vec2(h21(i+g),h21(i+g+31.7))-f; float d=max(abs(o.x),abs(o.y))*.6+length(o)*.4; if(d<a){ b=a; a=d; id=h21(i+g+7.3); } else if(d<b) b=d; } return vec2(b-a,id); }`,
     normal: 'normal = normalize((viewMatrix*vec4(gWN,0.)).xyz);',
+    // Reading the rock and working out the fields are the expensive parts. Each is skipped where none of it would show, and
+    // the whole land is skipped under water. Texture reads inside a branch have to be told how far apart the pixels are.
     albedo: `
 {
   vec3 P = vW, N0 = normalize(vNw); float far = length(P.xz-uEye), near = exp(-far*.0016), close = exp(-far*.006);
+  vec3 Px = dFdx(P), Py = dFdy(P);
   vec2 cuv = (P.xz-vec2(${cover.west.toFixed(1)},${cover.north.toFixed(1)}))/${span.toFixed(1)};
   vec4 cov = texture2D(tCover, cuv); float known = step(0.,min(cuv.x,cuv.y))*step(max(cuv.x,cuv.y),1.);
   vec4 s1 = texture2D(tSoil, P.xz*.041), s2 = texture2D(tSoil, P.xz*.0043+.4), s3 = texture2D(tSoil, P.zx*.00063+.17), r2 = texture2D(tRock, P.xz*.0021+.3);
-  float wobble = (s1.r-.5)*8.*near;
-  float wood = smoothstep(-3.,3.,(cov.r*255.-128.)*.5+wobble)*known, wet = max(smoothstep(0.,3.,(cov.g*255.-128.)*.5)*known, 1.-smoothstep(.12,.35,P.y)), road = cov.b*known*(1.-wet);
-  float steep = 1.-N0.y, crag = smoothstep(.13,.30,steep+(s1.r-.5)*.10*near+(r2.r-.5)*.10);
-  float high = smoothstep(110.,330.,P.y+(s2.r-.5)*150.+(s3.r-.5)*170.), lowland = (1.-high)*(1.-smoothstep(.03,.12,steep));
+  float wet = max(smoothstep(0.,3.,(cov.g*255.-128.)*.5)*known, 1.-smoothstep(.12,.35,P.y));
+  gWet = wet; gWN = vec3(0.,1.,0.); diffuseColor.rgb = vec3(.010,.014,.013);
+  if (wet < 1.) {
+    float wobble = (s1.r-.5)*8.*near;
+    float wood = smoothstep(-3.,3.,(cov.r*255.-128.)*.5+wobble)*known, road = cov.b*known*(1.-wet);
+    float steep = 1.-N0.y, crag = smoothstep(.13,.30,steep+(s1.r-.5)*.10*near+(r2.r-.5)*.10);
+    float high = smoothstep(110.,330.,P.y+(s2.r-.5)*150.+(s3.r-.5)*170.), lowland = (1.-high)*(1.-smoothstep(.03,.12,steep));
 
-  // Grazed valley floors in walled fields, bracken on the slopes, pale moor grass and heather on the tops
-  vec2 f = cell(P.xz*mat2(.0056,.0021,-.0021,.0056)+(s2.gb-.5)*.10); float line = 1.-smoothstep(.0,.022+.00006*far,f.x);
-  vec3 grass = mix(vec3(.115,.155,.035), vec3(.215,.205,.060), f.y*.75+s2.r*.25)*(.62+.72*s1.r);
-  grass = mix(grass, grass*mix(.34,1.,smoothstep(1500.,9000.,far)), line*.85*(1.-smoothstep(3000.,9000.,far)));
-  vec3 bracken = mix(vec3(.138,.098,.050), vec3(.112,.118,.050), smoothstep(.35,.65,s2.a*.5+r2.r*.5))*(.55+.85*s1.r);
-  vec3 moor = mix(vec3(.215,.178,.088), vec3(.105,.074,.058), smoothstep(.44,.60,s3.r*.55+s2.r*.45))*(.60+.76*s1.r);
-  vec3 col = mix(bracken, moor, smoothstep(260.,520.,P.y+(s2.r-.5)*200.)); col = mix(col, grass, lowland);
+    // Grazed valley floors in walled fields, bracken on the slopes, pale moor grass and heather on the tops
+    vec3 bracken = mix(vec3(.138,.098,.050), vec3(.112,.118,.050), smoothstep(.35,.65,s2.a*.5+r2.r*.5))*(.55+.85*s1.r);
+    vec3 moor = mix(vec3(.215,.178,.088), vec3(.105,.074,.058), smoothstep(.44,.60,s3.r*.55+s2.r*.45))*(.60+.76*s1.r);
+    vec3 col = mix(bracken, moor, smoothstep(260.,520.,P.y+(s2.r-.5)*200.));
+    if (lowland > 0. && wood < 1. && crag < 1.) {
+      vec2 f = cell(P.xz*mat2(.0056,.0021,-.0021,.0056)+(s2.gb-.5)*.10); float line = 1.-smoothstep(.0,.022+.00006*far,f.x);
+      vec3 grass = mix(vec3(.115,.155,.035), vec3(.215,.205,.060), f.y*.75+s2.r*.25)*(.62+.72*s1.r);
+      grass = mix(grass, grass*mix(.34,1.,smoothstep(1500.,9000.,far)), line*.85*(1.-smoothstep(3000.,9000.,far)));
+      col = mix(col, grass, lowland);
+    }
 
-  // Slate and scree where it's steep
-  vec4 a1 = texture2D(tRock, P.zy*.031), a2 = texture2D(tRock, P.xy*.031+.37), b1 = texture2D(tRock, P.zy*.0072+.21), b2 = texture2D(tRock, P.xy*.0072+.63);
-  float wx = abs(N0.x)/(abs(N0.x)+abs(N0.z)+1e-4); vec4 A = mix(a2,a1,wx), B = mix(b2,b1,wx);
-  vec3 rock = mix(vec3(.150,.140,.145), vec3(.235,.205,.180), B.r)*(.45+1.05*A.r)*mix(.6,1.,A.a)*mix(.7,1.,B.a);
-  rock = mix(rock, moor*.9, smoothstep(.45,.70,s2.r)*.55*(1.-smoothstep(.34,.55,steep)));
-  col = mix(col, rock, crag);
+    // Slate and scree where it's steep
+    vec3 bump = vec3(0.);
+    if (crag > 0.) {
+      #define ROCK(uv,s,o) texture2DGradEXT(tRock, P.uv*s+o, Px.uv*s, Py.uv*s)
+      vec4 a1 = ROCK(zy,.031,0.), a2 = ROCK(xy,.031,.37), b1 = ROCK(zy,.0072,.21), b2 = ROCK(xy,.0072,.63);
+      float wx = abs(N0.x)/(abs(N0.x)+abs(N0.z)+1e-4); vec4 A = mix(a2,a1,wx), B = mix(b2,b1,wx);
+      vec3 rock = mix(vec3(.150,.140,.145), vec3(.235,.205,.180), B.r)*(.45+1.05*A.r)*mix(.6,1.,A.a)*mix(.7,1.,B.a);
+      rock = mix(rock, moor*.9, smoothstep(.45,.70,s2.r)*.55*(1.-smoothstep(.34,.55,steep)));
+      col = mix(col, rock, crag);
+      vec3 g = vec3((a2.g*2.-1.)*(1.-wx), mix(a2.b,a1.b,wx)*2.-1., (a1.g*2.-1.)*wx), gm = vec3((b2.g*2.-1.)*(1.-wx), mix(b2.b,b1.b,wx)*2.-1., (b1.g*2.-1.)*wx);
+      bump = crag*(g*.9*near+gm*.75);
+    }
 
-  // Woods: dark conifers with larch turning gold, broadleaves lower down
-  vec3 trees = mix(vec3(.030,.044,.022), vec3(.120,.082,.026), smoothstep(.62,.74,s2.r*.6+s3.r*.4)); trees = mix(trees, vec3(.088,.076,.028), (1.-smoothstep(60.,170.,P.y))*.6)*(.45+1.1*texture2D(tSoil,P.xz*.019).r);
-  col = mix(col, trees, wood);
-  col = mix(col, vec3(.170,.160,.150)*(.8+.4*s1.r), smoothstep(.25,.62,road)*(1.-wood*.4));
+    // Woods: dark conifers with larch turning gold, broadleaves lower down
+    if (wood > 0.) {
+      vec4 litter = texture2DGradEXT(tSoil, P.xz*.019, Px.xz*.019, Py.xz*.019);
+      vec3 trees = mix(vec3(.030,.044,.022), vec3(.120,.082,.026), smoothstep(.62,.74,s2.r*.6+s3.r*.4)); trees = mix(trees, vec3(.088,.076,.028), (1.-smoothstep(60.,170.,P.y))*.6)*(.45+1.1*litter.r);
+      col = mix(col, trees, wood);
+      bump += wood*vec3(litter.g*2.-1.,0.,litter.b*2.-1.)*1.5*near;
+    }
+    col = mix(col, vec3(.170,.160,.150)*(.8+.4*s1.r), smoothstep(.25,.62,road)*(1.-wood*.4));
 
-  vec3 g = vec3((a2.g*2.-1.)*(1.-wx), mix(a2.b,a1.b,wx)*2.-1., (a1.g*2.-1.)*wx), gm = vec3((b2.g*2.-1.)*(1.-wx), mix(b2.b,b1.b,wx)*2.-1., (b1.g*2.-1.)*wx);
-  vec2 gs = texture2D(tSoil,P.xz*.019).gb*2.-1.;
-  gWN = normalize(N0 + crag*(g*.9*near+gm*.75) + (1.-crag)*vec3(s1.g*2.-1.,0.,s1.b*2.-1.)*.30*close + wood*vec3(gs.x,0.,gs.y)*1.5*near);
-  gWet = wet; gWN = mix(gWN, vec3(0.,1.,0.), wet);
-  diffuseColor.rgb = mix(col, vec3(.010,.014,.013), wet);
+    gWN = mix(normalize(N0 + bump + (1.-crag)*vec3(s1.g*2.-1.,0.,s1.b*2.-1.)*.30*close), gWN, wet);
+    diffuseColor.rgb = mix(col, diffuseColor.rgb, wet);
+  }
 }`,
   }) as THREE.Material;
   // Water reflects the sky, the sun and, roughly, the hills on the far shore

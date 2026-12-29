@@ -5,3 +5,4 @@ import './hud.js';
 import './results.js';
 import './scores.js';
 import './title.js';
+import './graphics.js';

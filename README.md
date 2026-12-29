@@ -54,6 +54,8 @@ Three rules keep them apart. `npm test` checks the imports behind the first two:
 
 A run is flown `'free'` or `'guided'`. A free world needs a `route` for the autopilot. A guided one needs a `guide` line with edges.
 
+A world can bring its own `light`. Left out, it gets the canyon's low orange evening.
+
 For a real place in Great Britain, copy `tools/regions/mach-loop.json`, change the area and the points along the route, and run `tools/prepare_region.py`. The notes at the top say what to download. It finds the way along the valleys, sets a safe height for the autopilot and writes everything the run needs, about 2.5 MB.
 
 ### Changing how it plays
@@ -67,6 +69,12 @@ For a real place in Great Britain, copy `tools/regions/mach-loop.json`, change t
 | When you black out                                                                        | `flight/load.js`                                                                |
 | Radio lines                                                                               | `radio` in each run's folder. New words also need recording in its `voices.mp3` |
 
+### Graphics
+
+The title screen offers three settings. **Auto** draws less when frames run late and works its way back up when they don't. **Performance** starts lower, for a steady frame rate. **Quality** never gives way. The rules are in `core/quality.ts`.
+
+**Stats** on the title, `P` in flight or `?stats` in the address shows the frame rate, drawing size, draw calls and active effects. Pause or finish a run for a summary of the whole flight. [Sprint 1](docs/sprint-1.md) explains how to test on a phone.
+
 ## Checks
 
 ```
@@ -78,6 +86,8 @@ node tests/play/loop.mjs               # the Mach Loop: the autopilot gets round
 node tests/play/ghost.mjs [out]        # the ghost must follow the recorded run. Give a folder to save pictures
 node tests/play/look.mjs out chase:41500   # take pictures anywhere along the loop
 node tests/play/session.mjs            # every screen, with real taps and keys
+node tests/play/graphics.mjs           # graphics settings, the read-out, and memory after moving between runs
+node tests/play/places.mjs out         # the same three moments of the Mach Loop, to compare versions
 npm run types
 ```
 

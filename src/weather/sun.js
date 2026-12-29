@@ -18,8 +18,24 @@ export const DISC = new Vector3(
   Math.sin(DISC_EL),
   Math.cos(SUN_AZ) * Math.cos(DISC_EL),
 );
-const hemi = new THREE.HemisphereLight(0xa3aedb, 0x9c6a4a, 2.15); // cool sky bounce, warm ground bounce
-const sun = new THREE.DirectionalLight(0xffae66, 5.4);
+/** Low and orange, over red rock. Any world that doesn't bring a light of its own gets this one. */
+const EVENING = {
+  sun: 0xffae66,
+  sunPower: 5.4,
+  sky: 0xa3aedb, // cool bounce from above
+  ground: 0x9c6a4a, // warm bounce from below
+  skyPower: 2.15,
+};
+const hemi = new THREE.HemisphereLight(),
+  sun = new THREE.DirectionalLight();
+export function setLight(light = EVENING) {
+  sun.color.set(light.sun);
+  sun.intensity = light.sunPower;
+  hemi.color.set(light.sky);
+  hemi.groundColor.set(light.ground);
+  hemi.intensity = light.skyPower;
+}
+setLight();
 sun.castShadow = true;
 sun.shadow.mapSize.setScalar(TOUCH ? 1536 : 2048);
 Object.assign(sun.shadow.camera, { left: -190, right: 190, top: 190, bottom: -190, near: 10, far: 900 });

@@ -7,6 +7,7 @@ import { state } from '../core/state.js';
 import { controls } from '../flight/index.js';
 import { openBoard } from '../scoring/leaderboard.js';
 import { dropRun, resetRun, run } from '../scoring/run.js';
+import { setLight } from '../weather/sun.js';
 /* Starting, stopping and handing over: who is flying, how fast, and where the run begins */
 let fade = 0;
 export function setPlay(p) {
@@ -102,6 +103,7 @@ export function changeRun(next) {
   dropRun();
   if (world) world.show(false);
   setMission(next);
+  setLight(next.world.light);
   openBoard();
   world.show(true);
   world.reset();
