@@ -15,6 +15,7 @@
 | New far trees: ragged conifers and round broadleaves instead of plain cones | `terrain/shapes.ts` |
 | New near broadleaves, and denser woods that grow in stands | `terrain/shapes.ts`, `terrain/woods.ts` |
 | Solid trees cast the shadows, not thousands of see-through leaves | `terrain/woods.ts` |
+| Auto stops at 1.28× on touch screens | `core/quality.ts`, `core/view.js` |
 | A log of each quality change in Stats, and a frame rate for each minute | `core/frames.ts`, `ui/stats.js` |
 | A phone test for late frames | `tests/phone/pace.js` |
 
@@ -95,13 +96,15 @@ The pace test used the trees from before this sprint. Auto had also given up mot
 | One frozen moment | 57.1 | 24 ms | 2.6% |
 | Nothing drawn | 60.1 | 17 ms | 0.2% |
 
-**Proposed fix, not made yet:** stop Auto at 1.28× on phones, with every effect on. The picture would be slightly less sharp than it was for about three quarters of this run, but it would stop changing. The Quality setting would still give 1.60×.
+**The fix:** on touch screens, Auto now stops at 1.28×, with every effect on. Rob chose this on 29 December. The picture is slightly less sharp than it was for about three quarters of that run, but it should stop changing. Quality still gives 1.60×, and computers are as before.
+
+It applies to both courses. The Canyon Run has only been compared at a fixed scale, where it's unchanged. On a phone set to Auto, it's now drawn at 1.28× too.
 
 ## Tests
 
 | Check | Result |
 |---|---|
-| Unit tests | 49 pass |
+| Unit tests | 51 pass |
 | Canyon pictures, 30 | All match |
 | Canyon flights, 11 | Same scores |
 | Mach Loop autopilot and 28 simulated pilots | Output identical |
@@ -110,6 +113,7 @@ The pace test used the trees from before this sprint. Auto had also given up mot
 
 ## Not tested
 
+- **Auto stopping at 1.28× on the phone.** The run above was before that change.
 - Landscape, and sessions longer than one run.
 - Whether distant hedges flicker on the phone.
 - Any other phone.

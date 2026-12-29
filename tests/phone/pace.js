@@ -59,7 +59,7 @@
     let still = false;
     // Each has a way to set it up and a way to put it back
     const parts = {
-      'As played, 1.60×': [none, none],
+      '1.60×': [none, none],
       '1.28×': [() => size(1.28), () => size(1.6)],
       '1.02×': [() => size(1.024), () => size(1.6)],
       'Clear panels': [() => document.body.classList.add('no-frost'), () => document.body.classList.remove('no-frost')],

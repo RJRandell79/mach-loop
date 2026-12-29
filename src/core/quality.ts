@@ -19,14 +19,16 @@ export interface Level {
 const LEAST = 0.75;
 
 /**
- * The steps a profile can move through, sharpest first. "Top" is the most this screen is ever given.
+ * The steps a profile can move through, sharpest first. "Top" is the most this screen is ever given, and "steady" is the
+ * most that Auto asks of it.
  * Sharpness matters more than motion blur, so the blur goes before the picture falls below about 1.2.
  */
-export function levelsFor(profile: Profile, top: number): Level[] {
+export function levelsFor(profile: Profile, top: number, steady = top): Level[] {
   const all = { blur: true, glow: true, frost: true },
     plain = { blur: false, glow: true, frost: false };
   if (profile === 'quality') return [{ scale: top, ...all }];
-  const scales = [top, top * 0.8, top * 0.64, top * 0.512].filter((s) => s > LEAST + 0.03),
+  const most = profile === 'auto' ? Math.min(top, steady) : top,
+    scales = [most, most * 0.8, most * 0.64, most * 0.512].filter((s) => s > LEAST + 0.03),
     levels: Level[] = [];
   if (profile === 'auto') {
     const rich = scales.filter((s, i) => i === 0 || s >= 1.2);
