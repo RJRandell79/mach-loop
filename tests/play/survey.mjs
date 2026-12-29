@@ -1,0 +1,132 @@
+/* The surveyed hedges and trees, against the map: every hedge must lie on a drawn field edge, and nothing may stand in water, on a
+   road, in a building or in a mapped wood. A browser is only needed to read the pictures. node tests/play/survey.mjs */
+import fs from 'node:fs';
+import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { createServer } from 'vite';
+import { browser } from './pages.mjs';
+
+const root = path.resolve(import.meta.dirname, '../..'),
+  data = path.join(root, 'src/missions/mach-loop/data');
+globalThis.matchMedia ??= () => ({ matches: false });
+const chrome = await browser(),
+  page = await chrome.newPage();
+/** One colour of a picture. */
+async function read(name, channel) {
+  const packed = await page.evaluate(
+    async ([base64, channel]) => {
+      const image = new Image();
+      image.src = 'data:image/webp;base64,' + base64;
+      await image.decode();
+      const c = document.createElement('canvas');
+      c.width = image.width;
+      c.height = image.height;
+      const q = c.getContext('2d', { willReadFrequently: true });
+      q.drawImage(image, 0, 0);
+      const { data } = q.getImageData(0, 0, c.width, c.height);
+      let out = '';
+      for (let i = channel; i < data.length; i += 4) out += String.fromCharCode(data[i]);
+      return { width: c.width, bytes: btoa(out) };
+    },
+    [fs.readFileSync(path.join(data, name)).toString('base64'), channel],
+  );
+  return { width: packed.width, bytes: new Uint8Array(Buffer.from(packed.bytes, 'base64')) };
+}
+const cover = await Promise.all([0, 1, 2].map((c) => read('cover.webp', c))),
+  fields = await read('fields.webp', 0);
+await chrome.close();
+
+const vite = await createServer({ root, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' }),
+  json = (name) => JSON.parse(fs.readFileSync(path.join(data, name), 'utf8')),
+  { Survey } = await vite.ssrLoadModule('/src/terrain/survey.ts'),
+  { Region } = await vite.ssrLoadModule('/src/geography/region.ts'),
+  info = json('survey.json'),
+  survey = new Survey(info, gunzipSync(fs.readFileSync(path.join(data, 'survey.bin'))), 200),
+  region = Object.assign(new Region(json('region.json'), new Float32Array(0)), {
+    woods: cover[0].bytes,
+    water: cover[1].bytes,
+    roads: cover[2].bytes,
+  });
+await vite.close();
+
+// Buildings at their real size and angle
+const raw = fs.readFileSync(path.join(data, 'buildings.bin')),
+  houses = [];
+for (let i = 0; i + 8 <= raw.length; i += 8)
+  houses.push({
+    x: raw.readUInt16LE(i) - 32768,
+    z: raw.readUInt16LE(i + 2) - 32768,
+    long: raw[i + 4] / 2,
+    wide: raw[i + 5] / 2,
+    turn: (raw[i + 6] / 255) * Math.PI,
+  });
+const near = houses.filter(
+    (h) => h.x > info.west - 100 && h.z > info.north - 100 && h.x < info.west + 5100 && h.z < info.north + 5100,
+  ),
+  indoors = (x, z) =>
+    near.some((h) => {
+      const dx = x - h.x,
+        dz = z - h.z,
+        c = Math.cos(h.turn),
+        s = Math.sin(h.turn);
+      return Math.abs(dx * c - dz * s) < h.long && Math.abs(dx * s + dz * c) < h.wide;
+    }),
+  /** Metres from the nearest drawn field edge, as the ground shader reads it. */
+  fromEdge = (x, z) => {
+    const n = fields.width,
+      u = ((x - info.west) / info.size) * n - 0.5,
+      v = ((z - info.north) / info.size) * n - 0.5,
+      c = Math.floor(u),
+      r = Math.floor(v),
+      at = (a, b) => fields.bytes[Math.min(n - 1, Math.max(0, r + b)) * n + Math.min(n - 1, Math.max(0, c + a))];
+    const fu = u - c,
+      fv = v - r;
+    return (((at(0, 0) * (1 - fu) + at(1, 0) * fu) * (1 - fv) + (at(0, 1) * (1 - fu) + at(1, 1) * fu) * fv) / 255) * 42;
+  };
+
+let wrong = 0,
+  hedges = 0,
+  trees = 0,
+  long = 0,
+  off = 0,
+  furthest = 0;
+const bad = {},
+  check = (ok, what, x, z) => {
+    if (ok) return;
+    wrong++;
+    (bad[what] ??= []).push([Math.round(x), Math.round(z)]);
+  };
+for (let z = info.north - 100; z < info.north + info.size + 200; z += 200)
+  for (let x = info.west - 100; x < info.west + info.size + 200; x += 200) {
+    const plot = survey.standing(Math.floor(x / 200) * 200, Math.floor(z / 200) * 200);
+    for (const h of plot.hedges) {
+      hedges++;
+      long += Math.hypot(h.x1 - h.x0, h.z1 - h.z0);
+      for (const t of [0.05, 0.5, 0.95]) {
+        const px = h.x0 + (h.x1 - h.x0) * t,
+          pz = h.z0 + (h.z1 - h.z0) * t,
+          d = fromEdge(px, pz);
+        furthest = Math.max(furthest, d);
+        if (d > 2.5) off++;
+        check(d < 3.7, 'hedge off its field edge', px, pz); // the line is drawn 2.6 m each side, and a hedge is at least 1 m each side
+        check(!region.isWater(px, pz), 'hedge in water', px, pz);
+        check(!region.onRoad(px, pz), 'hedge on a road', px, pz);
+        check(region.woodsAt(px, pz) < 0, 'hedge in a mapped wood', px, pz);
+        check(!indoors(px, pz), 'hedge in a building', px, pz);
+      }
+    }
+    for (const t of plot.trees) {
+      trees++;
+      check(!region.isWater(t.x, t.z), 'tree in water', t.x, t.z);
+      check(!region.onRoad(t.x, t.z), 'tree on a road', t.x, t.z);
+      check(region.woodsAt(t.x, t.z) < 0.5, 'tree in a mapped wood', t.x, t.z);
+      check(!indoors(t.x, t.z), 'tree in a building', t.x, t.z);
+    }
+  }
+console.log(`${hedges} pieces of hedge, ${(long / 1000).toFixed(1)} km, and ${trees} trees and bushes`);
+console.log(
+  `hedges lie within ${furthest.toFixed(1)} m of a drawn field edge, ${((1 - off / hedges / 3) * 100).toFixed(1)}% within 2.5 m`,
+);
+for (const what in bad) console.log(`  WRONG: ${what}, ${bad[what].length} times, first at ${bad[what][0]}`);
+console.log(wrong ? `${wrong} problem(s)` : 'Everything stands where it should');
+process.exit(wrong ? 1 : 0);

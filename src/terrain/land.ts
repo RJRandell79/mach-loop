@@ -5,6 +5,8 @@ import { HAZE } from '../weather/haze.js';
 import { DISC, SUN } from '../weather/sun.js';
 import { FIELDS, TURN } from './fields.ts';
 import { litMaterial } from './material.js';
+import type { Photos } from './photos.ts';
+import type { Survey } from './survey.ts';
 import { tFields, tRock, tSoil, tWave } from './textures.js';
 
 /*
@@ -69,11 +71,15 @@ export class Land {
   private readonly time = { value: 0 };
   private readonly grid = new Float32Array((ROW + 2) * (ROW + 2));
 
-  constructor(private readonly region: Region) {
+  constructor(
+    private readonly region: Region,
+    survey: Survey,
+    photos: Photos,
+  ) {
     const { west, north } = region.info;
     for (let z = north; z < region.south; z += ROOT)
       for (let x = west; x < region.east; x += ROOT) this.roots.push(this.square(x, z, ROOT));
-    this.material = landMaterial(region, this.eye, this.time);
+    this.material = landMaterial(region, survey, photos, this.eye, this.time);
   }
 
   private square(x: number, z: number, size: number): Square {
@@ -264,8 +270,15 @@ export class Land {
   }
 }
 
-function landMaterial(region: Region, eye: { value: THREE.Vector2 }, time: { value: number }): THREE.Material {
+function landMaterial(
+  region: Region,
+  survey: Survey,
+  photos: Photos,
+  eye: { value: THREE.Vector2 },
+  time: { value: number },
+): THREE.Material {
   const { cover } = region.info,
+    { west, north, size } = survey.info,
     span = cover.size * cover.texel;
   const uniforms = {
     tRock,
@@ -273,6 +286,10 @@ function landMaterial(region: Region, eye: { value: THREE.Vector2 }, time: { val
     tWave,
     tFields,
     tCover: { value: region.cover },
+    tReal: { value: survey.map },
+    tGrass: { value: photos.grass },
+    tBracken: { value: photos.bracken },
+    tCrag: { value: photos.crag },
     uEye: eye,
     uTime: time,
   };
@@ -281,7 +298,7 @@ function landMaterial(region: Region, eye: { value: THREE.Vector2 }, time: { val
     vpars: 'attribute vec2 aCoarse; uniform vec2 uEye; varying vec3 vW,vNw;',
     vert: `vW = (modelMatrix*vec4(position,1.)).xyz; vNw = normal;
       transformed.y = vW.y = mix(vW.y, aCoarse.x, smoothstep(aCoarse.y*.72, aCoarse.y*.98, distance(vW.xz,uEye)));`,
-    pars: `uniform sampler2D tRock,tSoil,tWave,tCover,tFields; uniform float uTime; uniform vec2 uEye; varying vec3 vW,vNw; vec3 gWN; float gWet,gDeep;
+    pars: `uniform sampler2D tRock,tSoil,tWave,tCover,tFields,tReal,tGrass,tBracken,tCrag; uniform float uTime; uniform vec2 uEye; varying vec3 vW,vNw; vec3 gWN; float gWet,gDeep;
       // Metres inside the water, along a smooth curve through the map's points (Mitchell and Netravali's) instead of straight
       // lines between them. It takes the corners off the banks and leaves the river where it is: 99% of the bank moves by less than 1.4 m
       vec4 curve(float t){ float u=1.-t; return vec4((7.*u-6.)*u*u, (21.*t-36.)*t*t+16., (21.*u-36.)*u*u+16., (7.*t-6.)*t*t)/18.; }
@@ -325,11 +342,30 @@ function landMaterial(region: Region, eye: { value: THREE.Vector2 }, time: { val
     vec3 bracken = mix(vec3(.138,.098,.050), vec3(.112,.118,.050), smoothstep(.35,.65,s2.a*.5+s3.r*.5))*(.55+.85*tone);
     vec3 moor = mix(vec3(.215,.178,.088), vec3(.105,.074,.058), smoothstep(.44,.60,s3.r*.55+s2.r*.45))*(.60+.76*tone);
     vec3 col = mix(bracken, moor, smoothstep(260.,520.,P.y+(s2.r-.5)*200.));
+
+    // Surveyed country, with its real fields. Close to, photographs give the grass, bracken and rock their detail. They fade
+    // out before the edge of it
+    vec2 suv = (P.xz-vec2(${west.toFixed(1)},${north.toFixed(1)}))/${size.toFixed(1)}; float rim = min(min(suv.x,suv.y),1.-max(suv.x,suv.y))*${size.toFixed(1)}, photo = smoothstep(0.,250.,rim)*(1.-smoothstep(500.,1500.,far)), fine = photo*(1.-smoothstep(220.,450.,far));
+    vec4 real = vec4(1.,.5,0.,0.); if (rim > 0.) real = texture2DGradEXT(tReal, suv+(s2.gb-.5)*${(2 / size).toFixed(6)}, Px.xz/${size.toFixed(1)}, Py.xz/${size.toFixed(1)});
+    float shaded = smoothstep(.60,.95,real.g), tame = 1.-smoothstep(.06,.34,real.g);
+    // smooth, enclosed ground is pasture even where it's a little steep
+    lowland = max(lowland, tame*(1.-smoothstep(.10,.20,steep))*(1.-high*.5));
+    if (photo > 0. && lowland < .97) {
+      vec3 frond = texture2DGradEXT(tBracken, P.xz*.013, Px.xz*.013, Py.xz*.013).rgb*2.;
+      col *= mix(vec3(1.), frond, photo*.75);
+    }
     if (lowland > 0. && wood < 1. && crag < 1.) {
-      vec4 field = texture2D(tFields, (P.xz*${TURN}+(s2.gb-.5)*.012)/${FIELDS}.);
-      float line = 1.-smoothstep(.0,.088+.00024*far,field.r);
+      vec4 field = real; if (rim <= 0.) field = texture2D(tFields, (P.xz*${TURN}+(s2.gb-.5)*.012)/${FIELDS}.);
+      float line = 1.-smoothstep(.0,mix(.088,.062,smoothstep(0.,60.,rim))+.00024*far,field.r); // about 3.7 m each side, and 2.6 m for a real one
       vec3 grass = mix(vec3(.098,.142,.030), vec3(.184,.188,.050), field.a*.75+s2.r*.25)*(.62+.72*tone);
       grass = mix(grass, vec3(.300,.275,.110), smoothstep(.56,.78,tuft.r)*.45); // dry tips catch the light
+      if (photo > 0.) {
+        // twice over, for the clumps it grows in and, close to, for the blades
+        #define GRASS(m) (texture2DGradEXT(tGrass, m*P.xz, m*Px.xz, m*Py.xz).rgb*2.)
+        const mat2 FINE = mat2(.052,.021,-.021,.052), WIDE = mat2(-.0034,.0082,-.0082,-.0034);
+        grass *= mix(vec3(1.), GRASS(WIDE), photo);
+        if (fine > 0.) grass *= mix(vec3(1.), GRASS(FINE), fine);
+      }
       grass *= 1.-.66*line*.85*(1.-smoothstep(1500.,9000.,far));
       col = mix(col, grass, lowland);
     }
@@ -342,10 +378,16 @@ function landMaterial(region: Region, eye: { value: THREE.Vector2 }, time: { val
       float wx = abs(N0.x)/(abs(N0.x)+abs(N0.z)+1e-4); vec4 A = mix(a2,a1,wx), B = mix(b2,b1,wx);
       vec3 rock = mix(vec3(.150,.140,.145), vec3(.235,.205,.180), B.r)*(.45+1.05*A.r)*mix(.6,1.,A.a)*mix(.7,1.,B.a);
       rock = mix(rock, moor*.9, smoothstep(.45,.70,s2.r)*.55*(1.-smoothstep(.34,.55,steep)));
+      if (fine > 0.) {
+        vec3 stone = texture2DGradEXT(tCrag, P.xz*.033, Px.xz*.033, Py.xz*.033).rgb*2.; // from above, as few slopes here pass 45 degrees
+        rock *= mix(vec3(1.), stone, fine*.8);
+      }
       col = mix(col, rock, crag);
       vec3 g = vec3((a2.g*2.-1.)*(1.-wx), mix(a2.b,a1.b,wx)*2.-1., (a1.g*2.-1.)*wx), gm = vec3((b2.g*2.-1.)*(1.-wx), mix(b2.b,b1.b,wx)*2.-1., (b1.g*2.-1.)*wx);
       bump = crag*(g*.9*near+gm*.75);
     }
+
+    col = mix(col, vec3(.070,.066,.028)*(.45+1.1*tone), shaded*.75); // leaf litter under trees that the map leaves out
 
     // Woods: dark conifers with larch turning gold, broadleaves lower down
     if (wood > 0.) {

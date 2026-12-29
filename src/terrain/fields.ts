@@ -40,6 +40,10 @@ for (let y = 0; y < FIELDS; y++)
 const wrap = (v: number) => ((v % FIELDS) + FIELDS) % FIELDS,
   T = (Math.PI * 2) / FIELDS;
 
+// The column and row of the field found last, before the pattern repeats
+let column = 0,
+  row = 0;
+
 /** Which field a place is in. Neighbours always have different numbers. */
 export function owner(x: number, z: number): number {
   const u = x * A + z * B,
@@ -59,10 +63,19 @@ export function owner(x: number, z: number): number {
       if (d < least) {
         least = d;
         which = k;
+        column = i + x1;
+        row = j + y;
       }
     }
   return which;
 }
+
+/** Which field a place is in, with a number of its own however often the pattern repeats. */
+export function fieldAt(x: number, z: number): number {
+  owner(x, z);
+  return fieldAt.number(column, row);
+}
+fieldAt.number = (column: number, row: number) => (column + 1000) * 4096 + row + 1000;
 
 export interface Edge {
   x0: number;

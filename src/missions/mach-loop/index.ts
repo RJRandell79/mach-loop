@@ -10,14 +10,20 @@ import { TOUCH } from '../../core/device.js';
 import { Region } from '../../geography/region.ts';
 import { Land } from '../../terrain/land.ts';
 import { buildVillages, builtUp } from '../../terrain/village.ts';
-import { Woods } from '../../terrain/woods.ts';
+import { loadPhotos } from '../../terrain/photos.ts';
+import { Survey } from '../../terrain/survey.ts';
+import { PLOT, Woods } from '../../terrain/woods.ts';
 import { skyU } from '../../weather/sky.js';
 import { buildBrackets } from './brackets.ts';
 import { aimFrom, followCourse, markers, next, resetCourse, route } from './course.ts';
 import buildingsUrl from './data/buildings.bin?url';
 import coverUrl from './data/cover.webp?url';
 import heightUrl from './data/height.bin?url';
+import fieldsUrl from './data/fields.webp?url';
+import ownersUrl from './data/owners.webp?url';
 import info from './data/region.json';
+import plantsUrl from './data/survey.bin?url';
+import surveyed from './data/survey.json';
 import { drawMap, prepareMap } from './map.ts';
 import { script } from './radio.ts';
 import { PAY, RANKS, RULES, WORDS } from './rules.ts';
@@ -41,11 +47,15 @@ const world: World = {
   async build(progress) {
     region = await Region.load(info, heightUrl, coverUrl);
     await progress();
-    land = new Land(region);
+    const [survey, photos] = await Promise.all([
+      Survey.load(surveyed, PLOT, plantsUrl, fieldsUrl, ownersUrl),
+      loadPhotos(),
+    ]);
+    land = new Land(region, survey, photos);
     root.add(land.group);
     const buildings = await readBytes(buildingsUrl);
     root.add(buildVillages(region, land, buildings));
-    woods = new Woods(region, land, builtUp(buildings));
+    woods = new Woods(region, land, builtUp(buildings), survey);
     root.add(woods.group);
     await progress();
     brackets = buildBrackets(region);
