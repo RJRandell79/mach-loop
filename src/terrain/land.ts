@@ -7,7 +7,7 @@ import { DISC, SUN } from '../weather/sun.js';
 import { FIELDS, TURN } from './fields.ts';
 import { litMaterial } from './material.js';
 import type { Photos } from './photos.ts';
-import type { Survey } from './survey.ts';
+import { FIELD, type Survey, WILD } from './survey.ts';
 import { tFields, tRock, tSoil, tWave } from './textures.js';
 
 /*
@@ -279,7 +279,8 @@ function landMaterial(
   time: { value: number },
 ): THREE.Material {
   const { cover } = region.info,
-    { west, north, size } = survey.info,
+    { west, north, tile } = survey.info,
+    { width: wide, height: high } = survey.layers.image as { width: number; height: number },
     span = cover.size * cover.texel;
   const uniforms = {
     tRock,
@@ -287,7 +288,9 @@ function landMaterial(
     tWave,
     tFields,
     tCover: { value: region.cover },
-    tReal: { value: survey.map },
+    tReal: { value: survey.fields },
+    tWild: { value: survey.wild },
+    tLayers: { value: survey.layers },
     tGrass: { value: photos.grass },
     tBracken: { value: photos.bracken },
     tCrag: { value: photos.crag },
@@ -299,7 +302,10 @@ function landMaterial(
     vpars: 'attribute vec2 aCoarse; uniform vec2 uEye; varying vec3 vW,vNw;',
     vert: `vW = (modelMatrix*vec4(position,1.)).xyz; vNw = normal;
       transformed.y = vW.y = mix(vW.y, aCoarse.x, smoothstep(aCoarse.y*.72, aCoarse.y*.98, distance(vW.xz,uEye)));`,
-    pars: `uniform sampler2D tRock,tSoil,tWave,tCover,tFields,tReal,tGrass,tBracken,tCrag; uniform float uTime; uniform vec2 uEye; varying vec3 vW,vNw; vec3 gWN; float gWet,gDeep;
+    pars: `uniform sampler2D tRock,tSoil,tWave,tCover,tFields,tLayers,tGrass,tBracken,tCrag; uniform highp sampler2DArray tReal,tWild;
+      #define TILE ${tile.toFixed(1)}
+      #define ORIGIN vec2(${(west + survey.first[0] * tile).toFixed(1)},${(north + survey.first[1] * tile).toFixed(1)})
+      uniform float uTime; uniform vec2 uEye; varying vec3 vW,vNw; vec3 gWN; float gWet,gDeep;
       // Metres inside the water, along a smooth curve through the map's points (Mitchell and Netravali's) instead of straight
       // lines between them. It takes the corners off the banks and leaves the river where it is: 99% of the bank moves by less than 1.4 m
       vec4 curve(float t){ float u=1.-t; return vec4((7.*u-6.)*u*u, (21.*t-36.)*t*t+16., (21.*u-36.)*u*u+16., (7.*t-6.)*t*t)/18.; }
@@ -346,8 +352,15 @@ function landMaterial(
 
     // Surveyed country, with its real fields. Close to, photographs give the grass, bracken and rock their detail. They fade
     // out before the edge of it
-    vec2 suv = (P.xz-vec2(${west.toFixed(1)},${north.toFixed(1)}))/${size.toFixed(1)}; float rim = min(min(suv.x,suv.y),1.-max(suv.x,suv.y))*${size.toFixed(1)}, photo = smoothstep(0.,250.,rim)*(1.-smoothstep(500.,1500.,far)), fine = photo*(1.-smoothstep(220.,450.,far));
-    vec4 real = vec4(1.,.5,0.,0.); if (rim > 0.) real = texture2DGradEXT(tReal, suv+(s2.gb-.5)*${(2 / size).toFixed(6)}, Px.xz/${size.toFixed(1)}, Py.xz/${size.toFixed(1)});
+    vec2 grid = (P.xz-ORIGIN)/TILE; ivec2 at = ivec2(floor(grid)); vec4 real = vec4(1.,.5,0.,0.); float rim = 0.;
+    float layer = at.x>=0 && at.y>=0 && at.x<${wide} && at.y<${high} ? floor(texelFetch(tLayers,at,0).r*255.+.5) : 0.;
+    if (layer > 0.) {
+      vec2 in1 = grid-vec2(at);
+      real.ra = textureGrad(tReal, vec3((in1*250.+3.+(s2.gb-.5)*.5)/${FIELD}., layer-1.), Px.xz*${(250 / FIELD).toFixed(6)}/TILE, Py.xz*${(250 / FIELD).toFixed(6)}/TILE).rg;
+      vec2 ground = textureGrad(tWild, vec3((in1*${WILD - 4}.+2.)/${WILD}., layer-1.), Px.xz*${((WILD - 4) / WILD).toFixed(6)}/TILE, Py.xz*${((WILD - 4) / WILD).toFixed(6)}/TILE).rg;
+      real.g = ground.x; rim = ground.y*255.;
+    }
+    float photo = smoothstep(0.,250.,rim)*(1.-smoothstep(500.,1500.,far)), fine = photo*(1.-smoothstep(220.,450.,far));
     float shaded = smoothstep(.60,.95,real.g), tame = 1.-smoothstep(.06,.34,real.g);
     // smooth, enclosed ground is pasture even where it's a little steep
     lowland = max(lowland, tame*(1.-smoothstep(.10,.20,steep))*(1.-high*.5));
@@ -357,7 +370,7 @@ function landMaterial(
     }
     if (lowland > 0. && wood < 1. && crag < 1.) {
       vec4 field = real; if (rim <= 0.) field = texture2D(tFields, (P.xz*${TURN}+(s2.gb-.5)*.012)/${FIELDS}.);
-      float line = 1.-smoothstep(.0,mix(.088,.062,smoothstep(0.,60.,rim))+.00024*far,field.r); // about 3.7 m each side, and 2.6 m for a real one
+      float line = 1.-smoothstep(.0,mix(.088,.062,smoothstep(0.,60.,rim))+mix(.00024,.00015,smoothstep(0.,60.,rim))*far,field.r); // about 3.7 m each side, and 2.6 m for a real one
       vec3 grass = mix(vec3(.098,.142,.030), vec3(.184,.188,.050), field.a*.75+s2.r*.25)*(.62+.72*tone);
       grass = mix(grass, vec3(.300,.275,.110), smoothstep(.56,.78,tuft.r)*.45); // dry tips catch the light
       if (photo > 0.) {
