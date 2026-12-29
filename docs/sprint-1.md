@@ -59,7 +59,7 @@ Same position, camera, speed, screen (393 × 739) and scale (1.28), from `tests/
 | The Bwlch | 110 → 109 | 255,462 → 255,461 | 664 → 448 ms (−33%) |
 | Cad East | 110 → 109 | 257,748 → 257,747 | 745 → 503 ms (−32%) |
 
-**The times are not phone times.** They come from drawing on a computer's processor, which works very differently from an iPhone's graphics chip. They show there is less work to do, and nothing about frame rate.
+**The times are not phone times.** They come from drawing on a computer's processor, which works very differently from an iPhone's graphics chip. They show there is less work to do, and nothing about frame rate. These are still frames, with no motion blur to draw. Measured again on 29 December with the jet moving, the saving was 31 to 36%.
 
 ## Tests
 

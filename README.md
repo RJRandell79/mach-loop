@@ -91,6 +91,8 @@ node tests/play/places.mjs out         # the same three moments of the Mach Loop
 npm run types
 ```
 
+`node tests/phone/build.mjs` makes `dist-single/cost-test.html`. Open it on a phone to see what each part of the picture costs there. The checks above draw without a graphics chip, so their timings can't tell you that.
+
 To use a browser you already have, set `CHROMIUM_PATH`.
 
 `prototype/` holds the original single-file game that the slower checks compare against. Once the canyon is meant to change, update or retire those comparisons.
