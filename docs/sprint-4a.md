@@ -114,4 +114,4 @@ New checks: `survey.mjs`, `weight.mjs` for how much there is to draw, and `above
 
 ## Going back
 
-Nothing saved has changed, so going back to `control-sprint-3` is safe. To turn off only the real country, leave the survey out of `Woods` and `Land` in `missions/mach-loop/index.ts`. `Land` would then need its lines for the area taken out.
+Revert the pull request, or build `control-sprint-3`. Nothing saved has changed, so scores and settings carry on working either way.
