@@ -1,6 +1,6 @@
 # Sprint 3: trees and hedges, and why the picture softens
 
-29 December 2026. Branch `sprint-3-trees-and-hedges`. **Flown on Rob's iPhone:** no marker hidden, no flicker in the hedges, and up to 59.1 fps. **1.28× doesn't hold all the way yet:** it gave way in the last 11 seconds of the latest run.
+29 December 2026. Branch `sprint-3-trees-and-hedges`. **Passed on Rob's iPhone:** 59.0 fps over a full ranked run, with no step-downs, no marker hidden and no flicker in the hedges.
 
 **For the player:** the valleys look farmed and wooded, and hedges and trees going past give a better sense of speed down low.
 
@@ -58,15 +58,17 @@ Memory settles after the second lap and stays level through the fourth.
 
 Full ranked runs on Auto:
 
-| | Sprint 2 | Sprint 3 | Sprint 3, Auto stopping at 1.28× |
-|---|---|---|---|
-| Average | 58.4 fps | 57.6 fps | 59.1 fps |
-| Slowest 5% of frames | 22.1 ms | 23.1 ms | 21.1 ms |
-| Late frames | 0.1% | 0.1% | 0.1% |
-| At 1.28× or sharper | 100% | 100% | 92.9% |
-| Lowest | 1.28× | 1.28× | 1.02× |
+| | Sprint 2 | Sprint 3, first | Auto stopping at 1.28× | Final version |
+|---|---|---|---|---|
+| Average | 58.4 fps | 57.6 fps | 59.1 fps | 59.0 fps |
+| Slowest 5% of frames | 22.1 ms | 23.1 ms | 21.1 ms | 20.1 ms |
+| Late frames | 0.1% | 0.1% | 0.1% | 0.1% |
+| At 1.28× or sharper | 100% | 100% | 92.9% | 98.6% |
+| Step-downs | not logged | 2 | 2 | 0 |
 
-Stopping at 1.28× made the run smoother, but it still stepped down twice in the forest near the end: at 3:09, at 49 fps, and at 3:15, at 51 fps. It also began at 1.02× and took 17 seconds to climb back.
+In the final run, the missing 1.4% is the first few seconds: it began at 1.02×, and had every effect back at 1.28× by 0:05. After that it never changed.
+
+The third run stepped down twice in the forest near the end. The final one didn't, but its speed was set to 1.15× as it finished, against 1.65×. So the forest may still soften on a faster run.
 
 The Canyon Run, flown the same day, had 58.4 fps and was at 1.28× for 42.2% of the time, never with motion blur. This sprint doesn't change what it draws. It's a job of its own.
 
@@ -105,7 +107,22 @@ It applies to both courses.
 
 **Beginning soft:** Auto used to stay at the level where the last flight ended, even on another course, and then waited 8 seconds for each step up. Now, for the first 15 seconds of a flight, it steps up after 2 smooth seconds.
 
-**The forest:** what the phone finds hard there isn't known yet. On a computer this sprint's forest takes 4 to 17% less time to draw than `main`'s, so it may have been a weak spot all along. Two savings are in that don't change the picture: leaves are drawn last and nearest first, and solid trees near the jet only cast shadows. Neither made a difference that could be measured on a computer. `forest-test.html` leaves out one thing at a time on the phone, to show what to cut.
+**The forest:** nothing in it stands out as worth cutting. The forest test flies through Esgairgeiliog at 1.4× speed and leaves out one thing at a time:
+
+| Middle of three | fps | Slowest 5% | Over 25 ms |
+|---|---|---|---|
+| As played, 1.28× | 59.6 | 18 ms | 0.4% |
+| 1.02× | 59.6 | 18 ms | 0.0% |
+| No leafy trees | 58.6 | 20 ms | 1.7% |
+| No trees or hedges | 58.6 | 21 ms | 1.7% |
+| No shadows | 60.1 | 18 ms | 0.0% |
+| No smooth edges | 58.8 | 21 ms | 0.2% |
+| No blur | 60.1 | 18 ms | 0.0% |
+| No glow | 60.0 | 18 ms | 0.0% |
+
+- The differences are no bigger than those between rounds of the same thing, which were up to 2.3 fps. Taking the trees out didn't help.
+- **There's little to spare there.** Waiting for each frame to finish took 16 to 18 ms, against 12 to 13 ms by the river. Anything added to the forest needs something taken away.
+- Two savings are in that don't change the picture: leaves are drawn last and nearest first, and solid trees near the jet only cast shadows. Neither made a measurable difference on a computer.
 
 ## Tests
 
@@ -120,6 +137,7 @@ It applies to both courses.
 
 ## Not tested
 
-- **The quicker start and the two savings in the forest, on the phone.**
+- The forest at full speed, in the final version.
+- Why Auto has already stepped down by the time a flight starts. It climbs back within about 5 seconds.
 - Landscape, and sessions longer than one run.
 - Any other phone.
