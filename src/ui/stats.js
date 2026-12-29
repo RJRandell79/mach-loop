@@ -53,7 +53,7 @@ export function closeFrame(rt, spent) {
   const g = graphics();
   recent.push(rt * 1000);
   work.push(spent);
-  if (state.playing && state.flying && !over) flight.push(rt * 1000, g.scale);
+  if (state.playing && state.flying && !over) flight.push(rt * 1000, g.scale, g.look, spent);
   if ((wait -= rt) > 0) return;
   wait = 0.25;
   const now = recent.read(),
@@ -72,6 +72,11 @@ export function closeFrame(rt, spent) {
       `${over ? 'Finished' : 'This flight'} ${formatClock(all.seconds)}   ${all.fps.toFixed(1)} fps`,
       `${ms(all.typical)}, slowest 5% ${ms(all.slow)}, late ${percent(all.late)}`,
       `${flight.enough}× or sharper ${percent(all.sharp)}   lowest ${all.least.toFixed(2)}×   changes ${all.changes}`,
+      `By the minute: ${all.minutes.map((v) => v.toFixed(1)).join(', ') || 'too short'} fps`,
+      // The first few and the last few say enough about why it moved
+      ...flight.moves
+        .filter((_, i, a) => i < 3 || i >= a.length - 3)
+        .map((m) => `${formatClock(m.at)}  ${m.from} > ${m.to}  ${m.fps.toFixed(0)} fps  script ${m.work.toFixed(0)}`),
     );
   box.textContent = lines.join('\n');
 }

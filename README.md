@@ -71,7 +71,7 @@ For a real place in Great Britain, copy `tools/regions/mach-loop.json`, change t
 
 ### Graphics
 
-The title screen offers three settings. **Auto** draws less when frames run late and works its way back up when they don't. **Performance** starts lower, for a steady frame rate. **Quality** never gives way. The rules are in `core/quality.ts`.
+The title screen offers three settings. **Auto** draws less when frames run late and works its way back up when they don't. On a touch screen it goes no higher than 1.28×, which an iPhone can hold. **Performance** starts lower, for a steady frame rate. **Quality** is the sharpest, 1.6× on a phone, and never gives way. The rules are in `core/quality.ts`.
 
 **Stats** on the title, `P` in flight or `?stats` in the address shows the frame rate, drawing size, draw calls and active effects. Pause or finish a run for a summary of the whole flight. [Sprint 1](docs/sprint-1.md) explains how to test on a phone.
 
@@ -91,7 +91,7 @@ node tests/play/places.mjs out         # the same three moments of the Mach Loop
 npm run types
 ```
 
-`node tests/phone/build.mjs` makes `dist-single/cost-test.html`. Open it on a phone to see what each part of the picture costs there. The checks above draw without a graphics chip, so their timings can't tell you that.
+`node tests/phone/build.mjs` makes three pages to open on a phone. `dist-single/cost-test.html` shows what each part of the picture costs there, `dist-single/pace-test.html` shows what makes frames late, and `dist-single/forest-test.html` does that in the heaviest place. The checks above draw without a graphics chip, so their timings can't tell you that.
 
 To use a browser you already have, set `CHROMIUM_PATH`.
 

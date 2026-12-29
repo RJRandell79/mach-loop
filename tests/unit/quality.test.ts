@@ -30,6 +30,16 @@ describe('levels', () => {
     expect(levels.map((l) => l.blur)).toEqual([true, true, false, false, false, false, false]);
     expect(levels.at(-1)!.glow).toBe(false);
   });
+  it('on a phone, Auto starts at 1.28 with everything on, and only Quality goes higher', () => {
+    const levels = levelsFor('auto', 1.6, 1.28);
+    expect(scales(levels)).toEqual([1.28, 1.28, 1.024, 0.819, 0.75, 0.75]);
+    expect(levels[0]).toEqual({ scale: 1.28, blur: true, glow: true, frost: true });
+    expect(scales(levels)).toEqual(scales(levelsFor('auto', 1.6)).slice(1)); // the steps below are the same as ever
+    expect(levelsFor('quality', 1.6, 1.28)).toEqual(levelsFor('quality', 1.6));
+    expect(levelsFor('performance', 1.6, 1.28)).toEqual(levelsFor('performance', 1.6));
+    // a screen with fewer pixels than that is given what it has
+    expect(levelsFor('auto', 1, 1.28)).toEqual(levelsFor('auto', 1));
+  });
   it('never rise as you go down, on any screen', () => {
     for (const top of [0.8, 1, 1.25, 1.5, 1.6, 1.75])
       for (const p of ['auto', 'performance'] as const) {
@@ -98,6 +108,24 @@ describe('the governor', () => {
     fly(g, device(3, 3), 60);
     expect(g.index).toBe(0);
   });
+  it('climbs quickly at the start of a flight, instead of staying where the last one ended', () => {
+    const g = new Governor(levelsFor('auto', 1.6, 1.28));
+    fly(g, device(6, 45), 30);
+    expect(g.index).toBeGreaterThan(3);
+    const from = g.index;
+    g.fresh();
+    const { visits } = fly(g, device(3, 3), 60);
+    expect(g.index).toBe(0);
+    expect(visits.at(-1)![0]).toBeLessThan(from * 3.5);
+  });
+  it('a climb that fails at the start waits as long as any other', () => {
+    const g = new Governor(levelsFor('auto', 1.6, 1.28)),
+      slow = device(4, 10.5); // manages 1.02 and no more
+    fly(g, slow, 120);
+    g.fresh();
+    const { visits } = fly(g, slow, 30);
+    expect(visits.filter(([, i], k) => k && i < visits[k - 1][1]).length).toBeLessThanOrEqual(2);
+  });
   it('keeps the picture sharp when Low Power Mode is what limits the frame rate', () => {
     const g = auto();
     fly(g, device(3, 3, 1, 30), 60);
@@ -111,6 +139,13 @@ describe('the governor', () => {
     const g = auto();
     fly(g, device(6, 45), 60);
     expect(g.level.scale).toBe(0.75);
+  });
+  it('holds still on a phone that manages 1.28 but not 1.6', () => {
+    const phone = device(4, 7);
+    expect(fly(auto(), phone, 240).visits.length).toBeGreaterThan(1);
+    const { visits, sharp } = fly(new Governor(levelsFor('auto', 1.6, 1.28)), phone, 240);
+    expect(visits).toHaveLength(1);
+    expect(sharp).toBeCloseTo(1, 3);
   });
   it('ignores one long frame', () => {
     let n = 0;

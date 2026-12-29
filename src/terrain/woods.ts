@@ -1,59 +1,91 @@
 import * as THREE from 'three';
 import { TOUCH } from '../core/device.js';
 import type { Region } from '../geography/region.ts';
-import { leafMat, pineGeo, poplarGeo } from './foliage.js';
+import { edges } from './fields.ts';
+import { leafMat, pineGeo } from './foliage.js';
 import { litMaterial } from './material.js';
 import type { Land } from './land.ts';
+import { farBroad, farPine, hedge, nearBroad } from './shapes.ts';
+import { tSoil } from './textures.js';
 
 /*
- * Trees, planted wherever the map says there is a wood. Each 200 m plot is planted when it comes near and cleared when
- * it falls behind, always the same way. Close by they are full trees; further off, simple cones.
+ * Everything that grows: woods wherever the map says there is one, hedges and single trees along the field edges, and
+ * bushes on the river banks. Each 200 m plot is planted when it comes near and cleared when it falls behind, always the
+ * same way.
  *
- * Each tree changes from one to the other at its own distance. Coming closer, the full tree grows up inside the cone
- * first, and only then does the cone shrink away, so nothing pops and the wood never thins out. Nearer than that there
- * is no cone at all.
+ * Close by they are leafy trees; further off, solid ones with the same outline. Each tree changes from one to the other
+ * at its own distance. Coming closer, the leafy tree grows up inside the solid one first, and only then does that shrink
+ * away, so nothing pops and the wood never thins out. Hedges sink into the line painted on the ground.
  */
 const PLOT = 200,
-  GAP = TOUCH ? 15 : 13,
+  GAP = TOUCH ? 13 : 12,
   NEAR = TOUCH ? 420 : 560,
-  FAR = TOUCH ? 1500 : 2200;
+  FAR = TOUCH ? 1500 : 2200,
+  HEDGES = TOUCH ? 900 : 1300,
+  // Shadows are drawn up to 190 m from the jet, and the low sun stretches a tall tree's to about 150 m
+  SHADED = 500,
+  // How far to fly before looking again at what's needed. Every distance here has more than this to spare
+  STRIDE = 20;
+
+const PINE = 0,
+  BROAD = 1,
+  BUSH = 2;
+const TREE = 7, // x, y, z, size, turn, kind, light
+  PIECE = 7; // x, y, z of one end, x, y, z of the other, light
 
 interface Plot {
-  key: string;
-  trees: Float32Array; // x, y, z, size, turn, kind, light
-  count: number;
-  full: THREE.InstancedMesh[] | null;
-  cones: THREE.InstancedMesh | null;
+  x: number;
+  z: number;
+  trees: Float32Array;
+  hedges: Float32Array;
+  far: THREE.InstancedMesh[];
+  near: THREE.InstancedMesh[] | null;
+  row: THREE.InstancedMesh | null;
 }
 
-const cone = (() => {
-  const g = new THREE.ConeGeometry(2.3, 9.4, 5, 1, true);
-  g.translate(0, 5.1, 0);
-  return g.toNonIndexed();
-})();
-
-// Trees grow out of the ground at the far edge instead of appearing all at once. Cones also shrink back into it near to
 const SPREAD = 0.16, // how much the changeover distance varies from tree to tree, as a share of NEAR
-  CONE_GONE = 0.78 * NEAR,
-  BOTH = 0.87 * NEAR, // the one distance where a tree and its cone are both full size
-  TREE_GONE = 0.97 * NEAR;
-const size = (body: string) => ({
+  FAR_GONE = 0.78 * NEAR,
+  BOTH = 0.87 * NEAR, // the one distance where both kinds of tree are full size
+  NEAR_GONE = 0.97 * NEAR;
+const size = (body: string, axis = '') => ({
   vpars: 'uniform vec2 uEye;',
-  vert: `{ float away = distance((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz, uEye), own = fract(instanceMatrix[3].x*.37); transformed *= ${body}; }`,
+  vert: `{ float away = distance((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz, uEye), own = fract((modelMatrix[3].x+instanceMatrix[3].x)*.37); transformed${axis} *= ${body}; }`,
 });
 const ramp = (from: number, to: number, spread: number) =>
   `smoothstep(${from.toFixed(1)}, ${to.toFixed(1)}, away+own*${spread.toFixed(1)})`;
-const treeSize = size(`1.-${ramp(BOTH, TREE_GONE, SPREAD * NEAR)}`),
-  coneSize = size(`${ramp(CONE_GONE, BOTH, SPREAD * NEAR)}*(1.-${ramp(FAR * 0.8, FAR, FAR * 0.16)})`);
-/** From the middle of a plot to its furthest tree. */
+const nearSize = size(`1.-${ramp(BOTH, NEAR_GONE, SPREAD * NEAR)}`),
+  farSize = size(`${ramp(FAR_GONE, BOTH, SPREAD * NEAR)}*(1.-${ramp(FAR * 0.8, FAR, FAR * 0.16)})`),
+  hedgeSize = size(`1.-${ramp(HEDGES * 0.7, HEDGES * 0.95, HEDGES * 0.1)}`, '.y');
+/** How much of a wood is broadleaved. Real ones are mostly one thing or the other: planted conifers, or oak and birch low down. */
+const leafy = (x: number, z: number, y: number) => {
+  const stand = Math.sin(x * 0.0043 + 1.4 * Math.sin(z * 0.0031 + 2)) + Math.sin(z * 0.0052 + 0.7);
+  return y > 190 ? 0.02 : stand > 0.55 ? 0.85 : 0.1;
+};
+/** From the middle of a plot to its furthest corner. */
 const CORNER = PLOT * 0.72;
 
 export class Woods {
   readonly group = new THREE.Group();
   private readonly plots = new Map<string, Plot>();
+  private readonly looked = new THREE.Vector2(Infinity, Infinity);
+  private left = 0;
   private readonly eye = { value: new THREE.Vector2() };
-  private readonly coneMat: THREE.Material;
+  private readonly solid: THREE.Material;
   private readonly leaves: THREE.Material;
+  private readonly hedging: THREE.Material;
+  /**
+   * The solid trees cast the shadows for the leafy ones too. Drawing thousands of see-through leaves again just for their
+   * shadow cost more than drawing the trees. It's a little slimmer than the tree, so the sunny side isn't in its own shadow.
+   */
+  private readonly shade = Object.assign(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), {
+    onBeforeCompile(shader: { vertexShader: string }) {
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\ntransformed.xz *= .8;',
+      );
+    },
+    customProgramCacheKey: () => 'tree-shade',
+  });
   private readonly m = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
   private readonly c = new THREE.Color();
@@ -61,22 +93,36 @@ export class Woods {
   constructor(
     private readonly region: Region,
     private readonly land: Land,
+    private readonly built: (x: number, z: number) => boolean,
   ) {
-    const uniforms = { uEye: this.eye };
-    this.coneMat = litMaterial(new THREE.MeshLambertMaterial({ flatShading: true }), 'cone', {
+    const uniforms = { uEye: this.eye, tSoil },
+      // A patch of soil, stood on end, passes for leaves with light and shade between them
+      leafy = (scale: number) => ({
+        pars: 'uniform sampler2D tSoil;',
+        albedo: `diffuseColor.rgb *= .25+1.55*texture2D(tSoil, vec2(vLp.x+vLp.z*.7, vLp.y+vLp.z*.4)*${scale}).r;`,
+      });
+    this.solid = litMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), 'cone', {
       uniforms,
-      ...coneSize,
-      albedo: 'diffuseColor.rgb *= .42+.075*vLp.y;',
+      ...leafy(0.085),
+      ...farSize,
+    });
+    this.hedging = litMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), 'leaf-hedge', {
+      uniforms,
+      ...leafy(0.12),
+      ...hedgeSize,
     });
     this.leaves = litMaterial((leafMat as THREE.MeshLambertMaterial).clone(), 'leaf-far', {
       uniforms,
-      ...treeSize,
+      ...nearSize,
       normal: 'normal = normalize(vNormal);',
     });
   }
 
+  /** Plant up to "budget" plots and grow as many near ones. Returns how many are still to do. */
   update(eye: THREE.Vector3, budget: number): number {
     this.eye.value.set(eye.x, eye.z);
+    if (!this.left && this.looked.distanceTo(this.eye.value) < STRIDE) return 0;
+    this.looked.copy(this.eye.value);
     const ci = Math.floor(eye.x / PLOT),
       cj = Math.floor(eye.z / PLOT),
       reach = Math.ceil(FAR / PLOT),
@@ -88,135 +134,287 @@ export class Woods {
       }
     todo.sort((a, b) => a[0] - b[0]);
     let used = 0,
-      n = 0;
+      n = 0,
+      grown = 0,
+      waiting = 0;
     for (const [, i, j] of todo) {
       if (used >= budget) break;
-      used += this.plant(i, j) ? 1 : 0.02;
+      used += this.plant(i, j) ? 1 : 0.1;
       n++;
     }
     for (const [key, p] of this.plots) {
-      const [i, j] = key.split(',').map(Number),
-        d = Math.hypot((i + 0.5) * PLOT - eye.x, (j + 0.5) * PLOT - eye.z);
+      const d = Math.hypot(p.x - eye.x, p.z - eye.z);
       if (d > FAR + 400) {
         this.clear(p);
         this.plots.delete(key);
-      } else if (p.count) {
-        const close = d < NEAR + 150;
-        if (close && !p.full) this.grow(p);
-        else if (!close && p.full && d > NEAR + 350) this.thin(p);
-        if (p.cones) p.cones.visible = d + CORNER > CONE_GONE - SPREAD * NEAR;
+        continue;
+      }
+      // There are 150 m to spare before either is needed, so a few frames' wait can't be seen
+      if (!p.near && p.trees.length && d < NEAR + 150) {
+        if (grown < budget) {
+          this.grow(p);
+          grown++;
+        } else waiting++;
+      } else if (p.near && d > NEAR + 350) p.near = this.drop(p.near);
+      if (!p.row && p.hedges.length && d < HEDGES + 150) {
+        if (grown < budget) {
+          p.row = this.lay(p);
+          grown++;
+        } else waiting++;
+      } else if (p.row && d > HEDGES + 350) p.row = this.drop([p.row]);
+      const shaded = d < SHADED;
+      if (p.row) p.row.castShadow = shaded;
+      for (const m of p.far) {
+        m.castShadow = shaded;
+        const seen = d + CORNER + STRIDE > FAR_GONE - SPREAD * NEAR;
+        m.visible = shaded || seen;
+        m.userData.seen = seen;
       }
     }
-    return todo.length - n;
+    return (this.left = todo.length - n + waiting);
   }
 
   private plant(i: number, j: number): boolean {
-    const key = `${i},${j}`,
-      { region } = this,
+    const { region, built } = this,
       x0 = i * PLOT,
       z0 = j * PLOT,
-      plot: Plot = { key, trees: new Float32Array(0), count: 0, full: null, cones: null };
-    this.plots.set(key, plot);
-    // most plots have no wood at all, so look before planting
-    let any = false;
-    for (let a = 0; a <= 4 && !any; a++)
-      for (let b = 0; b <= 4 && !any; b++) any = region.woodsAt(x0 + a * 50, z0 + b * 50) > -30;
-    if (!any) return false;
+      plot: Plot = {
+        x: x0 + PLOT / 2,
+        z: z0 + PLOT / 2,
+        trees: new Float32Array(0),
+        hedges: new Float32Array(0),
+        far: [],
+        near: null,
+        row: null,
+      };
+    this.plots.set(`${i},${j}`, plot);
+    // most plots have no wood at all, and many no fields either, so look before planting
+    let wood = false,
+      low = 1e9,
+      water = -64;
+    for (let a = 0; a <= 4; a++)
+      for (let b = 0; b <= 4; b++) {
+        const x = x0 + a * 50,
+          z = z0 + b * 50;
+        wood ||= region.woodsAt(x, z) > -30;
+        low = Math.min(low, region.rough(x, z));
+        water = Math.max(water, region.waterAt(x, z));
+      }
+    const fields = low < 230;
+    if (!wood && !fields) return false;
     let seed = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 0 || 1;
     const r = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
-      out: number[] = [];
-    for (let z = 0; z < PLOT; z += GAP)
-      for (let x = 0; x < PLOT; x += GAP) {
-        const px = x0 + x + r() * GAP * 0.9,
-          pz = z0 + z + r() * GAP * 0.9,
+      trees: number[] = [],
+      hedges: number[] = [],
+      light = new Float32Array(16).fill(-1),
+      // how sunny it is, worked out once for each 50 m
+      sun = (x: number, z: number) => {
+        const a = Math.min(3, Math.max(0, Math.floor((x - x0) / 50))),
+          b = Math.min(3, Math.max(0, Math.floor((z - z0) / 50))),
+          k = b * 4 + a,
+          cx = x0 + a * 50 + 25,
+          cz = z0 + b * 50 + 25;
+        return light[k] < 0 ? (light[k] = this.land.sunlit(cx, region.rough(cx, cz) + 10, cz)) : light[k];
+      };
+    if (wood)
+      for (let z = 0; z < PLOT; z += GAP)
+        for (let x = 0; x < PLOT; x += GAP) {
+          const px = x0 + x + r() * GAP * 0.9,
+            pz = z0 + z + r() * GAP * 0.9,
+            size = r(),
+            turn = r(),
+            hue = r();
+          if (region.woodsAt(px, pz) < 2 || region.isWater(px, pz)) continue;
+          const y = region.groundAt(px, pz),
+            broad = hue < leafy(px, pz, y);
+          trees.push(px, y - 0.4, pz, broad ? 1.4 + size * 0.9 : 1.35 + size, turn, broad ? BROAD : PINE, sun(px, pz));
+        }
+    if (fields) {
+      const clear = (x: number, z: number) =>
+        region.woodsAt(x, z) < -3 && region.waterAt(x, z) < -4 && !region.onRoad(x, z) && !built(x, z);
+      for (const e of edges(x0, z0, PLOT)) {
+        const gap = r(),
+          single = r(),
           size = r(),
-          turn = r(),
-          hue = r();
-        if (region.woodsAt(px, pz) < 2 || region.isWater(px, pz)) continue;
-        const y = region.groundAt(px, pz),
-          broad = y < 170 && hue > 0.3 + y / 260;
-        out.push(px, y - 0.4, pz, broad ? 1.5 + size * 0.9 : 1.35 + size * 1.0, turn, broad ? 1 : 0, 0);
+          x = (e.x0 + e.x1) / 2,
+          z = (e.z0 + e.z1) / 2,
+          y = region.groundAt(x, z);
+        // Fields give way to open hill where the ground shader stops drawing them. Most edges are hedged, some have only
+        // the odd bush and tree, and all have gaps for gates
+        if (y > 165 + e.kind * 60 || !clear(x, z)) continue;
+        const slope = Math.hypot(
+          region.rough(x + 25, z) - region.rough(x - 25, z),
+          region.rough(x, z + 25) - region.rough(x, z - 25),
+        );
+        if (slope > 50 * (0.2 + 0.1 * e.kind)) continue;
+        const bare = e.kind > 0.72;
+        if (!bare && gap > 0.06)
+          hedges.push(e.x0, region.groundAt(e.x0, e.z0), e.z0, e.x1, region.groundAt(e.x1, e.z1), e.z1, sun(x, z));
+        if (single < 0.055) trees.push(x, y - 0.4, z, 0.9 + size * 0.8, single * 18, BROAD, sun(x, z));
+        else if (bare && single < 0.3) trees.push(x, y, z, 0.35 + size * 0.35, size, BUSH, sun(x, z));
       }
-    plot.count = out.length / 7;
-    if (!plot.count) return true;
-    const light = this.land.sunlit(x0 + PLOT / 2, region.rough(x0 + PLOT / 2, z0 + PLOT / 2) + 14, z0 + PLOT / 2);
-    for (let k = 6; k < out.length; k += 7) out[k] = light;
-    plot.trees = Float32Array.from(out);
-    plot.cones = this.instances(plot, cone, this.coneMat, null, false);
+      // Bushes and small trees lean over the water in places
+      if (water > -45)
+        for (let z = 0; z < PLOT; z += 9)
+          for (let x = 0; x < PLOT; x += 9) {
+            const px = x0 + x + r() * 8,
+              pz = z0 + z + r() * 8,
+              chance = r(),
+              size = r(),
+              w = region.waterAt(px, pz);
+            if (w < -11 || w > -3.5 || region.onRoad(px, pz) || built(px, pz)) continue;
+            // in clumps, not evenly
+            const clump = 0.5 + 0.5 * Math.sin(px * 0.021 + 1.7 * Math.sin(pz * 0.017)) * Math.sin(pz * 0.026);
+            if (chance > (clump - 0.12) * 0.75) continue;
+            const tree = size > 0.86;
+            trees.push(
+              px,
+              region.groundAt(px, pz) - (tree ? 0.4 : 0),
+              pz,
+              tree ? 1 : 0.35 + size * 0.45,
+              chance * 9,
+              tree ? BROAD : BUSH,
+              sun(px, pz),
+            );
+          }
+    }
+    if (!trees.length && !hedges.length) return true;
+    plot.trees = Float32Array.from(trees);
+    plot.hedges = Float32Array.from(hedges);
+    plot.far = this.stand(plot, farPine, farBroad, this.solid);
+    for (const m of plot.far) {
+      const { count } = m;
+      m.customDepthMaterial = this.shade;
+      // Close to the jet these only cast shadows, so leave them out of the picture itself
+      m.onBeforeRender = () => void (m.count = m.userData.seen === false ? 0 : count);
+      m.onAfterRender = () => void (m.count = count);
+    }
     return true;
   }
 
-  private instances(
+  private grow(plot: Plot): void {
+    plot.near = this.stand(plot, pineGeo, nearBroad, this.leaves);
+    for (const m of plot.near) {
+      m.receiveShadow = true;
+      m.renderOrder = 1; // after everything solid, so that hidden leaves are never worked out
+    }
+  }
+
+  /** One lot of conifers and one of broadleaves and bushes. */
+  private stand(
     plot: Plot,
+    pine: THREE.BufferGeometry,
+    broad: THREE.BufferGeometry,
+    material: THREE.Material,
+  ): THREE.InstancedMesh[] {
+    const { trees } = plot,
+      pick: number[][] = [[], []];
+    for (let t = 0; t < trees.length; t += TREE) pick[trees[t + 5] === PINE ? 0 : 1].push(t);
+    return pick.flatMap((list, n) => {
+      if (!list.length) return [];
+      const mesh = this.instances(n ? broad : pine, material, list.length, (i) => trees[list[i] + 6]);
+      list.forEach((t, i) => {
+        const s = trees[t + 3],
+          turn = trees[t + 4] % 1,
+          kind = trees[t + 5],
+          wide = kind === BROAD ? 1 : 1.25,
+          tall = kind === BUSH ? 0.8 : 0.9 + ((turn * 7) % 1) * 0.35;
+        this.q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, turn * 6.283);
+        this.m.compose(
+          // a bush is a broadleaf's crown, with the trunk below ground
+          new THREE.Vector3(trees[t], trees[t + 1] - (kind === BUSH ? 2.2 * s * tall : 0), trees[t + 2]),
+          this.q,
+          new THREE.Vector3(s * wide, s * tall, s * wide),
+        );
+        mesh.setMatrixAt(i, this.m);
+        mesh.setColorAt(i, this.tint(kind, trees[t], trees[t + 2], (turn * 13) % 1, material === this.solid));
+      });
+      return [this.place(mesh, plot)];
+    });
+  }
+
+  /** Late autumn: dark spruce, stands of larch turning gold, and broadleaves from green to russet. */
+  private tint(kind: number, x: number, z: number, v: number, solid: boolean): THREE.Color {
+    const { c } = this,
+      stand = Math.sin(x * 0.011 + 2 * Math.sin(z * 0.007)) * Math.sin(z * 0.013 + 1.3);
+    if (kind === PINE)
+      stand > 0.62 + v * 0.35 || v > 0.97
+        ? c.setRGB(0.21 + v * 0.05, 0.15 + v * 0.03, 0.035)
+        : c.setRGB(0.03 + v * 0.022, 0.062 + v * 0.026, 0.024 + v * 0.008);
+    else if (v > 0.86) c.setRGB(0.21, 0.125 + (v - 0.86) * 0.4, 0.03);
+    else c.setRGB(0.05 + v * 0.075, 0.09 + v * 0.045, 0.026);
+    // The leafy ones are multiplied by the colour of the foliage sheet, so they start out lighter
+    return solid ? c : c.multiplyScalar(3.1);
+  }
+
+  /** A row of hedge, each piece laid along the ground from end to end. */
+  private lay(plot: Plot): THREE.InstancedMesh {
+    const { hedges } = plot,
+      n = hedges.length / PIECE,
+      mesh = this.instances(hedge, this.hedging, n, (i) => hedges[i * PIECE + 6]),
+      x = new THREE.Vector3(),
+      y = new THREE.Vector3(0, 1, 0),
+      z = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      const [x0, y0, z0, x1, y1, z1] = hedges.subarray(i * PIECE, i * PIECE + 6),
+        long = Math.max(1, Math.hypot(x1 - x0, z1 - z0)),
+        // Height, width and colour drift along the row, so that no piece stands out from the next
+        v = 0.5 + 0.5 * Math.sin(x0 * 0.043 + z0 * 0.031) * Math.cos(z0 * 0.057 - x0 * 0.012),
+        w = 0.5 + 0.5 * Math.sin(x0 * 0.019 - z0 * 0.027 + 2),
+        thick = 0.95 + v * 0.55;
+      x.set(x1 - x0, y1 - y0, z1 - z0).multiplyScalar((long + 1.4) / long / 10);
+      z.set(z0 - z1, 0, x1 - x0).multiplyScalar(thick / long);
+      this.m.makeBasis(x, y.setLength(0.9 + v * 0.5), z);
+      this.m.setPosition((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      mesh.setMatrixAt(i, this.m);
+      mesh.setColorAt(i, this.c.setRGB(0.055 + w * w * 0.075, 0.084 + w * 0.02, 0.026));
+    }
+    mesh.castShadow = mesh.receiveShadow = true;
+    return this.place(mesh, plot);
+  }
+
+  private instances(
     shape: THREE.BufferGeometry,
     material: THREE.Material,
-    kind: number | null,
-    shadow: boolean,
-  ) {
-    const { trees, count } = plot,
-      pick: number[] = [];
-    for (let i = 0; i < count; i++) if (kind === null || trees[i * 7 + 5] === kind) pick.push(i * 7);
-    if (!pick.length) return null;
-    const g = new THREE.BufferGeometry();
+    count: number,
+    sun: (i: number) => number,
+  ): THREE.InstancedMesh {
+    const g = new THREE.BufferGeometry(),
+      light = new Float32Array(count * 2);
     for (const k in shape.attributes) g.setAttribute(k, shape.attributes[k]);
-    const mesh = new THREE.InstancedMesh(g, material, pick.length),
-      light = new Float32Array(pick.length * 2);
-    pick.forEach((t, i) => {
-      const s = trees[t + 3],
-        turn = trees[t + 4],
-        broad = trees[t + 5] === 1;
-      this.q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, turn * 6.283);
-      this.m.compose(
-        new THREE.Vector3(trees[t], trees[t + 1], trees[t + 2]),
-        this.q,
-        new THREE.Vector3(s, s * (0.9 + ((turn * 7) % 1) * 0.35), s),
-      );
-      mesh.setMatrixAt(i, this.m);
-      const v = (turn * 13) % 1;
-      if (material === this.coneMat)
-        broad
-          ? this.c.setRGB(0.085 + v * 0.1, 0.085 + v * 0.02, 0.03)
-          : v > 0.94
-            ? this.c.setRGB(0.2, 0.135, 0.04)
-            : this.c.setRGB(0.036 + v * 0.018, 0.056 + v * 0.02, 0.026);
-      else
-        broad
-          ? this.c.setHSL(0.21 - v * v * 0.11, 0.3 + v * 0.22, 0.44 + v * 0.12)
-          : v > 0.94
-            ? this.c.setHSL(0.12, 0.5, 0.56)
-            : this.c.setHSL(0.22 + v * 0.07, 0.2, 0.36 + v * 0.14);
-      mesh.setColorAt(i, this.c);
-      light[i * 2] = trees[t + 6];
+    for (let i = 0; i < count; i++) {
+      light[i * 2] = sun(i);
       light[i * 2 + 1] = 0.85;
-    });
+    }
     g.setAttribute('aLight', new THREE.InstancedBufferAttribute(light, 2));
-    mesh.castShadow = shadow;
-    mesh.receiveShadow = shadow;
+    return new THREE.InstancedMesh(g, material, count);
+  }
+  /** Stand a mesh in the middle of its plot. Plots are drawn nearest first, and that goes by where each mesh stands. */
+  private place(mesh: THREE.InstancedMesh, { x, z }: Plot): THREE.InstancedMesh {
+    const m = mesh.instanceMatrix.array;
+    for (let i = 0; i < m.length; i += 16) {
+      m[i + 12] -= x;
+      m[i + 14] -= z;
+    }
+    mesh.position.set(x, 0, z);
+    mesh.updateMatrix();
     mesh.computeBoundingSphere();
     mesh.matrixAutoUpdate = false;
     this.group.add(mesh);
     return mesh;
   }
 
-  private grow(plot: Plot): void {
-    plot.full = [
-      this.instances(plot, pineGeo, this.leaves, 0, true),
-      this.instances(plot, poplarGeo, this.leaves, 1, true),
-    ].filter((m) => m !== null);
-  }
-  private thin(plot: Plot): void {
-    for (const m of plot.full || []) this.drop(m);
-    plot.full = null;
-  }
-  private drop(mesh: THREE.InstancedMesh): void {
-    this.group.remove(mesh);
-    for (const name of Object.keys(mesh.geometry.attributes))
-      if (name !== 'aLight') mesh.geometry.deleteAttribute(name); // the shape itself is shared by every plot
-    mesh.geometry.dispose();
-    mesh.dispose();
+  private drop(meshes: THREE.InstancedMesh[]): null {
+    for (const mesh of meshes) {
+      this.group.remove(mesh);
+      for (const name of Object.keys(mesh.geometry.attributes))
+        if (name !== 'aLight') mesh.geometry.deleteAttribute(name); // the shape itself is shared by every plot
+      mesh.geometry.dispose();
+      mesh.dispose();
+    }
+    return null;
   }
   private clear(plot: Plot): void {
-    this.thin(plot);
-    if (plot.cones) this.drop(plot.cones);
+    this.drop([...plot.far, ...(plot.near || []), ...(plot.row ? [plot.row] : [])]);
   }
 }

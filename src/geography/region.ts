@@ -44,6 +44,7 @@ export class Region {
   cover!: THREE.Texture;
   private woods!: Uint8Array;
   private water!: Uint8Array;
+  private roads!: Uint8Array;
 
   constructor(
     readonly info: RegionInfo,
@@ -86,11 +87,13 @@ export class Region {
     context.drawImage(image, 0, 0);
     this.woods = new Uint8Array(size * size);
     this.water = new Uint8Array(size * size);
+    this.roads = new Uint8Array(size * size);
     for (let y = 0; y < size; y += 256) {
       const { data } = context.getImageData(0, y, size, 256);
       for (let i = 0, k = y * size; i < data.length; i += 4, k++) {
         this.woods[k] = data[i];
         this.water[k] = data[i + 1];
+        this.roads[k] = data[i + 2];
       }
     }
     canvas.width = canvas.height = 1;
@@ -191,6 +194,14 @@ export class Region {
   }
   woodsAt(x: number, z: number): number {
     return this.inside(this.woods, x, z);
+  }
+  /** Metres inside a river or lake. Negative on land. */
+  waterAt(x: number, z: number): number {
+    return this.inside(this.water, x, z);
+  }
+  /** On a road or right beside it. */
+  onRoad(x: number, z: number): boolean {
+    return this.inside(this.roads, x, z) > -40;
   }
   /** The map decides. Beyond the area it covers there is only the sea, which is wherever the ground is at sea level. */
   isWater(x: number, z: number): boolean {

@@ -61,9 +61,12 @@ Object.assign(lens.uniforms, { uG: { value: 0 }, uGlow: { value: 1 }, tGlow: { v
     f.slice(i);
 }
 /* The most this screen is ever given. Beyond this, extra pixels cost far more than they show. */
-const top = Math.min(devicePixelRatio || 1, TOUCH ? 1.6 : 1.75);
+const top = Math.min(devicePixelRatio || 1, TOUCH ? 1.6 : 1.75),
+  /* The most Auto asks for. At 1.6 an iPhone needs 13 to 15 ms of the 16.7 it has for a frame, so it kept having to step
+     down on the harder stretches. It holds 1.28 with every effect on. See docs/sprint-3.md. */
+  steady = TOUCH ? 1.28 : top;
 let profile = asProfile(load('graphics')),
-  governor = new Governor(levelsFor(profile, top)),
+  governor = new Governor(levelsFor(profile, top, steady)),
   scale = governor.level.scale;
 export function resize() {
   const w = innerWidth,
@@ -99,7 +102,7 @@ export const currentProfile = () => profile;
 export function setProfile(name) {
   profile = asProfile(name);
   save('graphics', profile);
-  governor = new Governor(levelsFor(profile, top));
+  governor = new Governor(levelsFor(profile, top, steady));
   apply();
 }
 /** Called once a frame with the time since the last one. */
@@ -124,6 +127,7 @@ export function graphics() {
     profile: { auto: 'Auto', performance: 'Performance', quality: 'Quality' }[profile],
     note: governor.note,
     scale,
+    look: scale.toFixed(2) + '×' + (governor.level.glow ? (governor.level.blur ? '' : ' no blur') : ' plain'),
     width,
     height,
     effects: [

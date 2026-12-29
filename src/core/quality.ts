@@ -19,14 +19,16 @@ export interface Level {
 const LEAST = 0.75;
 
 /**
- * The steps a profile can move through, sharpest first. "Top" is the most this screen is ever given.
+ * The steps a profile can move through, sharpest first. "Top" is the most this screen is ever given, and "steady" is the
+ * most that Auto asks of it.
  * Sharpness matters more than motion blur, so the blur goes before the picture falls below about 1.2.
  */
-export function levelsFor(profile: Profile, top: number): Level[] {
+export function levelsFor(profile: Profile, top: number, steady = top): Level[] {
   const all = { blur: true, glow: true, frost: true },
     plain = { blur: false, glow: true, frost: false };
   if (profile === 'quality') return [{ scale: top, ...all }];
-  const scales = [top, top * 0.8, top * 0.64, top * 0.512].filter((s) => s > LEAST + 0.03),
+  const most = profile === 'auto' ? Math.min(top, steady) : top,
+    scales = [most, most * 0.8, most * 0.64, most * 0.512].filter((s) => s > LEAST + 0.03),
     levels: Level[] = [];
   if (profile === 'auto') {
     const rich = scales.filter((s, i) => i === 0 || s >= 1.2);
@@ -47,6 +49,9 @@ const REFRESH = 60,
   SETTLE = 0.75,
   /** Seconds of smooth flying needed before trying one step sharper. Three times as long after each time it didn't last. */
   PATIENCE = 8,
+  /** For this long into a flight it takes less. The last flight may have ended somewhere hard, or been on another course. */
+  OPENING = 15,
+  EAGER = 2,
   /** After this many failures a level is left alone until the next flight. */
   TRIES = 3;
 
@@ -64,6 +69,7 @@ export class Governor {
   private settling = SETTLE;
   private poor = 0;
   private smooth = 0;
+  private opening = 0;
   private failures: number[];
   private anchor: { index: number; fps: number } | null = null;
 
@@ -83,10 +89,11 @@ export class Governor {
     return `${step}${held}, ${wait === Infinity ? 'staying here' : `sharper in ${Math.max(1, Math.ceil(wait - this.smooth))} s if smooth`}`;
   }
 
-  /** A new flight: every level gets another chance. */
+  /** A new flight: every level gets another chance, and soon. */
   fresh(): void {
     this.failures.fill(0);
     this.smooth = 0;
+    this.opening = OPENING;
   }
   /** Ignore what comes next for a moment, after a pause or a jump somewhere new. */
   settle(): void {
@@ -96,6 +103,7 @@ export class Governor {
 
   private patience(): number {
     const failed = this.failures[this.index - 1];
+    if (!failed && this.opening > 0) return EAGER;
     return failed >= TRIES ? Infinity : PATIENCE * 3 ** failed;
   }
   private move(to: number): boolean {
@@ -116,6 +124,7 @@ export class Governor {
     this.frames++;
     if (this.time < READING) return false;
     const fps = this.frames / this.time;
+    this.opening -= this.time;
     this.time = this.frames = 0;
     return this.judge(fps);
   }
