@@ -76,9 +76,7 @@ export function closeFrame(rt, spent) {
       // The first few and the last few say enough about why it moved
       ...flight.moves
         .filter((_, i, a) => i < 3 || i >= a.length - 3)
-        .map(
-          (m) => `${formatClock(m.at)}  ${m.from} > ${m.to}  ${m.fps.toFixed(0)} fps, script ${m.work.toFixed(0)} ms`,
-        ),
+        .map((m) => `${formatClock(m.at)}  ${m.from} > ${m.to}  ${m.fps.toFixed(0)} fps  script ${m.work.toFixed(0)}`),
     );
   box.textContent = lines.join('\n');
 }

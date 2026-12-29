@@ -49,7 +49,7 @@ const SPREAD = 0.16, // how much the changeover distance varies from tree to tre
   NEAR_GONE = 0.97 * NEAR;
 const size = (body: string, axis = '') => ({
   vpars: 'uniform vec2 uEye;',
-  vert: `{ float away = distance((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz, uEye), own = fract(instanceMatrix[3].x*.37); transformed${axis} *= ${body}; }`,
+  vert: `{ float away = distance((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz, uEye), own = fract((modelMatrix[3].x+instanceMatrix[3].x)*.37); transformed${axis} *= ${body}; }`,
 });
 const ramp = (from: number, to: number, spread: number) =>
   `smoothstep(${from.toFixed(1)}, ${to.toFixed(1)}, away+own*${spread.toFixed(1)})`;
@@ -158,7 +158,7 @@ export class Woods {
       } else if (p.near && d > NEAR + 350) p.near = this.drop(p.near);
       if (!p.row && p.hedges.length && d < HEDGES + 150) {
         if (grown < budget) {
-          p.row = this.lay(p.hedges);
+          p.row = this.lay(p);
           grown++;
         } else waiting++;
       } else if (p.row && d > HEDGES + 350) p.row = this.drop([p.row]);
@@ -166,7 +166,9 @@ export class Woods {
       if (p.row) p.row.castShadow = shaded;
       for (const m of p.far) {
         m.castShadow = shaded;
-        m.visible = shaded || d + CORNER + STRIDE > FAR_GONE - SPREAD * NEAR;
+        const seen = d + CORNER + STRIDE > FAR_GONE - SPREAD * NEAR;
+        m.visible = shaded || seen;
+        m.userData.seen = seen;
       }
     }
     return (this.left = todo.length - n + waiting);
@@ -280,23 +282,33 @@ export class Woods {
     plot.trees = Float32Array.from(trees);
     plot.hedges = Float32Array.from(hedges);
     plot.far = this.stand(plot, farPine, farBroad, this.solid);
-    for (const m of plot.far) m.customDepthMaterial = this.shade;
+    for (const m of plot.far) {
+      const { count } = m;
+      m.customDepthMaterial = this.shade;
+      // Close to the jet these only cast shadows, so leave them out of the picture itself
+      m.onBeforeRender = () => void (m.count = m.userData.seen === false ? 0 : count);
+      m.onAfterRender = () => void (m.count = count);
+    }
     return true;
   }
 
   private grow(plot: Plot): void {
     plot.near = this.stand(plot, pineGeo, nearBroad, this.leaves);
-    for (const m of plot.near) m.receiveShadow = true;
+    for (const m of plot.near) {
+      m.receiveShadow = true;
+      m.renderOrder = 1; // after everything solid, so that hidden leaves are never worked out
+    }
   }
 
   /** One lot of conifers and one of broadleaves and bushes. */
   private stand(
-    { trees }: Plot,
+    plot: Plot,
     pine: THREE.BufferGeometry,
     broad: THREE.BufferGeometry,
     material: THREE.Material,
   ): THREE.InstancedMesh[] {
-    const pick: number[][] = [[], []];
+    const { trees } = plot,
+      pick: number[][] = [[], []];
     for (let t = 0; t < trees.length; t += TREE) pick[trees[t + 5] === PINE ? 0 : 1].push(t);
     return pick.flatMap((list, n) => {
       if (!list.length) return [];
@@ -317,7 +329,7 @@ export class Woods {
         mesh.setMatrixAt(i, this.m);
         mesh.setColorAt(i, this.tint(kind, trees[t], trees[t + 2], (turn * 13) % 1, material === this.solid));
       });
-      return [this.place(mesh)];
+      return [this.place(mesh, plot)];
     });
   }
 
@@ -336,8 +348,9 @@ export class Woods {
   }
 
   /** A row of hedge, each piece laid along the ground from end to end. */
-  private lay(hedges: Float32Array): THREE.InstancedMesh {
-    const n = hedges.length / PIECE,
+  private lay(plot: Plot): THREE.InstancedMesh {
+    const { hedges } = plot,
+      n = hedges.length / PIECE,
       mesh = this.instances(hedge, this.hedging, n, (i) => hedges[i * PIECE + 6]),
       x = new THREE.Vector3(),
       y = new THREE.Vector3(0, 1, 0),
@@ -357,7 +370,7 @@ export class Woods {
       mesh.setColorAt(i, this.c.setRGB(0.055 + w * w * 0.075, 0.084 + w * 0.02, 0.026));
     }
     mesh.castShadow = mesh.receiveShadow = true;
-    return this.place(mesh);
+    return this.place(mesh, plot);
   }
 
   private instances(
@@ -376,7 +389,15 @@ export class Woods {
     g.setAttribute('aLight', new THREE.InstancedBufferAttribute(light, 2));
     return new THREE.InstancedMesh(g, material, count);
   }
-  private place(mesh: THREE.InstancedMesh): THREE.InstancedMesh {
+  /** Stand a mesh in the middle of its plot. Plots are drawn nearest first, and that goes by where each mesh stands. */
+  private place(mesh: THREE.InstancedMesh, { x, z }: Plot): THREE.InstancedMesh {
+    const m = mesh.instanceMatrix.array;
+    for (let i = 0; i < m.length; i += 16) {
+      m[i + 12] -= x;
+      m[i + 14] -= z;
+    }
+    mesh.position.set(x, 0, z);
+    mesh.updateMatrix();
     mesh.computeBoundingSphere();
     mesh.matrixAutoUpdate = false;
     this.group.add(mesh);

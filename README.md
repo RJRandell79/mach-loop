@@ -91,7 +91,7 @@ node tests/play/places.mjs out         # the same three moments of the Mach Loop
 npm run types
 ```
 
-`node tests/phone/build.mjs` makes two pages to open on a phone. `dist-single/cost-test.html` shows what each part of the picture costs there, and `dist-single/pace-test.html` shows what makes frames late. The checks above draw without a graphics chip, so their timings can't tell you that.
+`node tests/phone/build.mjs` makes three pages to open on a phone. `dist-single/cost-test.html` shows what each part of the picture costs there, `dist-single/pace-test.html` shows what makes frames late, and `dist-single/forest-test.html` does that in the heaviest place. The checks above draw without a graphics chip, so their timings can't tell you that.
 
 To use a browser you already have, set `CHROMIUM_PATH`.
 

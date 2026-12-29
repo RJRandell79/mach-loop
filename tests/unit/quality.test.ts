@@ -108,6 +108,24 @@ describe('the governor', () => {
     fly(g, device(3, 3), 60);
     expect(g.index).toBe(0);
   });
+  it('climbs quickly at the start of a flight, instead of staying where the last one ended', () => {
+    const g = new Governor(levelsFor('auto', 1.6, 1.28));
+    fly(g, device(6, 45), 30);
+    expect(g.index).toBeGreaterThan(3);
+    const from = g.index;
+    g.fresh();
+    const { visits } = fly(g, device(3, 3), 60);
+    expect(g.index).toBe(0);
+    expect(visits.at(-1)![0]).toBeLessThan(from * 3.5);
+  });
+  it('a climb that fails at the start waits as long as any other', () => {
+    const g = new Governor(levelsFor('auto', 1.6, 1.28)),
+      slow = device(4, 10.5); // manages 1.02 and no more
+    fly(g, slow, 120);
+    g.fresh();
+    const { visits } = fly(g, slow, 30);
+    expect(visits.filter(([, i], k) => k && i < visits[k - 1][1]).length).toBeLessThanOrEqual(2);
+  });
   it('keeps the picture sharp when Low Power Mode is what limits the frame rate', () => {
     const g = auto();
     fly(g, device(3, 3, 1, 30), 60);

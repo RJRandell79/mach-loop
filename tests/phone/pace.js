@@ -1,9 +1,14 @@
 /* Finds what makes frames late on this device. Put into the test build by build.mjs, and never part of the game.
    It flies the same stretch at normal speed, over and over, with one thing changed each time, and counts the frames that
-   never came. The cost test draws flat out, which keeps the chip at full speed; in the game it can slow down between frames. */
+   never came. build.mjs makes two pages of it: one by the river, about the phone, and one through the forest at
+   Esgairgeiliog, the heaviest part of the loop, about the trees. The cost test draws flat out, which keeps the chip at full speed; in the game it can slow down between frames. */
 (() => {
-  const PLACE = 'Machynlleth',
-    BEFORE = 5600,
+  const FOREST = window.PACE === 'forest',
+    PLACE = FOREST ? 'Esgairgeiliog' : 'Machynlleth',
+    BEFORE = FOREST ? 1500 : 5600,
+    SPEED = FOREST ? 1.4 : 1,
+    SCALE = FOREST ? 1.28 : 1.6,
+    TITLE = FOREST ? 'Mach Loop forest test' : 'Mach Loop pace test',
     quick = new URLSearchParams(location.search).has('quick'),
     SETTLE = quick ? 0.2 : 1.5,
     SECONDS = quick ? 5 : 8,
@@ -27,7 +32,8 @@
     while (!window.__game || !document.getElementById('cover').classList.contains('off')) await wait(200);
     if (window.__game.mission.id !== 'mach-loop') await window.__game.openRun('mach-loop');
     text.textContent =
-      'Mach Loop pace test\n\nTakes about four minutes and flies by itself. Turn off Low Power Mode, unplug the phone, then leave it alone until the table appears.';
+      TITLE +
+      '\n\nTakes about four minutes and flies by itself. Turn off Low Power Mode, unplug the phone, then leave it alone until the table appears.';
     button.hidden = false;
   }
 
@@ -58,7 +64,17 @@
       };
     let still = false;
     // Each has a way to set it up and a way to put it back
-    const parts = {
+    const smooth = (n) => {
+        composer.renderTarget2.samples = n;
+        composer.renderTarget2.dispose();
+      },
+      show = (keys, on) =>
+        composer.passes[0].scene.traverse((o) => {
+          const m = o.material;
+          if (m?.customProgramCacheKey && keys.some((k) => m.customProgramCacheKey().startsWith(k))) m.visible = on;
+        }),
+      without = (...keys) => [() => show(keys, false), () => show(keys, true)];
+    const river = {
       '1.60×': [none, none],
       '1.28×': [() => size(1.28), () => size(1.6)],
       '1.02×': [() => size(1.024), () => size(1.6)],
@@ -73,9 +89,22 @@
       'Waiting, 1.60×': [() => (composer.render = timed), () => (composer.render = render)],
       'Waiting, 1.28×': [() => (size(1.28), (composer.render = timed)), () => (size(1.6), (composer.render = render))],
     };
+    const forest = {
+      'As played, 1.28×': [none, none],
+      '1.02×': [() => size(1.024), () => size(SCALE)],
+      'No leafy trees': without('leaf-far'),
+      'No trees, hedges': without('leaf-far', 'leaf-hedge', 'cone'),
+      'No shadows': [() => (renderer.shadowMap.autoUpdate = false), () => (renderer.shadowMap.autoUpdate = true)],
+      'No smooth edges': [() => smooth(0), () => smooth(4)],
+      'No blur': [() => (blur.enabled = false), () => (blur.enabled = true)],
+      'No glow': [() => (bloom.enabled = false), () => (bloom.enabled = true)],
+      'Waiting, 1.28×': [() => (composer.render = timed), () => (composer.render = render)],
+    };
+    const parts = FOREST ? forest : river;
     const begin = () => {
       G.showTitle(false);
       G.setManual(false, true);
+      G.setSpeed(SPEED);
       G.startLine(G.world.gates.find((g) => g.name === PLACE).s - BEFORE);
       G.emit('cut');
       G.setCam('chase');
@@ -112,12 +141,12 @@
     document.body.append(note);
     const names = Object.keys(parts),
       out = Object.fromEntries(names.map((n) => [n, []]));
-    size(1.6);
+    size(SCALE);
     try {
       for (let round = 0; round < ROUNDS; round++)
         for (let i = 0; i < names.length; i++) {
-          // A different order each round, so that nothing always follows the same thing
-          const name = names[(i * 3 + round * 4) % names.length];
+          // A different order each round, so that nothing always follows the same thing. 7 goes round 9 or 10 names without repeating
+          const name = names[(i * 7 + round * 4) % names.length];
           parts[name][0]();
           begin();
           const gaps = await fly(`${round * names.length + i + 1} of ${ROUNDS * names.length}: ${name}`);
@@ -145,7 +174,7 @@
       const out = await measure(),
         all = Object.entries(out),
         lines = [
-          `Mach Loop pace test, ${innerWidth} × ${innerHeight}`,
+          `${TITLE}, ${innerWidth} × ${innerHeight}`,
           `${SECONDS} seconds each, ${ROUNDS} times. Middle result.`,
           '',
           ' '.repeat(18) + '   fps  slow5%  >25ms',

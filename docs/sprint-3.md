@@ -1,6 +1,6 @@
 # Sprint 3: trees and hedges, and why the picture softens
 
-29 December 2026. Branch `sprint-3-trees-and-hedges`. **Flown on Rob's iPhone:** 1.28× or sharper for the whole run, and no marker hidden.
+29 December 2026. Branch `sprint-3-trees-and-hedges`. **Flown on Rob's iPhone:** no marker hidden, no flicker in the hedges, and up to 59.1 fps. **1.28× doesn't hold all the way yet:** it gave way in the last 11 seconds of the latest run.
 
 **For the player:** the valleys look farmed and wooded, and hedges and trees going past give a better sense of speed down low.
 
@@ -56,16 +56,19 @@ Memory settles after the second lap and stays level through the fourth.
 
 ## On the iPhone
 
-A full ranked run on Auto:
+Full ranked runs on Auto:
 
-| | Sprint 2 | Sprint 3 |
-|---|---|---|
-| Average | 58.4 fps | 57.6 fps |
-| Slowest 5% of frames | 22.1 ms | 23.1 ms |
-| Late frames | 0.1% | 0.1% |
-| At 1.28× or sharper | 100% | 100% |
+| | Sprint 2 | Sprint 3 | Sprint 3, Auto stopping at 1.28× |
+|---|---|---|---|
+| Average | 58.4 fps | 57.6 fps | 59.1 fps |
+| Slowest 5% of frames | 22.1 ms | 23.1 ms | 21.1 ms |
+| Late frames | 0.1% | 0.1% | 0.1% |
+| At 1.28× or sharper | 100% | 100% | 92.9% |
+| Lowest | 1.28× | 1.28× | 1.02× |
 
-One run each, so the small drop could be the trees or just a different flight. By the minute it was 58.2, 57.1 and 58.4 fps.
+Stopping at 1.28× made the run smoother, but it still stepped down twice in the forest near the end: at 3:09, at 49 fps, and at 3:15, at 51 fps. It also began at 1.02× and took 17 seconds to climb back.
+
+The Canyon Run, flown the same day, had 58.4 fps and was at 1.28× for 42.2% of the time, never with motion blur. This sprint doesn't change what it draws. It's a job of its own.
 
 ## Why does the picture soften?
 
@@ -74,7 +77,7 @@ One run each, so the small drop could be the trees or just a different flight. B
 - Drawing at the pace of the game takes 13 to 15 ms at 1.60×, and 12 to 13 ms at 1.28×. A frame has 16.7 ms.
 - The Sprint 2 cost test said about 5 ms because it draws flat out. The likely reason for the gap is that the chip slows down to save power when it isn't kept busy.
 - Three lighter loads, with no panels, no blur or glow, or one frozen moment, ran slightly *slower* in every round. That fits a chip that slows down when it has less to do.
-- In the ranked run, both step-downs were from 1.60×, at 49 and 51 fps. It never had to step down from 1.28×.
+- In the ranked run, both step-downs were from 1.60×, at 49 and 51 fps. It didn't have to step down from 1.28× in that run, but it did in the next one.
 - The one at 3:16 was in the forest at Esgairgeiliog, the heaviest part of the loop. The one at 2:14 was just past the Bwlch, which has few triangles, so that one isn't explained by the trees.
 
 | Suspect | Result |
@@ -96,15 +99,19 @@ The pace test used the trees from before this sprint. Auto had also given up mot
 | One frozen moment | 57.1 | 24 ms | 2.6% |
 | Nothing drawn | 60.1 | 17 ms | 0.2% |
 
-**The fix:** on touch screens, Auto now stops at 1.28×, with every effect on. Rob chose this on 29 December. The picture is slightly less sharp than it was for about three quarters of that run, but it should stop changing. Quality still gives 1.60×, and computers are as before.
+**The fix:** on touch screens, Auto now stops at 1.28×, with every effect on. Rob chose this on 29 December. The picture is slightly less sharp than it was for about three quarters of that run, and changes less. Quality still gives 1.60×, and computers are as before.
 
-It applies to both courses. The Canyon Run has only been compared at a fixed scale, where it's unchanged. On a phone set to Auto, it's now drawn at 1.28× too.
+It applies to both courses.
+
+**Beginning soft:** Auto used to stay at the level where the last flight ended, even on another course, and then waited 8 seconds for each step up. Now, for the first 15 seconds of a flight, it steps up after 2 smooth seconds.
+
+**The forest:** what the phone finds hard there isn't known yet. On a computer this sprint's forest takes 4 to 17% less time to draw than `main`'s, so it may have been a weak spot all along. Two savings are in that don't change the picture: leaves are drawn last and nearest first, and solid trees near the jet only cast shadows. Neither made a difference that could be measured on a computer. `forest-test.html` leaves out one thing at a time on the phone, to show what to cut.
 
 ## Tests
 
 | Check | Result |
 |---|---|
-| Unit tests | 51 pass |
+| Unit tests | 53 pass |
 | Canyon pictures, 30 | All match |
 | Canyon flights, 11 | Same scores |
 | Mach Loop autopilot and 28 simulated pilots | Output identical |
@@ -113,7 +120,6 @@ It applies to both courses. The Canyon Run has only been compared at a fixed sca
 
 ## Not tested
 
-- **Auto stopping at 1.28× on the phone.** The run above was before that change.
+- **The quicker start and the two savings in the forest, on the phone.**
 - Landscape, and sessions longer than one run.
-- Whether distant hedges flicker on the phone.
 - Any other phone.

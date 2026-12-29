@@ -49,6 +49,9 @@ const REFRESH = 60,
   SETTLE = 0.75,
   /** Seconds of smooth flying needed before trying one step sharper. Three times as long after each time it didn't last. */
   PATIENCE = 8,
+  /** For this long into a flight it takes less. The last flight may have ended somewhere hard, or been on another course. */
+  OPENING = 15,
+  EAGER = 2,
   /** After this many failures a level is left alone until the next flight. */
   TRIES = 3;
 
@@ -66,6 +69,7 @@ export class Governor {
   private settling = SETTLE;
   private poor = 0;
   private smooth = 0;
+  private opening = 0;
   private failures: number[];
   private anchor: { index: number; fps: number } | null = null;
 
@@ -85,10 +89,11 @@ export class Governor {
     return `${step}${held}, ${wait === Infinity ? 'staying here' : `sharper in ${Math.max(1, Math.ceil(wait - this.smooth))} s if smooth`}`;
   }
 
-  /** A new flight: every level gets another chance. */
+  /** A new flight: every level gets another chance, and soon. */
   fresh(): void {
     this.failures.fill(0);
     this.smooth = 0;
+    this.opening = OPENING;
   }
   /** Ignore what comes next for a moment, after a pause or a jump somewhere new. */
   settle(): void {
@@ -98,6 +103,7 @@ export class Governor {
 
   private patience(): number {
     const failed = this.failures[this.index - 1];
+    if (!failed && this.opening > 0) return EAGER;
     return failed >= TRIES ? Infinity : PATIENCE * 3 ** failed;
   }
   private move(to: number): boolean {
@@ -118,6 +124,7 @@ export class Governor {
     this.frames++;
     if (this.time < READING) return false;
     const fps = this.frames / this.time;
+    this.opening -= this.time;
     this.time = this.frames = 0;
     return this.judge(fps);
   }
