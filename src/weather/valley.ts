@@ -55,7 +55,7 @@ const evening = new THREE.ShaderMaterial({
  * The air is a little darker than the sky behind, so that far hills keep their outline. The numbers aren't a real "near" and
  * "far": they're how fast it thickens with distance, and how much mist lies at sea level. See haze.js.
  */
-const air = new THREE.Fog(new THREE.Color(0.74, 0.76, 0.86), 0.00007, 0.000026);
+const air = new THREE.Fog(new THREE.Color(0.66, 0.74, 0.92), 0.00007, 0.000026);
 const before = { sky: sky.material, air: scene.fog };
 
 /** Put this evening up, or put back what was there. */
