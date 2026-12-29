@@ -62,6 +62,13 @@
           <button id="demo"><b>Demo flight</b><span>Watch it fly</span></button
           ><button id="scores"><b>Leaderboard</b><span>Top 10 runs</span></button>
         </div>
+        <div class="tune" role="group" aria-label="Graphics">
+          <button data-graphics="auto">Auto</button><button data-graphics="performance">Performance</button
+          ><button data-graphics="quality">Quality</button>
+          <button id="stats-on" aria-pressed="false" title="Show frame rate and drawing details (P in flight)">
+            Stats
+          </button>
+        </div>
         <p id="how"></p>
         <p id="credit"></p>
       </div>
@@ -138,6 +145,7 @@
         <button id="again">Fly again</button><button id="onward">Keep flying</button><button id="totitle">Title</button>
       </div>
     </section>
+    <pre id="stats" aria-hidden="true" hidden></pre>
     <div id="toast" role="status"></div>
     <div id="hint" role="status">Tap anywhere for sound</div>
     <div id="cover"><b>Mach Loop</b><span id="msg">Getting ready…</span></div>

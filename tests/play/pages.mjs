@@ -4,7 +4,8 @@ import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { chromium } from 'playwright';
 
-const root = path.resolve(import.meta.dirname, '../..');
+const root = path.resolve(import.meta.dirname, '../..'),
+  dist = path.resolve(root, process.env.DIST || 'dist-test');
 const TYPES = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -30,13 +31,13 @@ export async function browser() {
 export async function open(
   chrome,
   which,
-  { width = 400, height = 300, phone = false, saved = {}, run = 'canyon' } = {},
+  { width = 400, height = 300, phone = false, saved = {}, run = 'canyon', density = 1 } = {},
 ) {
   const context = await chrome.newContext({
       viewport: { width, height },
       hasTouch: phone,
       isMobile: phone,
-      deviceScaleFactor: 1,
+      deviceScaleFactor: density,
     }),
     page = await context.newPage(),
     errors = [];
@@ -60,7 +61,7 @@ export async function open(
         return url.pathname === '/'
           ? route.fulfill({ body: old, contentType: 'text/html' })
           : route.fulfill({ status: 404 });
-      const file = path.join(root, 'dist-test', url.pathname === '/' ? 'index.html' : url.pathname);
+      const file = path.join(dist, url.pathname === '/' ? 'index.html' : url.pathname);
       return fs.existsSync(file)
         ? route.fulfill({ body: fs.readFileSync(file), contentType: TYPES[path.extname(file)] })
         : route.fulfill({ status: 404 });

@@ -8,6 +8,10 @@ import type { Land } from './land.ts';
 /*
  * Trees, planted wherever the map says there is a wood. Each 200 m plot is planted when it comes near and cleared when
  * it falls behind, always the same way. Close by they are full trees; further off, simple cones.
+ *
+ * Each tree changes from one to the other at its own distance. Coming closer, the full tree grows up inside the cone
+ * first, and only then does the cone shrink away, so nothing pops and the wood never thins out. Nearer than that there
+ * is no cone at all.
  */
 const PLOT = 200,
   GAP = TOUCH ? 15 : 13,
@@ -28,11 +32,21 @@ const cone = (() => {
   return g.toNonIndexed();
 })();
 
-// Trees grow out of the ground at the far edge instead of appearing all at once
-const growing = (far: number) => ({
+// Trees grow out of the ground at the far edge instead of appearing all at once. Cones also shrink back into it near to
+const SPREAD = 0.16, // how much the changeover distance varies from tree to tree, as a share of NEAR
+  CONE_GONE = 0.78 * NEAR,
+  BOTH = 0.87 * NEAR, // the one distance where a tree and its cone are both full size
+  TREE_GONE = 0.97 * NEAR;
+const size = (body: string) => ({
   vpars: 'uniform vec2 uEye;',
-  vert: `transformed *= 1.-smoothstep(${(far * 0.8).toFixed(1)}, ${far.toFixed(1)}, distance((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz, uEye)+fract(instanceMatrix[3].x*.37)*${(far * 0.16).toFixed(1)});`,
+  vert: `{ float away = distance((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz, uEye), own = fract(instanceMatrix[3].x*.37); transformed *= ${body}; }`,
 });
+const ramp = (from: number, to: number, spread: number) =>
+  `smoothstep(${from.toFixed(1)}, ${to.toFixed(1)}, away+own*${spread.toFixed(1)})`;
+const treeSize = size(`1.-${ramp(BOTH, TREE_GONE, SPREAD * NEAR)}`),
+  coneSize = size(`${ramp(CONE_GONE, BOTH, SPREAD * NEAR)}*(1.-${ramp(FAR * 0.8, FAR, FAR * 0.16)})`);
+/** From the middle of a plot to its furthest tree. */
+const CORNER = PLOT * 0.72;
 
 export class Woods {
   readonly group = new THREE.Group();
@@ -51,12 +65,12 @@ export class Woods {
     const uniforms = { uEye: this.eye };
     this.coneMat = litMaterial(new THREE.MeshLambertMaterial({ flatShading: true }), 'cone', {
       uniforms,
-      ...growing(FAR),
+      ...coneSize,
       albedo: 'diffuseColor.rgb *= .42+.075*vLp.y;',
     });
     this.leaves = litMaterial((leafMat as THREE.MeshLambertMaterial).clone(), 'leaf-far', {
       uniforms,
-      ...growing(NEAR),
+      ...treeSize,
       normal: 'normal = normalize(vNormal);',
     });
   }
@@ -90,7 +104,7 @@ export class Woods {
         const close = d < NEAR + 150;
         if (close && !p.full) this.grow(p);
         else if (!close && p.full && d > NEAR + 350) this.thin(p);
-        if (p.cones) p.cones.visible = d > NEAR - 330;
+        if (p.cones) p.cones.visible = d + CORNER > CONE_GONE - SPREAD * NEAR;
       }
     }
     return todo.length - n;
