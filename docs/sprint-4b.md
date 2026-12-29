@@ -1,6 +1,6 @@
 # Sprint 4B: sky and light
 
-29 December 2026. Branch `sprint-4b-sky-and-light`. **Not yet flown on a phone.** The control is `main` with Sprint 4A merged, `a0b8974`.
+29 December 2026. Branch `sprint-4b-sky-and-light`. **Meets every target on Rob's iPhone**, over one full ranked run: 58.6 fps, the same as the control. The control is `main` with Sprint 4A merged, `a0b8974`.
 
 **For the player:** an evening sky with real shape to it, golden light on the fields, and far hills that stand out from the sky.
 
@@ -82,9 +82,26 @@ The first version washed out the last two, so haze on the ground is now dimmer t
 
 New check: `markers.mjs`, for how clearly each marker stands out.
 
+## On the iPhone
+
+Full ranked Mach Loop runs on Auto, one of each, flown by Rob on 29 December. Both finished with speed at 1.15×.
+
+| | Target | Sprint 4B | Control (4A), same day |
+|---|---|---|---|
+| Time | | 3:22 | 3:23 |
+| Average | 57 fps or more | 58.6 | 58.6 |
+| By the minute | | 58.2, 58.9, 58.5 | 58.1, 58.3, 59.0 |
+| Slowest 5% of frames | 23 ms or less | 21.1 ms | 21.1 ms |
+| Frames over 33.4 ms | 0.5% or less | 0.1% | 0.2% |
+| At 1.28× or sharper | 95% or more | 98.6% | 100% |
+| Step-downs during the run | | 0 | 0 |
+
+The missing 1.4% is the start: it began at 1.02× and had every effect back at 1.28× by 0:05.
+
+**Corris:** Rob finds the marker borderline for being washed out by the sun, and chose to keep the light as it is, because it's a highlight near the end of the run. If it needs help later, change the marker, not the light.
+
 ## Not tested
 
-- **Any phone.** It passes on the same targets as Sprint 4A, over a full ranked run on Auto: 57 fps or more, slowest 5% of frames 23 ms or less, 0.5% or fewer over 33.4 ms, and 95% or more at 1.28× or sharper.
 - Bands or crawling in the sky on a real screen. A trace of grain is there to prevent bands.
 - How dark the cloud shadows look outdoors, or with the screen turned down.
 
