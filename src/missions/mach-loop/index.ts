@@ -13,7 +13,7 @@ import { buildVillages, builtUp } from '../../terrain/village.ts';
 import { loadPhotos } from '../../terrain/photos.ts';
 import { Survey } from '../../terrain/survey.ts';
 import { PLOT, Woods } from '../../terrain/woods.ts';
-import { skyU } from '../../weather/sky.js';
+import { showEvening } from '../../weather/valley.ts';
 import { buildBrackets } from './brackets.ts';
 import { aimFrom, followCourse, markers, next, resetCourse, route } from './course.ts';
 import buildingsUrl from './data/buildings.bin?url';
@@ -41,8 +41,8 @@ const world: World = {
   gates: markers,
   route,
   margin: (x, z) => region.margin(x, z),
-  // The same low sun, but paler: the canyon's orange turned every green field brown
-  light: { sun: 0xffd3a4, sunPower: 5.0, sky: 0xa3bcee, ground: 0x5f7848, skyPower: 1.95 },
+  // The same low sun, but paler: the canyon's orange turned every green field brown. Cool light from the sky fills the shade
+  light: { sun: 0xffc285, sunPower: 7.2, sky: 0x9db2f0, ground: 0x66703f, skyPower: 1.7 },
 
   async build(progress) {
     region = await Region.load(info, heightUrl, coverUrl);
@@ -67,11 +67,8 @@ const world: World = {
   },
   show(on) {
     root.visible = on;
-    if (!on) return;
-    camera.far = 42000;
-    skyU.uHills.value = 0;
-    skyU.uSea.value = 0;
-    (scene.fog as THREE.FogExp2).density = 0.000082;
+    showEvening(on);
+    if (on) camera.far = 42000;
   },
   reset: resetCourse,
 

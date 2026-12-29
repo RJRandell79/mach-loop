@@ -5,7 +5,7 @@ import { FIELDS, PATTERN } from './fields.ts';
 import { NOISE } from './material.js';
 /* ───────────────────────── Rock and soil textures ──────────────────────
    Drawn once on the graphics chip at load: R = tone, G/B = surface slope, A = crevices. Both tile.     */
-const bake = (body, size = TOUCH ? 768 : 1024) => {
+export const bake = (body, size = TOUCH ? 768 : 1024) => {
   const rt = new THREE.WebGLRenderTarget(size, size, {
     generateMipmaps: true,
     minFilter: THREE.LinearMipmapLinearFilter,

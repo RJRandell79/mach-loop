@@ -30,7 +30,7 @@ npm run build:single   # one file that opens on its own, in dist-single/index.ht
 | `flight/`    | Free flight (`free.ts`), guided flight (`guided.js`), G-force               |
 | `geography/` | Real places: height and land cover from map data                            |
 | `terrain/`   | Ground that sharpens as you approach (`land.ts`), woods, villages, textures |
-| `weather/`   | Sun, sky and haze                                                           |
+| `weather/`   | Sun, sky, haze and cloud shadows                                            |
 | `effects/`   | Vapour, spray, dust, glow, motion blur                                      |
 | `missions/`  | The runs, starting and restarting them, and the demo                        |
 | `scoring/`   | Points, multiplier, ranks, leaderboard, and your best run (`replay.ts`)     |
@@ -54,7 +54,7 @@ Three rules keep them apart. `npm test` checks the imports behind the first two:
 
 A run is flown `'free'` or `'guided'`. A free world needs a `route` for the autopilot. A guided one needs a `guide` line with edges.
 
-A world can bring its own `light`. Left out, it gets the canyon's low orange evening.
+A world can bring its own `light`. Left out, it gets the canyon's low orange evening. The Mach Loop also puts up its own sky and haze when it's shown, from `weather/valley.ts`, and takes them down when you leave.
 
 For a real place in Great Britain, copy `tools/regions/mach-loop.json`, change the area and the points along the route, and run `tools/prepare_region.py`. The notes at the top say what to download. It finds the way along the valleys, sets a safe height for the autopilot and writes everything the run needs, about 2.5 MB.
 
@@ -92,6 +92,7 @@ node tests/play/graphics.mjs           # graphics settings, the read-out, and me
 node tests/play/places.mjs out         # the same three moments of the Mach Loop, to compare versions
 node tests/play/survey.mjs             # the real hedges and trees: on field edges, and clear of water, roads and buildings
 node tests/play/weight.mjs             # how much there is to draw round Machynlleth. ALL=1 for the whole loop
+node tests/play/markers.mjs            # how clearly each marker stands out from what's behind it
 node tests/play/above.mjs out name:-3979,1300,8502:-3979,0,8502:1200   # pictures from anywhere, or a flat plan
 npm run types
 ```
