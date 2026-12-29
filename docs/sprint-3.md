@@ -1,6 +1,6 @@
 # Sprint 3: trees and hedges, and why the picture softens
 
-29 December 2026. Branch `sprint-3-trees-and-hedges`. **Not yet tested on an iPhone.**
+29 December 2026. Branch `sprint-3-trees-and-hedges`. **Flown on Rob's iPhone:** 1.28× or sharper for the whole run, and no marker hidden.
 
 **For the player:** the valleys look farmed and wooded, and hedges and trees going past give a better sense of speed down low.
 
@@ -53,28 +53,49 @@ Drawing time on a software renderer changed by −9% at Machynlleth, −4% at th
 
 Memory settles after the second lap and stays level through the fourth.
 
+## On the iPhone
+
+A full ranked run on Auto:
+
+| | Sprint 2 | Sprint 3 |
+|---|---|---|
+| Average | 58.4 fps | 57.6 fps |
+| Slowest 5% of frames | 22.1 ms | 23.1 ms |
+| Late frames | 0.1% | 0.1% |
+| At 1.28× or sharper | 100% | 100% |
+
+One run each, so the small drop could be the trees or just a different flight. By the minute it was 58.2, 57.1 and 58.4 fps.
+
 ## Why does the picture soften?
 
-On Rob's phone, Auto sometimes draws less finely for a while, even though the Sprint 2 cost test put a whole frame at about 5 ms out of 16.7. **The cause isn't known yet.** This is what has been checked:
+**At 1.60×, the phone has almost no time to spare.** Auto tries 1.60× when things go well, and drops back to 1.28× when a harder stretch comes along.
 
-| Suspect | What we know |
+- Drawing at the pace of the game takes 13 to 15 ms at 1.60×, and 12 to 13 ms at 1.28×. A frame has 16.7 ms.
+- The Sprint 2 cost test said about 5 ms because it draws flat out. The likely reason for the gap is that the chip slows down to save power when it isn't kept busy.
+- Three lighter loads, with no panels, no blur or glow, or one frozen moment, ran slightly *slower* in every round. That fits a chip that slows down when it has less to do.
+- In the ranked run, both step-downs were from 1.60×, at 49 and 51 fps. It never had to step down from 1.28×.
+- The one at 3:16 was in the forest at Esgairgeiliog, the heaviest part of the loop. The one at 2:14 was just past the Bwlch, which has few triangles, so that one isn't explained by the trees.
+
+| Suspect | Result |
 |---|---|
-| Building new ground | Adds about 0.5 ms to the script on a computer. Unlikely |
-| Planting trees | Adds about 0.2 ms, measured before this sprint. Unlikely |
-| The chip slowing itself between frames | Not known. The cost test draws flat out, so it can't show this |
-| Frosted panels over a moving picture | Not known |
-| Heat | Not known |
+| Heat | No. All three rounds were alike |
+| Frosted panels | No. Clearing them changed nothing |
+| Script, new ground and planting | No. Script stayed at 6 ms or less before each step-down |
 
-The pace test answers the last three. It flies one stretch at normal speed and changes one thing at a time, three rounds over:
+The pace test used the trees from before this sprint. Auto had also given up motion blur before the ranked run began, and the log doesn't cover that part.
 
-- **1.28× and 1.02× much better than 1.60×:** the graphics chip is the limit at that pace.
-- **Clear or no panels much better:** it's the frosted glass.
-- **One frozen moment much better:** it's the script or new ground after all.
-- **Nothing drawn still late:** it's the browser or the phone, not the game.
-- **Each round worse than the last:** heat.
-- **"Milliseconds to finish drawing" well above 5:** the chip slows down when it isn't kept busy, and there's less room than the cost test suggested.
+| Pace test, middle of three | fps | Slowest 5% | Over 25 ms |
+|---|---|---|---|
+| As played, 1.60× | 59.7 | 18 ms | 0.0% |
+| 1.28× | 60.1 | 18 ms | 0.0% |
+| 1.02× | 60.1 | 19 ms | 0.0% |
+| Clear panels | 59.5 | 19 ms | 0.2% |
+| No panels | 57.8 | 23 ms | 1.7% |
+| No blur or glow | 59.3 | 20 ms | 0.6% |
+| One frozen moment | 57.1 | 24 ms | 2.6% |
+| Nothing drawn | 60.1 | 17 ms | 0.2% |
 
-No fix has been made, because it would be a guess.
+**Proposed fix, not made yet:** stop Auto at 1.28× on phones, with every effect on. The picture would be slightly less sharp than it was for about three quarters of this run, but it would stop changing. The Quality setting would still give 1.60×.
 
 ## Tests
 
@@ -87,10 +108,8 @@ No fix has been made, because it would be a guess.
 | Ghost, every screen, graphics settings | Pass |
 | Flying at 2× speed, then planting everything at once | The two pictures differ by under 0.6% of pixels, and by as much where nothing was left to plant |
 
-## Testing on the iPhone
+## Not tested
 
-1. Run the pace test (`node tests/phone/build.mjs` makes it), and take a screenshot of the table.
-2. Fly a full ranked run on Auto with **Stats** on, and take a screenshot of the summary. It now says when the quality changed.
-3. Look at whether hedges flicker in the distance, and whether any tree hides a marker.
-
-It passes at close to 100% of the time at 1.28× or sharper, and about 58 fps.
+- Landscape, and sessions longer than one run.
+- Whether distant hedges flicker on the phone.
+- Any other phone.
