@@ -153,12 +153,13 @@ on('gate:free', ({ gate, under }) => {
     toldOver = true;
   }
 });
-// How this run's score compares with your best one so far. The ghost shows who's in front
+// How this run's score compares with the ghost's at the same marker. It's your best recorded run, which may not be your
+// best score: runs flown before recording began have none
 on('compare', (points) => {
   const e = byId('versus');
   e.textContent = points
-    ? `${formatNumber(Math.abs(points))} ${points > 0 ? 'ahead of' : 'behind'} best`
-    : 'Level with best';
+    ? `${formatNumber(Math.abs(points))} ${points > 0 ? 'ahead of' : 'behind'} ghost`
+    : 'Level with ghost';
   e.className = points < 0 ? 'behind' : '';
 });
 for (const e of ['run:reset', 'run:start', 'mission']) on(e, () => (byId('versus').textContent = ''));

@@ -117,7 +117,7 @@ check(
   seen > 20 && worst < 6,
   `ghost seen at ${seen} of ${n} looks, never more than ${worst.toFixed(1)} m off the first flight`,
 );
-check(/best$/.test(await page.locator('#versus').textContent()), 'score compared with the best run');
+check(/ghost$/.test(await page.locator('#versus').textContent()), 'score compared with the ghost');
 errors.forEach((e) => check(false, e));
 await chrome.close();
 console.log(wrong ? `${wrong} problem(s)` : 'The ghost flies');

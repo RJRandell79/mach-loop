@@ -97,7 +97,7 @@ To use a browser you already have, set `CHROMIUM_PATH`.
 
 ## Saved data
 
-Callsign, settings and scores stay in the player's browser. Each run has its own leaderboard, and keeps each callsign's best run (about 10 KB) to race as a ghost. Clearing the scores clears those too. Scores from the single-file version are picked up if the game is opened at the same address.
+Callsign, settings and scores stay in the player's browser. Each run has its own leaderboard, and keeps each callsign's best run (about 10 KB) to race as a ghost. Scores set before this was added have no recording, so the first run you finish becomes the ghost, even if it scores less. Clearing the scores clears the recordings too. Scores from the single-file version are picked up if the game is opened at the same address.
 
 ## Credits
 
