@@ -1,6 +1,6 @@
 # Sprint 4A: the real Machynlleth
 
-29 December 2026. Branch `sprint-4a-real-machynlleth`. **Not yet flown on a phone.**
+29 December 2026. Branch `sprint-4a-real-machynlleth`. **Meets every target on Rob's iPhone**, over one full ranked run: 59.1 fps, against 58.9 for the control.
 
 **For the player:** the valley round Machynlleth looks like the actual place, and there's more to read when flying low.
 
@@ -98,19 +98,29 @@ It's clearly closer to `reference/02-simulation.png` in the ground and the shape
 
 New checks: `survey.mjs`, `weight.mjs` for how much there is to draw, and `above.mjs` for pictures from anywhere.
 
+## On the iPhone
+
+Full ranked Mach Loop runs on Auto, one of each, flown by Rob on 29 December. Both took 3:32, with speed at 1.1× as they finished.
+
+| | Target | Sprint 4A | Control, same day |
+|---|---|---|---|
+| Average | 57 fps or more | 59.1 | 58.9 |
+| By the minute | | 59.4, 59.0, 58.9, 59.1 | 59.0, 58.5, 58.9, 59.7 |
+| Slowest 5% of frames | 23 ms or less | 19.1 ms | 19.1 ms |
+| Frames over 33.4 ms | 0.5% or less | 0.1% | 0.2% |
+| At 1.28× or sharper | 95% or more | 97.4% | 100% |
+| Step-downs during the run | | 0 | 0 |
+
+Runs differ by about 1.5 fps, so this shows no measurable cost, not a gain.
+
+- **It began soft.** Sprint 4A started at 0.82× and had every effect back at 1.28× by 0:08. That's the missing 2.6%. The control started at 1.28×. Auto starts from wherever it was before the flight, and why it's sometimes low by then still isn't known. Sprint 3 noted the same thing.
+- **One step down after the finish.** Auto had just turned motion blur off when the Sprint 4A screenshot was taken, a second or two after some slow frames. The finish is on the northern edge of the new area, so that stretch was flown four times in each version on a computer. Script time and drawing load were alike, with no stall. The cause isn't known, and it wasn't part of the timed run.
+
 ## Not tested
-
-- **Any phone.** It passes on these, over a full ranked Mach Loop run on Auto, with the control flown the same day at a similar speed:
-
-| | Target | Control |
-|---|---|---|
-| Average | 57 fps or more | 59.0 |
-| Slowest 5% of frames | 23 ms or less | 20.1 |
-| Frames over 33.4 ms | 0.5% or less | 0.1% |
-| At 1.28× or sharper | 95% or more | 98.6% |
 
 - Loading time on a phone.
 - Flicker in the new hedges and grass while moving. Still pictures can't show it.
+- Landscape, faster runs, and any other phone.
 
 ## Going back
 
