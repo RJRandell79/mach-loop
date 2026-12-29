@@ -26,14 +26,14 @@ npm run build:single   # one file that opens on its own, in dist-single/index.ht
 | ------------ | --------------------------------------------------------------------------- |
 | `core/`      | Main loop, drawing, shared state, saved data, messages between systems      |
 | `input/`     | Touch stick and keyboard                                                    |
-| `aircraft/`  | One folder per aircraft: model, paint, moving parts, cockpit                |
+| `aircraft/`  | One folder per aircraft: model, paint, moving parts, cockpit, ghost         |
 | `flight/`    | Free flight (`free.ts`), guided flight (`guided.js`), G-force               |
 | `geography/` | Real places: height and land cover from map data                            |
 | `terrain/`   | Ground that sharpens as you approach (`land.ts`), woods, villages, textures |
 | `weather/`   | Sun, sky and haze                                                           |
 | `effects/`   | Vapour, spray, dust, glow, motion blur                                      |
 | `missions/`  | The runs, starting and restarting them, and the demo                        |
-| `scoring/`   | Points, multiplier, ranks, leaderboard                                      |
+| `scoring/`   | Points, multiplier, ranks, leaderboard, and your best run (`replay.ts`)     |
 | `career/`    | Callsign. The logbook will go here                                          |
 | `audio/`     | Engine and wind sounds, radio voices                                        |
 | `cameras/`   | Chase, cockpit and fly-by                                                   |
@@ -83,6 +83,7 @@ npx playwright install chromium        # once, before the slower checks
 npm run test:play                      # the canyon: simulated pilots must score exactly as they did in the original
 node tests/play/pictures.mjs           # the canyon: 30 pictures, compared with the original pixel by pixel
 node tests/play/loop.mjs               # the Mach Loop: the autopilot gets round safely, pilots can finish and crash
+node tests/play/ghost.mjs [out]        # the ghost must follow the recorded run. Give a folder to save pictures
 node tests/play/look.mjs out chase:41500   # take pictures anywhere along the loop
 node tests/play/session.mjs            # every screen, with real taps and keys
 node tests/play/graphics.mjs           # graphics settings, the read-out, and memory after moving between runs
@@ -96,7 +97,7 @@ To use a browser you already have, set `CHROMIUM_PATH`.
 
 ## Saved data
 
-Callsign, settings and scores stay in the player's browser. Each run has its own leaderboard. Scores from the single-file version are picked up if the game is opened at the same address.
+Callsign, settings and scores stay in the player's browser. Each run has its own leaderboard, and keeps each callsign's best run (about 10 KB) to race as a ghost. Scores set before this was added have no recording, so the first run you finish becomes the ghost, even if it scores less. Clearing the scores clears the recordings too. Scores from the single-file version are picked up if the game is opened at the same address.
 
 ## Credits
 

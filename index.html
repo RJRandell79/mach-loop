@@ -88,6 +88,9 @@
         />
         <p id="phonetic" aria-live="polite"></p>
         <button type="button" id="voices" role="switch" aria-checked="true"><span>Radio voices</span><i></i></button>
+        <button type="button" id="race" role="switch" aria-checked="true" hidden>
+          <span>Race your best run</span><i></i>
+        </button>
         <div class="acts">
           <button type="submit" id="takeoff">Take off</button><button type="button" id="back">Back</button>
         </div>
@@ -120,8 +123,8 @@
     <div id="stick" aria-hidden="true"><i></i></div>
     <div id="run" aria-hidden="true">
       <div><b id="pts">0</b><em id="mul">×1</em></div>
-      <i><u id="fuse"></u></i
-      ><small><span id="time">2:15</span> <span id="over">left</span><span id="nb"></span></small>
+      <i><u id="fuse"></u></i><small><span id="time">2:15</span> <span id="over">left</span><span id="nb"></span></small
+      ><small id="versus"></small>
     </div>
     <div id="pops" aria-hidden="true">
       <p id="p-go"></p>

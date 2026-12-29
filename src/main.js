@@ -1,6 +1,7 @@
 import './ui/style.css';
 import './ui/index.js';
 import './input/keys.js';
+import { ghostAt } from './aircraft/f15/ghost.js';
 import { stepAircraft } from './aircraft/f15/index.js';
 import { loadModel } from './aircraft/f15/model.js';
 import { AC } from './audio/index.js';
@@ -50,6 +51,7 @@ async function start() {
         cam,
         shot,
         gate,
+        ghost: ghostAt,
         get world() {
           return world;
         },

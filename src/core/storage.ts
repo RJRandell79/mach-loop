@@ -30,6 +30,14 @@ export function save(name: string, value: string): boolean {
   }
 }
 
+export function remove(name: string): void {
+  try {
+    localStorage.removeItem(PREFIX + name);
+  } catch {
+    // nothing was saved
+  }
+}
+
 export function loadJson(name: string): any {
   try {
     return JSON.parse(load(name) || 'null');

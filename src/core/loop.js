@@ -1,3 +1,4 @@
+import { stepGhost } from '../aircraft/f15/ghost.js';
 import { stepAircraft, stepBurners } from '../aircraft/f15/index.js';
 import { stepCockpit } from '../aircraft/f15/instruments.js';
 import { stepSound } from '../audio/index.js';
@@ -11,6 +12,7 @@ import { stepDust } from '../effects/dust.js';
 import { stepEffects } from '../effects/index.js';
 import { stepFlight } from '../flight/step.js';
 import { stepDemo } from '../missions/demo.js';
+import { record } from '../scoring/replay.ts';
 import { stepRun } from '../scoring/run.js';
 import { placePops, readouts } from '../ui/hud.js';
 import { closeFrame, openFrame } from '../ui/stats.js';
@@ -24,6 +26,7 @@ export function tick(rt) {
     stepFlight(dt);
     stepAircraft(dt);
     stepRun(dt);
+    record();
   }
   stepDemo(dt);
   stepRadio(dt);
@@ -34,6 +37,7 @@ export function tick(rt) {
   stepSound(dt);
   world.place(camera);
   sky.position.copy(camera.position);
+  stepGhost();
   followSun();
   stepDust();
   readouts(rt);
