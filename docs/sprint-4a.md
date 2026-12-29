@@ -113,13 +113,13 @@ Full ranked Mach Loop runs on Auto, one of each, flown by Rob on 29 December. Bo
 
 Runs differ by about 1.5 fps, so this shows no measurable cost, not a gain.
 
+- **No flicker or shimmer** that Rob could see in the hedges, trees or grass.
 - **It began soft.** Sprint 4A started at 0.82× and had every effect back at 1.28× by 0:08. That's the missing 2.6%. The control started at 1.28×. Auto starts from wherever it was before the flight, and why it's sometimes low by then still isn't known. Sprint 3 noted the same thing.
 - **One step down after the finish.** Auto had just turned motion blur off when the Sprint 4A screenshot was taken, a second or two after some slow frames. The finish is on the northern edge of the new area, so that stretch was flown four times in each version on a computer. Script time and drawing load were alike, with no stall. The cause isn't known, and it wasn't part of the timed run.
 
 ## Not tested
 
 - Loading time on a phone.
-- Flicker in the new hedges and grass while moving. Still pictures can't show it.
 - Landscape, faster runs, and any other phone.
 
 ## Going back
