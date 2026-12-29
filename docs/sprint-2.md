@@ -1,10 +1,10 @@
 # Sprint 2: river and ground
 
-29 December 2026. Branch `sprint-2-river-and-ground`. **Not yet tested on an iPhone.**
+29 December 2026. Branch `sprint-2-river-and-ground`. **Passed a full run on Rob's iPhone**, in the version just before the river was cut back to the map.
 
 **For the player:** the river looks like water, and the ground has something to look at when you're low.
 
-**Left alone:** flight, scoring, heights, map data, saved scores and the Canyon Run. Trees, hedges, walls, buildings and sky are for later.
+**Left alone:** flight, scoring, heights, the map files, saved scores and the Canyon Run. Trees, hedges, walls, buildings and sky are for later.
 
 ## What changed
 
@@ -12,6 +12,7 @@
 |---|---|
 | Ripples, sparks of low sun, shallows, and bluer water far away | `terrain/land.ts` |
 | Banks follow a smooth curve, with shingle in places and a dark wet edge | `terrain/land.ts` |
+| The river is only where the map says, for drawing, spray, trees and the cockpit map | `terrain/land.ts`, `geography/region.ts` |
 | Finer, sunlit grass within a few hundred metres | `terrain/land.ts` |
 | No more rows of dots on distant slopes: the small soil patch now gives way to a larger one | `terrain/land.ts` |
 | Softer edges on far woods, water and fields | `terrain/land.ts` |
@@ -29,50 +30,63 @@ The fields were always made up, because no open map shows them. They now repeat 
 | The Bwlch | ![](sprint-2/bwlch-before.jpg) | ![](sprint-2/bwlch-after.jpg) |
 | Cad East | ![](sprint-2/cad-east-before.jpg) | ![](sprint-2/cad-east-after.jpg) |
 
-## Did the river move?
+## Which river?
 
-Seen from straight above, at four places on the Dyfi between the estuary and Cemmaes:
+Before this sprint, any ground below about 0.3 m was drawn as water as well as the mapped river. Heights come from points 50 m apart, so low ground flooded in lumps. In the comparison view, that added about 60% to the river.
 
-- Half of the bank moved less than 2 m, and 95% less than 5 m.
-- The area of water changed by between −3% and +7%. Narrow stretches change most.
+Rob chose the mapped river on 29 December. It's narrower than in the concept image, but it's where the river really is.
 
-## A decision: which river?
-
-Near Machynlleth, the river is wider than the map says. Any ground below about 0.3 m is also drawn as water, and heights come from points 50 m apart, so low ground beside the river floods in lumps. In the comparison view that adds about 60% to the mapped river. This sprint keeps it that way.
-
-| A: as now | B: only the mapped river |
+| Low ground flooded | Mapped river, now used |
 |---|---|
-| ![](sprint-2/machynlleth-after.jpg) | ![](sprint-2/machynlleth-mapped-river.jpg) |
+| ![](sprint-2/machynlleth-low-ground-flooded.jpg) | ![](sprint-2/machynlleth-after.jpg) |
 
-B is truer to the map and has cleaner banks. A is closer to the concept image. B is a one-line change here, and `isWater` in `geography/region.ts` has to match it, so that spray and trees agree with what's drawn.
+- **Drawn against the map:** checked every 4 m at five places on the Dyfi. Apart from two points, every difference is within 6 m of a bank.
+- **Beyond the mapped area**, ground at sea level still counts as sea. Checked every 50 m along the edges, the two agree at 302 of the 319 places where either has water. The nearest edge is about 8.5 km from the start.
 
-## Cost
+## On the iPhone
 
-| | Still | Moving |
+A full ranked run on Auto, with the ghost flying:
+
+| | Sprint 1, no ghost | Sprint 2 |
 |---|---|---|
-| Machynlleth | −9% | −9% |
-| The Bwlch | −7% | −8% |
-| Cad East | −11% | −11% |
+| Average | 58.8 fps | 58.4 fps |
+| Slowest 5% of frames | 20.1 ms | 22.1 ms |
+| Late frames | 0% | 0.1% |
+| At 1.28× or sharper | 100% | 100% |
 
-These are times on a software renderer, median of three. **They don't predict an iPhone.** Texture reads and arithmetic cost different amounts there, and this sprint swaps one for the other.
+The cost test, 393×739 at 1.28×, in ms per frame:
 
-On `main`, Rob's phone gave up motion blur twice in one flight to hold 1.28×, so there is little to spare.
+| | Machynlleth | The Bwlch | Cad East |
+|---|---|---|---|
+| Everything | 5.2 | 5.5 | 4.8 |
+| Varied between repeats by | 1.5 | 2.7 | 2.3 |
+| Saved without the land | 1.7 | 2.1 | 1.7 |
+| Saved without smooth edges | 1.9 | 2.7 | 2.4 |
+| Saved without shadows | 1.6 | 1.9 | 1.6 |
+| Saved without trees | 1.1 | 1.3 | 0.9 |
+| Saved without motion blur | 0.3 | 1.5 | 1.0 |
+| Added by the old motion blur | 0.8 | 0.7 | 0.2 |
+
+- A frame has 16.7 ms, and these take about 5. In short bursts, drawing isn't what holds the phone back.
+- Most of the savings are no bigger than the variation, so don't rank them.
+- Something else makes Auto step down now and then. It could be heat, a slowed-down chip, new ground and trees loading, or the frosted panels. None of these has been tested.
+- On a computer, a whole loop had script spikes (over four times the usual) in 0.4% of frames, and the longest was 12 ms. That's too rare to explain it alone.
+
+On a software renderer, this version takes between 11% less and 2% more time than `main`, median of three. Runs of the same version varied by as much as 30%, and **these times don't predict an iPhone**.
 
 ## Tests
 
 | Check | Result |
 |---|---|
-| Unit tests | 44 pass |
+| Unit tests | 45 pass |
 | Canyon pictures, 30 | All match |
 | Canyon flights, 11 | Same scores |
 | Mach Loop autopilot and 28 simulated pilots | Output identical |
 | Ghost, every screen, graphics settings | Pass |
 | Blur against the old way, in three cameras, with the ghost on screen | Identical |
 
-## Testing on the iPhone
+## Not tested
 
-1. Fly a full ranked run on Auto with **Stats** on, and take a screenshot of the summary.
-2. Look at whether the river shimmers, and whether the grass changes visibly as you get closer.
-3. Open the cost test from `node tests/phone/build.mjs`, tap Start, and take a screenshot of the table.
-
-It passes at close to 100% of the time at 1.28× or sharper, and about 58 fps.
+- The mapped river on a phone. The change is a few lines in the shader, so it should cost the same.
+- Landscape, and sessions longer than one run.
+- Any other phone.

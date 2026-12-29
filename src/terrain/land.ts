@@ -301,9 +301,10 @@ function landMaterial(region: Region, eye: { value: THREE.Vector2 }, time: { val
   // Edges are drawn at least as soft as a pixel is wide, or they turn into steps in the distance
   float soft = far*.0022, inside = (cov.g*255.-128.)*.5, sharp = 1.-smoothstep(1200.,1700.,far);
   if (abs(inside) < 16. && sharp > 0. && known > 0.) inside = mix(inside, bank(cuv), sharp);
-  // Ground at sea level is under water too. Its slope says how many metres away the edge is
+  // The map says where the water is. Only beyond the mapped area does ground at sea level count, and there its slope says how
+  // many metres away the edge is
   float level = clamp((.24-P.y)*N0.y/max(length(N0.xz),.012), -64., 64.);
-  inside = max(mix(-64.,inside,known), level);
+  if (known == 0.) inside = level;
   inside += (s1.r-.48)*7.*near+(s2.r-.48)*6.; // no bank is a perfect curve
   float wet = smoothstep(.9-soft,2.1+soft,inside);
   gWet = wet; gDeep = smoothstep(0.,6.,inside); gWN = vec3(0.,1.,0.); diffuseColor.rgb = vec3(.010,.014,.013);
@@ -358,7 +359,7 @@ function landMaterial(region: Region, eye: { value: THREE.Vector2 }, time: { val
     float shore = smoothstep(-7.-soft,-1.,inside);
     if (shore > 0.) {
       // but not along ditches, which are too narrow to show any water
-      shore *= max(smoothstep(-20.,-9.,(textureLod(tCover,cuv,2.).g*255.-128.)*.5)*known, step(-7.,level));
+      if (known > 0.) shore *= smoothstep(-20.,-9.,(textureLod(tCover,cuv,2.).g*255.-128.)*.5);
       vec3 shingle = vec3(.185,.165,.135)*(.45+1.1*tuft.r);
       col = mix(col, shingle, shore*smoothstep(.44,.58,s2.g*.6+s2.r*.4)*.9);
       col *= 1.-.6*smoothstep(-1.8-soft,0.,inside)*(1.-smoothstep(300.,1500.,far));

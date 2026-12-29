@@ -192,8 +192,14 @@ export class Region {
   woodsAt(x: number, z: number): number {
     return this.inside(this.woods, x, z);
   }
+  /** The map decides. Beyond the area it covers there is only the sea, which is wherever the ground is at sea level. */
   isWater(x: number, z: number): boolean {
-    return this.inside(this.water, x, z) > 0 || this.rough(x, z) < 0.25;
+    return this.mapped(x, z) ? this.inside(this.water, x, z) > 0 : this.rough(x, z) < 0.25;
+  }
+  private mapped(x: number, z: number): boolean {
+    const { west, north, texel, size } = this.info.cover,
+      span = texel * size;
+    return x > west && z > north && x < west + span && z < north + span;
   }
 
   /** Metres to the nearest edge of the map. Negative beyond it. */

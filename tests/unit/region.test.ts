@@ -70,3 +70,13 @@ it('shows you each marker from the one before it', () => {
     expect(b.s - a.s).toBeLessThan(2700);
   }
 });
+it('takes water from the map, and from sea level only beyond it', () => {
+  const small = new Region({ ...info, cover: { west: 0, north: 0, texel: 16, size: 4 } }, new Float32Array(n)); // all at sea level
+  const water = new Uint8Array(16).fill(0);
+  water[5] = 255; // one wet square, centred 24 m in
+  Object.assign(small, { water });
+  expect(small.isWater(24, 24)).toBe(true);
+  expect(small.isWater(50, 50)).toBe(false); // low, but the map says land
+  expect(small.isWater(3, 3)).toBe(false); // right at the edge of the map
+  expect(small.isWater(-20, 24)).toBe(true); // off the map: the sea
+});
