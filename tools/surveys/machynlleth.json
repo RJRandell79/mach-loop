@@ -1,0 +1,8 @@
+{
+  "name": "Machynlleth",
+  "bounds": [269500, 297500, 274500, 302500],
+  "origin": [275000, 308000],
+  "region": "src/missions/mach-loop/data",
+  "out": "src/missions/mach-loop/data",
+  "map": 1536
+}

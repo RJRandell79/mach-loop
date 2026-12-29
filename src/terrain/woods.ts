@@ -1,24 +1,25 @@
 import * as THREE from 'three';
 import { TOUCH } from '../core/device.js';
 import type { Region } from '../geography/region.ts';
-import { edges } from './fields.ts';
+import { type Edge, edges } from './fields.ts';
 import { leafMat, pineGeo } from './foliage.js';
 import { litMaterial } from './material.js';
 import type { Land } from './land.ts';
 import { farBroad, farPine, hedge, nearBroad } from './shapes.ts';
+import type { Survey } from './survey.ts';
 import { tSoil } from './textures.js';
 
 /*
  * Everything that grows: woods wherever the map says there is one, hedges and single trees along the field edges, and
- * bushes on the river banks. Each 200 m plot is planted when it comes near and cleared when it falls behind, always the
+ * bushes on the river banks. Where there's a survey, the hedges and trees outside the woods are the real ones. Each 200 m plot is planted when it comes near and cleared when it falls behind, always the
  * same way.
  *
  * Close by they are leafy trees; further off, solid ones with the same outline. Each tree changes from one to the other
  * at its own distance. Coming closer, the leafy tree grows up inside the solid one first, and only then does that shrink
  * away, so nothing pops and the wood never thins out. Hedges sink into the line painted on the ground.
  */
-const PLOT = 200,
-  GAP = TOUCH ? 13 : 12,
+export const PLOT = 200;
+const GAP = TOUCH ? 13 : 12,
   NEAR = TOUCH ? 420 : 560,
   FAR = TOUCH ? 1500 : 2200,
   HEDGES = TOUCH ? 900 : 1300,
@@ -30,8 +31,8 @@ const PLOT = 200,
 const PINE = 0,
   BROAD = 1,
   BUSH = 2;
-const TREE = 7, // x, y, z, size, turn, kind, light
-  PIECE = 7; // x, y, z of one end, x, y, z of the other, light
+const TREE = 9, // x, y, z, size, turn, kind, light, and for a surveyed one its real height and half its width, or 0
+  PIECE = 8; // x, y, z of one end, x, y, z of the other, light, and the height if it's known, or 0
 
 interface Plot {
   x: number;
@@ -60,6 +61,15 @@ const nearSize = size(`1.-${ramp(BOTH, NEAR_GONE, SPREAD * NEAR)}`),
 const leafy = (x: number, z: number, y: number) => {
   const stand = Math.sin(x * 0.0043 + 1.4 * Math.sin(z * 0.0031 + 2)) + Math.sin(z * 0.0052 + 0.7);
   return y > 190 ? 0.02 : stand > 0.55 ? 0.85 : 0.1;
+};
+/** Whether the ground on both sides of an invented field edge is surveyed. */
+const bothSides = (survey: Survey, { x0, z0, x1, z1 }: Edge) => {
+  const x = (x0 + x1) / 2,
+    z = (z0 + z1) / 2,
+    long = Math.max(0.1, Math.hypot(x1 - x0, z1 - z0)),
+    a = ((z1 - z0) / long) * 3,
+    b = ((x1 - x0) / long) * 3;
+  return survey.real(x + a, z - b) && survey.real(x - a, z + b);
 };
 /** From the middle of a plot to its furthest corner. */
 const CORNER = PLOT * 0.72;
@@ -94,6 +104,7 @@ export class Woods {
     private readonly region: Region,
     private readonly land: Land,
     private readonly built: (x: number, z: number) => boolean,
+    private readonly survey?: Survey,
   ) {
     const uniforms = { uEye: this.eye, tSoil },
       // A patch of soil, stood on end, passes for leaves with light and shade between them
@@ -175,7 +186,7 @@ export class Woods {
   }
 
   private plant(i: number, j: number): boolean {
-    const { region, built } = this,
+    const { region, built, survey } = this,
       x0 = i * PLOT,
       z0 = j * PLOT,
       plot: Plot = {
@@ -201,7 +212,8 @@ export class Woods {
         water = Math.max(water, region.waterAt(x, z));
       }
     const fields = low < 230;
-    if (!wood && !fields) return false;
+    const here = survey?.touches(x0, z0) ? survey : null;
+    if (!wood && !fields && !here) return false;
     let seed = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 0 || 1;
     const r = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
       trees: number[] = [],
@@ -227,7 +239,17 @@ export class Woods {
           if (region.woodsAt(px, pz) < 2 || region.isWater(px, pz)) continue;
           const y = region.groundAt(px, pz),
             broad = hue < leafy(px, pz, y);
-          trees.push(px, y - 0.4, pz, broad ? 1.4 + size * 0.9 : 1.35 + size, turn, broad ? BROAD : PINE, sun(px, pz));
+          trees.push(
+            px,
+            y - 0.4,
+            pz,
+            broad ? 1.4 + size * 0.9 : 1.35 + size,
+            turn,
+            broad ? BROAD : PINE,
+            sun(px, pz),
+            0,
+            0,
+          );
         }
     if (fields) {
       const clear = (x: number, z: number) =>
@@ -242,6 +264,7 @@ export class Woods {
         // Fields give way to open hill where the ground shader stops drawing them. Most edges are hedged, some have only
         // the odd bush and tree, and all have gaps for gates
         if (y > 165 + e.kind * 60 || !clear(x, z)) continue;
+        if (here && bothSides(here, e)) continue;
         const slope = Math.hypot(
           region.rough(x + 25, z) - region.rough(x - 25, z),
           region.rough(x, z + 25) - region.rough(x, z - 25),
@@ -249,9 +272,9 @@ export class Woods {
         if (slope > 50 * (0.2 + 0.1 * e.kind)) continue;
         const bare = e.kind > 0.72;
         if (!bare && gap > 0.06)
-          hedges.push(e.x0, region.groundAt(e.x0, e.z0), e.z0, e.x1, region.groundAt(e.x1, e.z1), e.z1, sun(x, z));
-        if (single < 0.055) trees.push(x, y - 0.4, z, 0.9 + size * 0.8, single * 18, BROAD, sun(x, z));
-        else if (bare && single < 0.3) trees.push(x, y, z, 0.35 + size * 0.35, size, BUSH, sun(x, z));
+          hedges.push(e.x0, region.groundAt(e.x0, e.z0), e.z0, e.x1, region.groundAt(e.x1, e.z1), e.z1, sun(x, z), 0);
+        if (single < 0.055) trees.push(x, y - 0.4, z, 0.9 + size * 0.8, single * 18, BROAD, sun(x, z), 0, 0);
+        else if (bare && single < 0.3) trees.push(x, y, z, 0.35 + size * 0.35, size, BUSH, sun(x, z), 0, 0);
       }
       // Bushes and small trees lean over the water in places
       if (water > -45)
@@ -262,7 +285,7 @@ export class Woods {
               chance = r(),
               size = r(),
               w = region.waterAt(px, pz);
-            if (w < -11 || w > -3.5 || region.onRoad(px, pz) || built(px, pz)) continue;
+            if (w < -11 || w > -3.5 || region.onRoad(px, pz) || built(px, pz) || here?.real(px, pz)) continue;
             // in clumps, not evenly
             const clump = 0.5 + 0.5 * Math.sin(px * 0.021 + 1.7 * Math.sin(pz * 0.017)) * Math.sin(pz * 0.026);
             if (chance > (clump - 0.12) * 0.75) continue;
@@ -275,8 +298,44 @@ export class Woods {
               chance * 9,
               tree ? BROAD : BUSH,
               sun(px, pz),
+              0,
+              0,
             );
           }
+    }
+    if (here) {
+      const real = here.standing(x0, z0);
+      for (const { x0: ax, z0: az, x1: bx, z1: bz, tall } of real.hedges)
+        hedges.push(
+          ax,
+          region.groundAt(ax, az),
+          az,
+          bx,
+          region.groundAt(bx, bz),
+          bz,
+          sun((ax + bx) / 2, (az + bz) / 2),
+          tall,
+        );
+      for (const { x, z, tall, wide, full } of real.trees) {
+        // The survey gives the height and spread. It can't tell an oak from a spruce, so that's a guess: open ones are
+        // broadleaved, and close-packed ones are like the woods nearby
+        const turn = (x * 0.37 + z * 0.73) % 1,
+          y = region.groundAt(x, z),
+          kind =
+            tall < 3.6 ? BUSH : full > 0.7 && (x * 0.61 + z * 0.29) % 1 > Math.max(0.6, leafy(x, z, y)) ? PINE : BROAD;
+        // Its foot goes well into the ground, because the trees here are leafy nearly all the way down
+        trees.push(
+          x,
+          y - (kind === BROAD ? 0.4 + tall * 0.1 : kind === PINE ? 0.4 : 0),
+          z,
+          1,
+          Math.abs(turn),
+          kind,
+          sun(x, z),
+          tall,
+          wide,
+        );
+      }
     }
     if (!trees.length && !hedges.length) return true;
     plot.trees = Float32Array.from(trees);
@@ -317,8 +376,14 @@ export class Woods {
         const s = trees[t + 3],
           turn = trees[t + 4] % 1,
           kind = trees[t + 5],
-          wide = kind === BROAD ? 1 : 1.25,
-          tall = kind === BUSH ? 0.8 : 0.9 + ((turn * 7) % 1) * 0.35;
+          known = trees[t + 7],
+          // The shapes are 10 m tall for a conifer, 6.65 m for a broadleaf and 4.45 m for its crown alone
+          tall = known
+            ? (known * (kind === BROAD ? 1.1 : 1) + 0.4) / [10, 6.65, 4.45][kind]
+            : kind === BUSH
+              ? 0.8
+              : 0.9 + ((turn * 7) % 1) * 0.35,
+          wide = known ? trees[t + 8] / (kind === PINE ? 2.55 : 3.15) : kind === BROAD ? 1 : 1.25;
         this.q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, turn * 6.283);
         this.m.compose(
           // a bush is a broadleaf's crown, with the trunk below ground
@@ -356,15 +421,16 @@ export class Woods {
       y = new THREE.Vector3(0, 1, 0),
       z = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
-      const [x0, y0, z0, x1, y1, z1] = hedges.subarray(i * PIECE, i * PIECE + 6),
+      const [x0, y0, z0, x1, y1, z1, , known] = hedges.subarray(i * PIECE, i * PIECE + PIECE),
         long = Math.max(1, Math.hypot(x1 - x0, z1 - z0)),
         // Height, width and colour drift along the row, so that no piece stands out from the next
         v = 0.5 + 0.5 * Math.sin(x0 * 0.043 + z0 * 0.031) * Math.cos(z0 * 0.057 - x0 * 0.012),
         w = 0.5 + 0.5 * Math.sin(x0 * 0.019 - z0 * 0.027 + 2),
-        thick = 0.95 + v * 0.55;
+        tall = known ? known / 1.9 : 0.9 + v * 0.5,
+        thick = known ? 0.6 + known * 0.22 + v * 0.2 : 0.95 + v * 0.55;
       x.set(x1 - x0, y1 - y0, z1 - z0).multiplyScalar((long + 1.4) / long / 10);
       z.set(z0 - z1, 0, x1 - x0).multiplyScalar(thick / long);
-      this.m.makeBasis(x, y.setLength(0.9 + v * 0.5), z);
+      this.m.makeBasis(x, y.setLength(tall), z);
       this.m.setPosition((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
       mesh.setMatrixAt(i, this.m);
       mesh.setColorAt(i, this.c.setRGB(0.055 + w * w * 0.075, 0.084 + w * 0.02, 0.026));
