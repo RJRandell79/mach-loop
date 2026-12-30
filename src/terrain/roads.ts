@@ -21,6 +21,8 @@ const SQUARE = 64,
 
 export interface Line {
   kind: number;
+  /** Up on a bridge (see bridges.ts), so it isn't painted on the ground. */
+  raised: boolean;
   /** x and z of each point in turn. */
   points: Float64Array;
 }
@@ -39,7 +41,7 @@ export function readLines(bytes: Uint8Array): Line[] {
       z += v.getInt16(at + 10 + i * 4, true);
       points.set([x / UNIT, z / UNIT], i * 2);
     }
-    out.push({ kind: v.getUint8(at), points });
+    out.push({ kind: v.getUint8(at), raised: v.getUint8(at + 1) > 0, points });
     at += 12 + (n - 1) * 4;
   }
   return out;
@@ -55,6 +57,8 @@ export class Roads {
   private readonly north: number;
   private readonly lists: Uint32Array<ArrayBuffer>;
   private readonly data: Int16Array<ArrayBuffer>;
+  /** The stretches on bridges, each with the area it's in. */
+  private readonly raised: (Line & { box: number[] })[];
 
   constructor(
     { west, north, size, texel }: RegionInfo['cover'],
@@ -64,9 +68,19 @@ export class Roads {
     this.north = north;
     const n = (this.size = Math.ceil((size * texel) / SQUARE)),
       found = new Map<number, number[]>();
+    this.raised = lines
+      .filter((l) => l.raised)
+      .map((l) => {
+        const side = (k: number) => l.points.filter((_, i) => i % 2 === k),
+          [xs, zs] = [side(0), side(1)];
+        return {
+          ...l,
+          box: [Math.min(...xs) - NEAR, Math.min(...zs) - NEAR, Math.max(...xs) + NEAR, Math.max(...zs) + NEAR],
+        };
+      });
     let total = 0;
-    for (const { kind, points: p } of lines)
-      for (let i = 0; i + 3 < p.length; i += 2) {
+    for (const { kind, raised, points: p } of lines)
+      for (let i = 0; !raised && i + 3 < p.length; i += 2) {
         const [ax, az, bx, bz] = [p[i] - west, p[i + 1] - north, p[i + 2] - west, p[i + 3] - north],
           long = Math.hypot(bx - ax, bz - az) || 1,
           c0 = Math.max(0, Math.floor((Math.min(ax, bx) - NEAR) / SQUARE)),
@@ -138,6 +152,16 @@ export class Roads {
         dz = data[i + 3] / UNIT - az,
         t = Math.min(1, Math.max(0, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1)));
       best = Math.min(best, Math.hypot(px - ax - dx * t, pz - az - dz * t) - HALF[kind]);
+    }
+    for (const { kind, points: p, box } of this.raised) {
+      if (kind < least || x < box[0] || z < box[1] || x > box[2] || z > box[3]) continue;
+      for (let i = 0; i + 3 < p.length; i += 2) {
+        const dx = p[i + 2] - p[i],
+          dz = p[i + 3] - p[i + 1],
+          t = Math.min(1, Math.max(0, ((x - p[i]) * dx + (z - p[i + 1]) * dz) / (dx * dx + dz * dz || 1))),
+          d = Math.hypot(x - p[i] - dx * t, z - p[i + 1] - dz * t) - HALF[kind];
+        if (d < NEAR) best = Math.min(best, d);
+      }
     }
     return best;
   }
