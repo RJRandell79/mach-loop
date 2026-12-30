@@ -2,6 +2,8 @@
 
 Low-level jet flying in the browser, built with Three.js.
 
+[Where things stand](docs/Status.md) lists what's been built, what must stay as it is, the known gaps and what's next.
+
 There are two runs, both in an F-15:
 
 - **Mach Loop:** free flight over 50 km by 40 km of mid-Wales at its real size, from Ordnance Survey data. In along the River Dyfi, then once round the valleys that jets really train in.
@@ -22,22 +24,22 @@ npm run build:single   # one file that opens on its own, in dist-single/index.ht
 
 ## How it fits together
 
-| Folder       | What's in it                                                                |
-| ------------ | --------------------------------------------------------------------------- |
-| `core/`      | Main loop, drawing, shared state, saved data, messages between systems      |
-| `input/`     | Touch stick and keyboard                                                    |
-| `aircraft/`  | One folder per aircraft: model, paint, moving parts, cockpit, ghost         |
-| `flight/`    | Free flight (`free.ts`), guided flight (`guided.js`), G-force               |
-| `geography/` | Real places: height and land cover from map data                            |
-| `terrain/`   | Ground that sharpens as you approach (`land.ts`), woods, villages, textures |
-| `weather/`   | Sun, sky, haze and cloud shadows                                            |
-| `effects/`   | Vapour, spray, dust, glow, motion blur                                      |
-| `missions/`  | The runs, starting and restarting them, and the demo                        |
-| `scoring/`   | Points, multiplier, ranks, leaderboard, and your best run (`replay.ts`)     |
-| `career/`    | Callsign. The logbook will go here                                          |
-| `audio/`     | Engine and wind sounds, radio voices                                        |
-| `cameras/`   | Chase, cockpit and fly-by                                                   |
-| `ui/`        | Title, racing screen, results                                               |
+| Folder       | What's in it                                                                       |
+| ------------ | ---------------------------------------------------------------------------------- |
+| `core/`      | Main loop, drawing, shared state, saved data, messages between systems             |
+| `input/`     | Touch stick and keyboard                                                           |
+| `aircraft/`  | One folder per aircraft: model, paint, moving parts, cockpit, ghost                |
+| `flight/`    | Free flight (`free.ts`), guided flight (`guided.js`), G-force                      |
+| `geography/` | Real places: height and land cover from map data                                   |
+| `terrain/`   | Ground that sharpens as you approach (`land.ts`), woods, villages, roads, textures |
+| `weather/`   | Sun, sky, haze and cloud shadows                                                   |
+| `effects/`   | Vapour, spray, dust, glow, motion blur                                             |
+| `missions/`  | The runs, starting and restarting them, and the demo                               |
+| `scoring/`   | Points, multiplier, ranks, leaderboard, and your best run (`replay.ts`)            |
+| `career/`    | Callsign. The logbook will go here                                                 |
+| `audio/`     | Engine and wind sounds, radio voices                                               |
+| `cameras/`   | Chase, cockpit and fly-by                                                          |
+| `ui/`        | Title, racing screen, results                                                      |
 
 Three rules keep them apart. `npm test` checks the imports behind the first two:
 
@@ -80,7 +82,7 @@ The title screen offers three settings. **Auto** draws less when frames run late
 ## Checks
 
 ```
-npm test                               # scoring, saved scores, real summit heights and the rules above, in a second
+npm test                               # scoring, saved scores, real heights, houses and roads, and the rules above, in a few seconds
 npx playwright install chromium        # once, before the slower checks
 npm run test:play                      # the canyon: simulated pilots must score exactly as they did in the original
 node tests/play/pictures.mjs           # the canyon: 30 pictures, compared with the original pixel by pixel
@@ -90,7 +92,7 @@ node tests/play/look.mjs out chase:41500   # take pictures anywhere along the lo
 node tests/play/session.mjs            # every screen, with real taps and keys
 node tests/play/graphics.mjs           # graphics settings, the read-out, and memory after moving between runs
 node tests/play/places.mjs out         # the same three moments of the Mach Loop, to compare versions
-node tests/play/survey.mjs             # the real hedges and trees: on field edges, and clear of water, roads and buildings
+node tests/play/survey.mjs             # the real hedges, trees and roads against the map: on field edges, and clear of water and buildings
 node tests/play/messages.mjs           # the points message keeps clear of the buttons and radio, on three screen sizes
 node tests/play/weight.mjs             # how much there is to draw round Machynlleth. ALL=1 for the whole loop
 node tests/play/markers.mjs            # how clearly each marker stands out from what's behind it
@@ -110,14 +112,14 @@ Callsign, settings and scores stay in the player's browser. Each run has its own
 
 ## Credits
 
-|                                            | Source                                                                                                                    | Terms                                                                                                                                                                       |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Three.js 0.170.0                           | threejs.org                                                                                                               | MIT                                                                                                                                                                         |
-| Heights, water, woods, roads and blocks of buildings | [OS Terrain 50 and OS VectorMap District](https://osdatahub.os.uk/downloads/open)                                         | Open Government Licence. **"Contains OS data © Crown copyright and database right 2026" must be shown**, and is, on the title screen                                        |
-| Hedges, trees and fields along the valleys, and every building | [Welsh Government LiDAR](https://datamap.gov.wales/maps/6969), 1 m, bare ground and surface | Open Government Licence. **"Contains public sector information licensed under the Open Government Licence v3.0" must be shown**, and is, on the title screen |
-| Grass, bracken and rock along the valleys | Poly Haven: [Leafy Grass](https://polyhaven.com/a/leafy_grass), [Brown Mud Leaves 01](https://polyhaven.com/a/brown_mud_leaves_01), [Aerial Rocks 02](https://polyhaven.com/a/aerial_rocks_02) | CC0 |
-| F-15 model                                 | ["F-15 Eagle"](https://www.summerengine.com/asset-store/f-15-eagle-b27fdc1f) by kaarosukamikazen, repainted and re-packed | Listed as "Free", which the store [defines as CC0](https://docs.summerengine.com/art-system/licensing). It was AI-generated from a reference image whose source isn't given |
-| Pilot's voice                              | Piper voice trained on the CSTR VCTK Corpus, University of Edinburgh                                                      | CC BY 4.0, **credit required**                                                                                                                                              |
-| Control's voice                            | Piper "cori" voice, trained on LibriVox recordings                                                                        | Public domain                                                                                                                                                               |
+|                                                                | Source                                                                                                                                                                                         | Terms                                                                                                                                                                       |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Three.js 0.170.0                                               | threejs.org                                                                                                                                                                                    | MIT                                                                                                                                                                         |
+| Heights, water, woods, roads and blocks of buildings           | [OS Terrain 50 and OS VectorMap District](https://osdatahub.os.uk/downloads/open)                                                                                                              | Open Government Licence. **"Contains OS data © Crown copyright and database right 2026" must be shown**, and is, on the title screen                                        |
+| Hedges, trees and fields along the valleys, and every building | [Welsh Government LiDAR](https://datamap.gov.wales/maps/6969), 1 m, bare ground and surface                                                                                                    | Open Government Licence. **"Contains public sector information licensed under the Open Government Licence v3.0" must be shown**, and is, on the title screen                |
+| Grass, bracken and rock along the valleys                      | Poly Haven: [Leafy Grass](https://polyhaven.com/a/leafy_grass), [Brown Mud Leaves 01](https://polyhaven.com/a/brown_mud_leaves_01), [Aerial Rocks 02](https://polyhaven.com/a/aerial_rocks_02) | CC0                                                                                                                                                                         |
+| F-15 model                                                     | ["F-15 Eagle"](https://www.summerengine.com/asset-store/f-15-eagle-b27fdc1f) by kaarosukamikazen, repainted and re-packed                                                                      | Listed as "Free", which the store [defines as CC0](https://docs.summerengine.com/art-system/licensing). It was AI-generated from a reference image whose source isn't given |
+| Pilot's voice                                                  | Piper voice trained on the CSTR VCTK Corpus, University of Edinburgh                                                                                                                           | CC BY 4.0, **credit required**                                                                                                                                              |
+| Control's voice                                                | Piper "cori" voice, trained on LibriVox recordings                                                                                                                                             | Public domain                                                                                                                                                               |
 
 The pilot's voice was built on another Piper voice, "lessac", which has its own terms. Check those before any commercial use.
