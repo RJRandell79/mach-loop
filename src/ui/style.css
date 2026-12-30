@@ -414,10 +414,13 @@ input[type='range']::-moz-range-thumb {
   grid-column: 1/-1;
   height: 4px;
   border-radius: 2px;
-  /* dark with a pale edge, so the empty part shows against bright cloud as well as dark hills */
+  background: var(--line);
+  overflow: hidden;
+}
+/* The Mach Loop has bright cloud behind it, so there the empty part is dark with a pale edge */
+[data-course='mach-loop'] #gee i {
   background: rgba(34, 20, 30, 0.42);
   box-shadow: 0 0 0 1px rgba(255, 236, 214, 0.26);
-  overflow: hidden;
 }
 #gee u {
   display: block;

@@ -54,17 +54,17 @@ def flatness(s):
     s = s - np.nanmean(s); mean = f(s, k); return np.sqrt(np.maximum(0, f(s * s, k) - mean ** 2 - (f(s, x / 6) ** 2 + f(s, y / 6) ** 2) * 6 / 9))
 
 
-def cut(points, least=.76):
+def cut(points, least=.76, gain=.9):
     """Rectangles that cover the points: one if it fits, or else the best straight cut and then each side of it."""
     (cx, cz), (l, w), a = cv2.minAreaRect(points.astype(np.float32)); l += 1; w += 1
     if len(points) < 18: return []
     if len(points) / (l * w) >= least or len(points) < 60: return [points]
-    t = np.radians(a); u = points @ [np.cos(t), np.sin(t)]; v = points @ [-np.sin(t), np.cos(t)]; best = (l * w * .9, None)
+    t = np.radians(a); u = points @ [np.cos(t), np.sin(t)]; v = points @ [-np.sin(t), np.cos(t)]; best = (l * w * gain, None)
     for d in (u, v):
         for at in np.arange(d.min() + 3, d.max() - 2.5, 1):
             low = d < at; sizes = [np.prod(np.add(cv2.minAreaRect(points[k].astype(np.float32))[1], 1)) if k.sum() > 2 else 1e9 for k in (low, ~low)]
             if sum(sizes) < best[0]: best = (sum(sizes), low)
-    return [points] if best[1] is None else cut(points[best[1]]) + cut(points[~best[1]])
+    return [points] if best[1] is None else cut(points[best[1]], least, gain) + cut(points[~best[1]], least, gain)
 
 
 def roof(points, h):
@@ -119,6 +119,29 @@ def look(i, j, only=None):
     return found, (x0, z0, h, top)
 
 
+def fill_in(i, j, homes):
+    """Rows of old houses that share walls make one shape too ragged for look(). Cover what's still standing in the map's blocks, piece by piece."""
+    x0, z0, size = i * TILE - MARGIN, j * TILE - MARGIN, TILE + 2 * MARGIN; h = np.nan_to_num(survey('dsm', x0, z0, size) - survey('dtm', x0, z0, size)); rough = flatness(np.nan_to_num(survey('dsm', x0, z0, size)).astype(np.float32))
+    near, done, found = np.zeros(h.shape, np.uint8), np.zeros(h.shape, np.uint8), []
+    for x, z, l, w, a in blocks:
+        if abs(x - x0 - size / 2) < size / 2 + 250 and abs(z - z0 - size / 2) < size / 2 + 250: cv2.fillPoly(near, [np.round(corners(x - x0, z - z0, l, w, a / 255 * np.pi)).astype(np.int32)], 1)
+    for f in homes:
+        if abs(f[0] - x0 - size / 2) < size / 2 + 60 and abs(f[1] - z0 - size / 2) < size / 2 + 60: cv2.fillPoly(done, [np.round(corners(f[0] - x0, f[1] - z0, f[2] + 1, f[3] + 1, f[4]) - .5).astype(np.int32)], 1)
+    left = ((h > 2.4) & (h < 17) & (cv2.distanceTransform(1 - near, cv2.DIST_L2, 5) < 15) & (done == 0) & (cv2.blur(rough, (3, 3)) < .55)).astype(np.uint8)
+    left = cv2.morphologyEx(left, cv2.MORPH_OPEN, np.ones((4, 4), np.uint8)); lab, n = nd.label(left)
+    for k, box in enumerate(nd.find_objects(lab), 1):
+        p = np.argwhere(lab[box] == k)[:, ::-1] + [box[1].start, box[0].start] + .5
+        for q in cut(p, .7, .985):
+            hh = h[q[:, 1].astype(int), q[:, 0].astype(int)]; rr = rough[q[:, 1].astype(int), q[:, 0].astype(int)]
+            if len(q) < 24: continue
+            x, z, l, w, t, eaves, rise, err = roof(q, hh)
+            smooth = np.percentile(rr, 33) < .13
+            if min(l, w) < 4 or not 28 < l * w < (3500 if smooth else 900) or np.percentile(rr, 33) > .24 or np.median(rr) > .42 or len(q) / (l * w) < .55 or max(l, w) / min(l, w) > 9 or eaves + rise > (16 if smooth else 11.5): continue
+            X, Z = x + x0, z + z0
+            if i * TILE <= X < (i + 1) * TILE and j * TILE <= Z < (j + 1) * TILE: found.append((X, Z, l, w, t, eaves, rise, err, float(np.percentile(rr, 33))))
+    return found
+
+
 def sift(homes):
     """Leave out what's more likely a tree, a bush, a boat or a lorry. The limits come from looking at samples laid over the survey."""
     info = json.load(open(data / 'region.json'))['cover']; cover = (cv2.imread(str(data / 'cover.webp'), cv2.IMREAD_COLOR).astype(float) - 128) / 2; H = np.array(homes)
@@ -144,9 +167,11 @@ def pack(homes):
     for q in blocks:
         if not (np.hypot(H[:, 0] - q[0], H[:, 1] - q[1]) < max(q[2], q[3]) / 2 + 12).any(): empty.setdefault((int(q[0] // TILE), int(q[1] // TILE)), []).append(q)
     more = [tuple(f) for (i, j), some in empty.items() for f in look(i, j, some)[0]]; print(sum(map(len, empty.values())), 'blocks had nothing in them. A closer look found', len(more), 'more'); homes += more
+    todo = sorted({(int((x + a) // TILE), int((z + b) // TILE)) for x, z, *_ in blocks for a in (-60, 0, 60) for b in (-60, 0, 60)}); extra = [f for i, j in todo for f in fill_in(i, j, homes)]
+    print('Filling in rows found', len(extra), 'more'); homes += extra
     for x, z, l, w, t, eaves, rise, *_ in homes:
         flat = rise / (w / 2) < .3; area = l * w
-        kind = 1 if area > 330 or w > 14 or (flat and w > 9 and area > 110) else 2 if area < 45 or eaves + rise < 3.1 else 0
+        kind = 1 if w > 14 or (flat and w > 9 and area > 110 and eaves < 6.5) else 2 if (area < 45 and eaves < 4) or eaves + rise < 3.1 else 0
         i, j = int(x // TILE), int(z // TILE); x0, z0 = i * TILE - MARGIN, j * TILE - MARGIN; ground = survey('dtm', x0, z0, TILE + 2 * MARGIN)
         along = np.arange(-.5, .51, .1) * l; px, pz = x + along * np.cos(t) - x0, z - along * np.sin(t) - z0
         fall = np.ptp(ground[pz.astype(int).clip(0, 1119), px.astype(int).clip(0, 1119)]); n = 1 if kind == 1 else max(1, min(int(fall / 1.1), int(l / 7.5)))
