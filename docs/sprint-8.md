@@ -1,6 +1,6 @@
 # Sprint 8: the bridges at Machynlleth
 
-30 December 2026. Branch `sprint-8-dyfi-bridges`. **Meets every target on Rob's iPhone.** Waiting for his go-ahead to merge. The control is `main` with Sprint 7 merged, `94ddc78`.
+30 December 2026. Branch `sprint-8-dyfi-bridges`. **Meets every target on Rob's iPhone, and merged.** The control is `main` with Sprint 7 merged, `94ddc78`.
 
 **For the player:** the A487 viaduct, a real landmark, crosses your path about 200 m after the Machynlleth marker.
 
@@ -78,7 +78,7 @@ A Google Street View picture was used only to see roughly how the viaduct looks.
 
 Normal frames were compared with ones drawn at 16 times the detail, half a metre apart, with the game's own edge smoothing. Three things were fixed because of it: the railings, the pale edge of the deck and the rim of the shadow now all fade when they're too thin to draw cleanly.
 
-**The viaduct is still the thing to watch.** From 1.2 km to 500 m before the crossing its error is about twice that of other edges as strong, because it's a long thin line with bright columns. By 200 m it's about the same. Only a real flight will show whether that's noticeable.
+**On the iPhone, Rob saw no noticeable shimmer or flicker** at up to 1.1×. It was the thing to watch: a long thin line with bright columns. From 1.2 km to 500 m before the crossing its error here is about twice that of other edges as strong, and by 200 m it's about the same.
 
 ## On the iPhone
 
@@ -129,7 +129,6 @@ It now rests for 10 seconds before every go, works upwards from 1.28× and stops
 
 ## Not tested
 
-- Whether the viaduct flickers on a phone. Rob hasn't said yet.
 - The new version of the spare test.
 - Landscape, and 2.0×.
 
