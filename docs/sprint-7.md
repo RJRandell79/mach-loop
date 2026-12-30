@@ -1,6 +1,6 @@
 # Sprint 7: the A470, A487 and A489
 
-30 December 2026. Branch `sprint-7-roads`. **Not yet flown on a phone.** The control is `main` with Sprint 6 merged, `342ddf2`.
+30 December 2026. Branch `sprint-7-roads`. **Meets every target on Rob's iPhone**, over one full ranked run: 59.6 fps, against 59.0 for the control. The control is `main` with Sprint 6 merged, `342ddf2`.
 
 **For the player:** real roads to follow round the loop, and something on the ground that shows how fast you're going.
 
@@ -77,9 +77,28 @@ Normal frames were compared with ones drawn at 16 times the detail, half a metre
 | Graphics settings, points message | Pass |
 | The single file, opened offline | Loads and flies, no errors |
 
+## On the iPhone
+
+Full ranked Mach Loop runs on Auto, one of each, sent by Rob on 30 December. Both finished with speed at 1.0×.
+
+| | Target | Sprint 7 | Control (Sprint 6) |
+|---|---|---|---|
+| Time | | 3:52 | 3:53 |
+| Average | 57 fps or more | 59.6 | 59.0 |
+| By the minute | | 59.8, 59.7, 59.0, 59.8 | 58.3, 59.8, 59.1, 58.8 |
+| Slowest 5% of frames | 23 ms or less | 18.1 ms | 20.1 ms |
+| Frames over 33.4 ms | 0.5% or less | 0% | 0.2% |
+| At 1.28× or sharper | 95% or more | 100% | 100% |
+| Changes of sharpness during the run | | 0 | 0 |
+
+Runs differ by about 1.5 fps, so this shows no measurable cost, not a gain.
+
+- **The roads and the dashes look fine** to Rob at this speed.
+
 ## Not tested
 
-- Any phone, and the dashes at racing speed.
+- The roads at 2.0×, where the jet covers about twice as much ground in each frame. That's harder on the dashes and on the frame rate.
+- Landscape, and any other phone.
 
 ## Going back
 
