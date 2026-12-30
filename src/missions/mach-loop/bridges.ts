@@ -1,4 +1,5 @@
-import type { ArchesPlan, ViaductPlan } from '../../terrain/bridges.ts';
+import type { ViaductPlan } from '../../terrain/bridges.ts';
+import type { ArchesPlan } from '../../terrain/stone-bridge.ts';
 
 /*
  * The two road bridges over the Dyfi at Machynlleth. Distances are in metres and heights are above sea level. docs/sprint-8.md says

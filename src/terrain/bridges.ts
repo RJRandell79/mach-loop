@@ -1,17 +1,31 @@
 import * as THREE from 'three';
 import type { Region } from '../geography/region.ts';
-import type { Land } from './land.ts';
 import { SUN } from '../weather/sun.js';
-import { litMaterial } from './material.js';
+import {
+  CONCRETE,
+  COPING,
+  Faces,
+  type Heights,
+  level,
+  PATH,
+  Path,
+  railing,
+  Sheet,
+  STEEL,
+  STONE,
+  structure,
+  TARMAC,
+  type V,
+} from './bridge-parts.ts';
+import type { Land } from './land.ts';
 import { A_ROAD, HALF, type Line } from './roads.ts';
-import { tSoil } from './textures.js';
+import { type ArchesPlan, buildArches } from './stone-bridge.ts';
 
 /*
  * Bridges, built once from a few figures when the course loads. A viaduct follows the road map's own line, wherever that is marked as
  * raised, so the road runs on to it without a step. The grass banks up to it are drawn with the ground's material, which paints the road and
  * the fields by position alone, so they carry straight on over the banks.
  */
-type Heights = [along: number, height: number][];
 
 /** Distances run along the road from the first abutment. */
 export interface ViaductPlan {
@@ -23,24 +37,8 @@ export interface ViaductPlan {
   /** Half the width of the stone or concrete face at each end. */
   abutments: [number, number];
 }
-/** A stone bridge of equal round arches. Distances run along the line from its first point. */
-export interface ArchesPlan {
-  line: [x: number, z: number][];
-  heights: Heights;
-  arches: number;
-  /** Between the parapets. */
-  width: number;
-}
 
 const FAR = 5500,
-  CONCRETE = 0,
-  STEEL = 1,
-  STONE = 2,
-  TARMAC = 3,
-  PATH = 4,
-  RING = 5,
-  LANE = 6,
-  COPING = 7,
   // Across the viaduct, from the middle of the road. East is negative and west, with the footway, is positive
   EAST = -5.6,
   WEST = 7.5,
@@ -50,151 +48,6 @@ const FAR = 5500,
   RAIL = 1.4,
   /** How far the grass banks go out for each metre down. */
   BANK = 2;
-
-type V = [number, number, number];
-/** Gathers four-cornered faces into one mesh. */
-class Faces {
-  private readonly p: number[] = [];
-  private readonly n: number[] = [];
-  private readonly a: number[] = [];
-  private readonly shade: number[] = [];
-  private readonly sun: number[] = [];
-  private readonly index: number[] = [];
-
-  /** Corners go clockwise as you look at the face. "at" is where each is on the surface, in metres, for the pattern on it. */
-  quad(
-    stuff: number,
-    corners: V[],
-    at: [number, number][],
-    shade: number | number[] = 0.92,
-    normals?: V[],
-    sun = 1,
-  ): void {
-    const [a, b, c, d] = corners,
-      first = this.p.length / 3;
-    // Across the diagonals, which still works where two corners meet
-    const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]],
-      v = [d[0] - b[0], d[1] - b[1], d[2] - b[2]],
-      n = [u[2] * v[1] - u[1] * v[2], u[0] * v[2] - u[2] * v[0], u[1] * v[0] - u[0] * v[1]],
-      long = Math.hypot(...n) || 1;
-    corners.forEach((corner, i) => {
-      this.p.push(...corner);
-      this.n.push(...(normals?.[i] ?? n.map((k) => k / long)));
-      this.a.push(...at[i], stuff);
-      this.shade.push(typeof shade === 'number' ? shade : shade[i]);
-      this.sun.push(sun);
-    });
-    this.index.push(first, first + 2, first + 1, first, first + 3, first + 2);
-  }
-
-  geometry(land: Land): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry(),
-      light: number[] = [];
-    for (let i = 0; i < this.shade.length; i++)
-      light.push(this.sun[i] && land.sunlit(this.p[i * 3], this.p[i * 3 + 1] + 2, this.p[i * 3 + 2]), this.shade[i]);
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('aAt', new THREE.Float32BufferAttribute(this.a, 3));
-    g.setAttribute('aLight', new THREE.Float32BufferAttribute(light, 2));
-    g.setIndex(this.index);
-    return g;
-  }
-}
-
-/** Gathers rows of points into a surface to be drawn with the ground's material. */
-class Sheet {
-  private readonly p: number[] = [];
-  private readonly light: number[] = [];
-  private readonly coarse: number[] = [];
-  private readonly index: number[] = [];
-
-  /** Points go from left to right as you look along the rows, with how sunny each one is. "joined" fills in from the row before. */
-  row(points: V[], sun: number[], joined: boolean): void {
-    const at = this.p.length / 3,
-      wide = points.length;
-    points.forEach((p, i) => {
-      this.p.push(...p);
-      this.light.push(sun[i], 0.92);
-      this.coarse.push(p[1], 1e9); // it has only the one level of detail
-      const a = at + i;
-      if (joined && i) this.index.push(a - wide - 1, a - wide, a, a - wide - 1, a, a - 1);
-    });
-  }
-
-  geometry(): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('aLight', new THREE.Float32BufferAttribute(this.light, 2));
-    g.setAttribute('aCoarse', new THREE.Float32BufferAttribute(this.coarse, 2));
-    g.setIndex(this.index);
-    g.computeVertexNormals();
-    return g;
-  }
-}
-
-/** Height at a distance, along straight slopes. */
-function slope(heights: Heights, t: number): number {
-  const i = Math.max(
-      1,
-      Math.min(
-        heights.length - 1,
-        heights.findIndex(([at]) => at >= t),
-      ),
-    ),
-    k = heights.findIndex(([at]) => at >= t) < 0 ? heights.length - 1 : i,
-    [a, ya] = heights[k - 1],
-    [b, yb] = heights[k];
-  return ya + ((yb - ya) * (t - a)) / (b - a);
-}
-/** The same, eased over "ease" metres each side of every corner. */
-export function level(heights: Heights, t: number, ease: number): number {
-  let sum = 0;
-  for (let i = -4; i <= 4; i++) sum += slope(heights, t + (i / 4) * ease) * (Math.abs(i) === 4 ? 0.5 : 1);
-  return sum / 8;
-}
-
-/** A line you can walk along, with corners rounded off. It runs straight on past its ends. */
-export class Path {
-  private readonly along: number[] = [];
-  constructor(
-    private readonly points: [number, number][],
-    /** The distance at the first point. */
-    from = 0,
-    private readonly round = 9,
-  ) {
-    let t = from;
-    points.forEach(([x, z], i) => {
-      if (i) t += Math.hypot(x - points[i - 1][0], z - points[i - 1][1]);
-      this.along.push(t);
-    });
-  }
-  get end(): number {
-    return this.along[this.along.length - 1];
-  }
-  private sharp(t: number): [number, number] {
-    const { along, points } = this;
-    let i = along.findIndex((v) => v > t);
-    i = i < 0 ? along.length - 1 : Math.max(1, i);
-    const k = (t - along[i - 1]) / (along[i] - along[i - 1]),
-      [a, b] = [points[i - 1], points[i]];
-    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-  }
-  /** The point "u" metres to the right of the line, and which way right is. */
-  at(t: number): { x: number; z: number; rx: number; rz: number } {
-    let [x, z, bx, bz, cx, cz] = [0, 0, 0, 0, 0, 0];
-    for (let i = -3; i <= 3; i++) {
-      const p = this.sharp(t + (i / 3) * this.round);
-      x += p[0] / 7;
-      z += p[1] / 7;
-      if (i < 0) [bx, bz] = [bx + p[0], bz + p[1]];
-      if (i > 0) [cx, cz] = [cx + p[0], cz + p[1]];
-    }
-    const [dx, dz] = [cx - bx, cz - bz],
-      l = Math.hypot(dx, dz);
-    // The way right is the way ahead turned clockwise, seen from above with north (-z) up
-    return { x, z, rx: -dz / l, rz: dx / l };
-  }
-}
 
 /** The line of the raised road, with the road on the ground at each end of it joined on. */
 export function raisedPath(lines: Line[]): Path {
@@ -239,7 +92,7 @@ export class Bridges {
     const solid = new Faces(),
       rails = new Faces();
     this.viaduct(solid, rails);
-    this.arches(solid, old);
+    buildArches(solid, region, old);
     const mesh = new THREE.Mesh(solid.geometry(land), structure());
     mesh.castShadow = mesh.receiveShadow = true;
     const fence = new THREE.Mesh(rails.geometry(land), railing()),
@@ -617,281 +470,4 @@ export class Bridges {
     }
     return sheet.geometry();
   }
-
-  /** The old bridge: walls with the arches cut out of them, a ring of dressed stone round each, and a buttress and cutwater between. */
-  private arches(solid: Faces, { line, heights, arches, width }: ArchesPlan): void {
-    const path = new Path(line, 0, 4),
-      long = path.end,
-      WALL = 0.42,
-      half = width / 2 + WALL,
-      pier = 2.3,
-      end = 1.4,
-      span = (long - end * 2 - pier * (arches - 1)) / arches,
-      r = span / 2,
-      on = (t: number, u: number, y: number): V => {
-        const q = path.at(t);
-        return [q.x + q.rx * u, y, q.z + q.rz * u];
-      },
-      road = (t: number) => level(heights, t, 5),
-      // The parapet and roadway carry on past the arches, to where the road meets the ground
-      from = heights[0][0],
-      to = heights[heights.length - 1][0],
-      foot = (t: number) =>
-        Math.min(...[-half, half].map((u) => this.region.groundAt(on(t, u, 0)[0], on(t, u, 0)[2]))) - 1.2;
-    /** A wall face on both sides, "out" from the middle, between two distances. */
-    const both = (
-      stuff: number,
-      t0: number,
-      t1: number,
-      out: number,
-      low: [number, number],
-      high: [number, number],
-      shade = 0.9,
-    ) => {
-      for (const s of [1, -1]) {
-        const [a, b, la, lb, ha, hb] =
-          s > 0 ? [t0, t1, low[0], low[1], high[0], high[1]] : [t1, t0, low[1], low[0], high[1], high[0]];
-        // The right-hand side faces right: going along the bridge, that's from far to near
-        solid.quad(
-          stuff,
-          [on(b, out * s, lb), on(a, out * s, la), on(a, out * s, ha), on(b, out * s, hb)],
-          [
-            [b, lb],
-            [a, la],
-            [a, ha],
-            [b, hb],
-          ],
-          shade,
-        );
-      }
-    };
-    /** A flat strip from "u0" out to "u1" on both sides, facing up. */
-    const ledge = (
-      stuff: number,
-      t0: number,
-      t1: number,
-      u0: number,
-      u1: number,
-      y0: number,
-      y1: number,
-      shade = 0.95,
-    ) => {
-      for (const s of [1, -1]) {
-        const [i, o] = s > 0 ? [u0, u1] : [-u1, -u0];
-        solid.quad(
-          stuff,
-          [on(t0, i, y0), on(t1, i, y1), on(t1, o, y1), on(t0, o, y0)],
-          [
-            [t0, i],
-            [t1, i],
-            [t1, o],
-            [t0, o],
-          ],
-          shade,
-        );
-      }
-    };
-    const PARAPET = 0.85,
-      n = 36;
-    for (let i = 0; i < n; i++) {
-      const [a, b] = [i, i + 1].map((k) => from + ((to - from) * k) / n),
-        [ya, yb] = [road(a), road(b)],
-        // The parapets come down to nothing at the ends
-        up = (t: number) => PARAPET * Math.min(1, (t - from) / 2.5 + 0.15, (to - t) / 2.5 + 0.15),
-        [pa, pb] = [up(a), up(b)];
-      solid.quad(
-        LANE,
-        [on(a, -width / 2, ya), on(b, -width / 2, yb), on(b, width / 2, yb), on(a, width / 2, ya)],
-        [
-          [a, -width / 2],
-          [b, -width / 2],
-          [b, width / 2],
-          [a, width / 2],
-        ],
-      );
-      both(STONE, a, b, half, [ya - 0.1, yb - 0.1], [ya + pa, yb + pb]);
-      for (const s of [1, -1]) {
-        const [q, w] = s > 0 ? [a, b] : [b, a];
-        solid.quad(
-          STONE,
-          [
-            on(q, (width / 2) * s, road(q)),
-            on(w, (width / 2) * s, road(w)),
-            on(w, (width / 2) * s, road(w) + up(w)),
-            on(q, (width / 2) * s, road(q) + up(q)),
-          ],
-          [
-            [q, 0],
-            [w, 0],
-            [w, up(w)],
-            [q, up(q)],
-          ],
-          0.85,
-        );
-      }
-      ledge(RING, a, b, width / 2, half, ya + pa, yb + pb);
-      // The stringcourse under the parapet
-      both(RING, a, b, half + 0.1, [ya - 0.28, yb - 0.28], [ya - 0.08, yb - 0.08]);
-      ledge(RING, a, b, half, half + 0.1, ya - 0.08, yb - 0.08);
-      // Wall down to the ground beyond the arches
-      for (const [t0, t1] of [
-        [a, Math.min(b, end)],
-        [Math.max(a, long - end), b],
-      ])
-        if (t0 < t1) both(STONE, t0, t1, half, [foot(t0), foot(t1)], [road(t0) - 0.1, road(t1) - 0.1]);
-    }
-    for (let i = 0; i < arches; i++) {
-      const mid = end + r + i * (span + pier),
-        crown = Math.min(road(mid - 2), road(mid + 2)) - 0.75,
-        spring = crown - r,
-        N = 14,
-        point = (k: number, rad: number): [number, number] => [
-          mid - Math.cos((k / N) * Math.PI) * rad,
-          spring + Math.sin((k / N) * Math.PI) * rad,
-        ];
-      for (let k = 0; k < N; k++) {
-        const [a, ya] = point(k, r),
-          [b, yb] = point(k + 1, r),
-          [c, yc] = point(k, r + 0.5),
-          [d, yd] = point(k + 1, r + 0.5);
-        both(STONE, a, b, half, [ya, yb], [road(a) - 0.1, road(b) - 0.1]);
-        // Dressed stones round the arch, standing out a little
-        for (const s of [1, -1]) {
-          const o = (half + 0.06) * s,
-            ring: V[] = [on(a, o, ya), on(c, o, yc), on(d, o, yd), on(b, o, yb)],
-            at: [number, number][] = [
-              [(k * Math.PI * r) / N, 0],
-              [(k * Math.PI * r) / N, 0.5],
-              [((k + 1) * Math.PI * r) / N, 0.5],
-              [((k + 1) * Math.PI * r) / N, 0],
-            ];
-          solid.quad(RING, s > 0 ? ring : [...ring].reverse(), s > 0 ? at : [...at].reverse());
-        }
-        const w = half + 0.06;
-        solid.quad(
-          STONE,
-          [on(a, w, ya), on(b, w, yb), on(b, -w, yb), on(a, -w, ya)],
-          [
-            [w, k * 0.8],
-            [w, k * 0.8 + 0.8],
-            [-w, k * 0.8 + 0.8],
-            [-w, k * 0.8],
-          ],
-          0.45,
-        );
-      }
-      // What's between this arch and the next
-      if (i === arches - 1) continue;
-      const [left, right] = [mid + r, mid + r + pier];
-      both(STONE, left, right, half, [foot(left), foot(right)], [road(left) - 0.1, road(right) - 0.1]);
-      const m = (left + right) / 2,
-        base = foot(m),
-        water = base + 1.2;
-      // A thin buttress up to the stringcourse, on a low pointed cutwater
-      both(STONE, m - 0.55, m + 0.55, half + 0.3, [base, base], [road(m) - 0.28, road(m) - 0.28]);
-      for (const s of [1, -1])
-        for (const e of [-0.55, 0.55]) {
-          const t = m + e,
-            y = road(m) - 0.28,
-            face: V[] = [
-              on(t, half * s, base),
-              on(t, (half + 0.3) * s, base),
-              on(t, (half + 0.3) * s, y),
-              on(t, half * s, y),
-            ];
-          solid.quad(STONE, e * s < 0 ? [...face].reverse() : face, [
-            [0, base],
-            [0.3, base],
-            [0.3, y],
-            [0, y],
-          ]);
-        }
-      for (const s of [1, -1])
-        for (const e of [-1, 1]) {
-          const t = m + e * pier * 0.5,
-            tip = half + 1.5,
-            low: V[] = [
-              on(t, half * s, base),
-              on(m, tip * s, base),
-              on(m, tip * s, water + 0.5),
-              on(t, half * s, water + 0.5),
-            ],
-            cap: V[] = [
-              on(t, half * s, water + 0.5),
-              on(m, tip * s, water + 0.5),
-              on(m, half * s, water + 1.2),
-              on(m, half * s, water + 1.2),
-            ],
-            flip = e * s < 0;
-          solid.quad(STONE, flip ? [...low].reverse() : low, [
-            [0, 0],
-            [1.9, 0],
-            [1.9, 2],
-            [0, 2],
-          ]);
-          solid.quad(STONE, flip ? [...cap].reverse() : cap, [
-            [0, 0],
-            [1.9, 0],
-            [1, 1.5],
-            [1, 1.5],
-          ]);
-        }
-    }
-  }
 }
-const structure = () =>
-  litMaterial(new THREE.MeshLambertMaterial(), 'bridge', {
-    uniforms: { tSoil },
-    vpars: 'attribute vec3 aAt; varying vec3 vAt, vB;',
-    vert: 'vAt = aAt; vB = position;',
-    pars: `uniform sampler2D tSoil; varying vec3 vAt, vB;
-      float band(float d, float w, float f){ return max(0., min(d+f*.5,w)-max(d-f*.5,-w))/f; }`,
-    albedo: `{
-      vec2 A = vAt.xy, f = max(vec2(.02), fwidth(A)); float stuff = floor(vAt.z+.5), fine = 1.-smoothstep(.15,.6,max(f.x,f.y));
-      vec3 far = texture2D(tSoil, vB.xz*.0043+.4).rgb; float grain = texture2D(tSoil, A*.11+vB.y*.013).r, streak = texture2D(tSoil, vec2(A.x*.21,A.y*.02)).r;
-      vec3 c;
-      if (stuff < .5 || stuff > 6.5) {
-        c = vec3(.40,.385,.355)*(.80+.40*grain)*(.86+.28*streak);
-        // The edge beams are so thin that far off they'd break up into bright dots, so they fade into the road and girders
-        if (stuff > 6.5) c = mix(c, vec3(.11,.105,.10), .8*smoothstep(.2,1.,f.y));
-      }
-      else if (stuff < 1.5) c = mix(vec3(.098,.050,.034), vec3(.140,.076,.050), streak)*(.75+.5*grain);
-      else if (stuff < 2.5 || (stuff > 4.5 && stuff < 5.5)) {
-        // Rubble in rough courses, and dressed stone round the arches
-        bool ring = stuff > 4.5; vec2 size = ring ? vec2(.34,.9) : vec2(.62,.27), g = A/size; g.x += ring ? 0. : h21(vec2(floor(g.y),3.))*7.;
-        vec2 e = abs(fract(g)-.5); float own = h21(floor(g)), joint = max(band(.5-e.x,.03,f.x/size.x), ring ? 0. : band(.5-e.y,.06,f.y/size.y));
-        c = mix(vec3(.170,.160,.150), vec3(.265,.245,.215), mix(.5,own,fine)*.6+grain*.4)*(.72+.56*grain);
-        if (ring) c *= 1.22; c *= 1.-.45*joint*fine;
-      } else {
-        float t1 = texture2D(tSoil, vB.xz*.041).r, tar = (.74+.52*t1)*(.85+.3*texture2D(tSoil, vB.xz*.0043+.4).a);
-        c = (stuff < 3.5 ? vec3(.070,.070,.075) : stuff > 5.5 ? vec3(.118,.112,.104) : vec3(.150,.146,.140))*tar;
-        if (stuff < 3.5) {
-          // The same dashes and side lines as the road at each end (see roads.ts)
-          float dash = abs(fract(A.x/9.+.5)-.5)*9., fl = max(f.x,3.), side = abs(A.y);
-          float paint = band(side,.1,f.y)*mix(band(dash,1.5,fl), .333, smoothstep(5.,9.,fl));
-          paint += band(side-SIDE,.08,f.y); c = mix(c, vec3(.52,.51,.48), min(1.,paint)*.85);
-        }
-      }
-      diffuseColor.rgb = c;
-    }`.replace('SIDE', '3.55'),
-  }) as THREE.Material;
-
-/** Galvanised posts and rails with mesh between. How much of each pixel they cover is worked out exactly, so they thin out and never flicker. */
-const railing = () =>
-  litMaterial(
-    new THREE.MeshLambertMaterial({ color: 0x8d9294, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
-    'railing',
-    {
-      vpars: 'attribute vec3 aAt; varying vec3 vAt;',
-      vert: 'vAt = aAt;',
-      pars: `varying vec3 vAt;
-        // The share of a stretch f long that's covered by bars w wide, one every "gap", with one at 0
-        float upTo(float x, float w){ return floor(x)*w+min(fract(x),w); }
-        float bars(float x, float gap, float w, float f){ x = x/gap+w/gap*.5; f = max(f/gap,.001); return (upTo(x+f*.5,w/gap)-upTo(x-f*.5,w/gap))/f; }`,
-      albedo: `{
-        vec2 f = max(vec2(.01), fwidth(vAt.xy)); float open = 1.-bars(vAt.x,2.,.10,f.x);
-        open *= 1.-bars(vAt.y-.03,.44,.06,f.y); open *= 1.-bars(vAt.x,.1,.012,f.x);
-        diffuseColor.a = (1.-open)*(1.-smoothstep(.35,1.1,f.y)); // gone by the time it's a pixel high, or it would flicker
-      }`,
-    },
-  ) as THREE.Material;

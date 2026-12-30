@@ -13,7 +13,8 @@ import { Region } from '../../src/geography/region.ts';
 import { oldBridge, viaduct } from '../../src/missions/mach-loop/bridges.ts';
 import { route } from '../../src/missions/mach-loop/course.ts';
 import info from '../../src/missions/mach-loop/data/region.json';
-import { Bridges, level, raisedPath } from '../../src/terrain/bridges.ts';
+import { level } from '../../src/terrain/bridge-parts.ts';
+import { Bridges, raisedPath } from '../../src/terrain/bridges.ts';
 import type { Land } from '../../src/terrain/land.ts';
 import { readLines, Roads } from '../../src/terrain/roads.ts';
 

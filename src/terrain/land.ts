@@ -345,7 +345,7 @@ function landMaterial(
     float rough = smoothstep(1500.,2600.,far);
     if (rough < 1.) { road = roadAt(P.xz,Px.xz,Py.xz); road.xyz *= 1.-rough; }
     road.x += rough*smoothstep(.1,.7,away)*.36;
-    // They go over water. There are no bridges to see yet
+    // They go over water, for want of a bridge. The two at Machynlleth are real ones (see bridges.ts)
     wet *= 1.-road.x;
   }
   gWet = wet; gDeep = smoothstep(0.,6.,inside); gWN = vec3(0.,1.,0.); diffuseColor.rgb = vec3(.010,.014,.013);
