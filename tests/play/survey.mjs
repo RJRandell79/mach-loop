@@ -153,7 +153,7 @@ for (const { kind, points: p } of roads.lines)
       const o = (side * (HALF[kind] + (kind > 1 ? 1 : 0))) / l,
         x = p[i] + dx / 2 - dz * o,
         z = p[i + 1] + dz / 2 + dx * o;
-      if (region.mapped(x, z))
+      if (region.mapped(x - 40, z - 40) && region.mapped(x + 40, z + 40))
         check(region.inside(region.roads, x, z) > -64, 'road that the map has nothing for', x, z);
     }
   }

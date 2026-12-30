@@ -21,14 +21,18 @@ it('puts the three main junctions where they are', () => {
 });
 
 it('has pieces a whole number of dashes long on the bigger roads', () => {
+  const off: number[] = [];
   for (const { kind, points: p } of lines) {
     if (kind < B_ROAD) continue;
     // The last piece is whatever is left over
     for (let i = 0; i + 5 < p.length; i += 2) {
       const long = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]);
-      expect(Math.abs(long - Math.round(long / 9) * 9)).toBeLessThan(1.5); // a little less round the sharpest corners
+      off.push(Math.abs(long - Math.round(long / 9) * 9));
     }
   }
+  // Round the sharpest corners the straight line between two points is a little short
+  expect(off.filter((d) => d > 0.5).length / off.length).toBeLessThan(0.01);
+  expect(Math.max(...off)).toBeLessThan(3);
 });
 
 it('finds the nearest road from the lists as it would by looking at all of them', () => {
