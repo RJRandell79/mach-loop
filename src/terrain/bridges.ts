@@ -40,6 +40,7 @@ const FAR = 5500,
   PATH = 4,
   RING = 5,
   LANE = 6,
+  COPING = 7,
   // Across the viaduct, from the middle of the road. East is negative and west, with the footway, is positive
   EAST = -5.6,
   WEST = 7.5,
@@ -368,10 +369,10 @@ export class Bridges {
       strip(TARMAC, -a.kerb, 0, a.kerb, 0, 0.95, 0, -b.kerb, b.kerb);
       strip(PATH, a.kerb, 0.1, inner, 0.1, 0.95, 0, b.kerb, inner);
       strip(PATH, outer, 0.1, -a.kerb, 0.1, 0.95, 0, outer, -b.kerb);
-      strip(CONCRETE, inner, 0.2, WEST, 0.2);
-      strip(CONCRETE, EAST, 0.2, outer, 0.2);
-      strip(CONCRETE, WEST, 0.2, WEST, -0.6);
-      strip(CONCRETE, EAST, -0.6, EAST, 0.2);
+      strip(COPING, inner, 0.2, WEST, 0.2);
+      strip(COPING, EAST, 0.2, outer, 0.2);
+      strip(COPING, WEST, 0.2, WEST, -0.6);
+      strip(COPING, EAST, -0.6, EAST, 0.2);
       // Underneath, where hardly any sky gets in
       strip(CONCRETE, WEST, -SLAB, EAST, -SLAB, under);
       const four = b.t <= river,
@@ -556,13 +557,14 @@ export class Bridges {
         p = this.road.at(t),
         y = this.height(t),
         row: [V, number][] = [];
-      // From the underside of one edge to the top of the other, with a soft rim
+      // From the underside of one edge to the top of the other. The rims are soft, or they'd flicker far off, and nearly all inside the
+      // real shadow, so that close to they don't show
       const sunny = p.rx * SUN.x + p.rz * SUN.z > 0 ? 1 : -1;
       for (const [u, soft] of [
-        [EAST, -0.6],
-        [EAST, 0.6],
-        [WEST, -0.6],
-        [WEST, 0.6],
+        [EAST, -0.5],
+        [EAST, 3],
+        [WEST, -3],
+        [WEST, 0.5],
       ]) {
         const v = Math.sign(u) === sunny ? 0.2 : -0.6;
         let [x, z] = [p.x + p.rx * u, p.z + p.rz * u];
@@ -848,7 +850,11 @@ const structure = () =>
       vec2 A = vAt.xy, f = max(vec2(.02), fwidth(A)); float stuff = floor(vAt.z+.5), fine = 1.-smoothstep(.15,.6,max(f.x,f.y));
       vec3 far = texture2D(tSoil, vB.xz*.0043+.4).rgb; float grain = texture2D(tSoil, A*.11+vB.y*.013).r, streak = texture2D(tSoil, vec2(A.x*.21,A.y*.02)).r;
       vec3 c;
-      if (stuff < .5) c = vec3(.40,.385,.355)*(.80+.40*grain)*(.86+.28*streak);
+      if (stuff < .5 || stuff > 6.5) {
+        c = vec3(.40,.385,.355)*(.80+.40*grain)*(.86+.28*streak);
+        // The edge beams are so thin that far off they'd break up into bright dots, so they fade into the road and girders
+        if (stuff > 6.5) c = mix(c, vec3(.11,.105,.10), .8*smoothstep(.2,1.,f.y));
+      }
       else if (stuff < 1.5) c = mix(vec3(.098,.050,.034), vec3(.140,.076,.050), streak)*(.75+.5*grain);
       else if (stuff < 2.5 || (stuff > 4.5 && stuff < 5.5)) {
         // Rubble in rough courses, and dressed stone round the arches
@@ -885,7 +891,7 @@ const railing = () =>
       albedo: `{
         vec2 f = max(vec2(.01), fwidth(vAt.xy)); float open = 1.-bars(vAt.x,2.,.10,f.x);
         open *= 1.-bars(vAt.y-.03,.44,.06,f.y); open *= 1.-bars(vAt.x,.1,.012,f.x);
-        diffuseColor.a = 1.-open;
+        diffuseColor.a = (1.-open)*(1.-smoothstep(.35,1.1,f.y)); // gone by the time it's a pixel high, or it would flicker
       }`,
     },
   ) as THREE.Material;
