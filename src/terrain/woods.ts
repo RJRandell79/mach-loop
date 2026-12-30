@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { TOUCH } from '../core/device.js';
 import type { Region } from '../geography/region.ts';
 import { type Edge, edges } from './fields.ts';
-import { leafMat, pineGeo } from './foliage.js';
+import { leafSheet } from './leaves.ts';
 import { litMaterial } from './material.js';
+import type { Built } from './homes.ts';
 import type { Land } from './land.ts';
-import { farBroad, farPine, hedge, nearBroad } from './shapes.ts';
+import { farBroad, farPine, FOOT, hedge, nearBroad, nearPine } from './shapes.ts';
 import type { Survey } from './survey.ts';
 import { tSoil } from './textures.js';
 
@@ -103,30 +104,36 @@ export class Woods {
   constructor(
     private readonly region: Region,
     private readonly land: Land,
-    private readonly built: (x: number, z: number) => boolean,
+    private readonly built: Built,
     private readonly survey?: Survey,
   ) {
     const uniforms = { uEye: this.eye, tSoil },
       // A patch of soil, stood on end, passes for leaves with light and shade between them
-      leafy = (scale: number) => ({
+      leafy = (scale: number, shade: string) => ({
         pars: 'uniform sampler2D tSoil;',
-        albedo: `diffuseColor.rgb *= .25+1.55*texture2D(tSoil, vec2(vLp.x+vLp.z*.7, vLp.y+vLp.z*.4)*${scale}).r;`,
+        albedo: `{ float a = texture2D(tSoil, vec2(vLp.x+vLp.z*.7, vLp.y+vLp.z*.4)*${scale}).r; diffuseColor.rgb *= ${shade}; }`,
       });
     this.solid = litMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), 'cone', {
       uniforms,
-      ...leafy(0.085),
+      ...leafy(0.16, '.12+3.4*a*a'),
       ...farSize,
     });
     this.hedging = litMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), 'leaf-hedge', {
       uniforms,
-      ...leafy(0.12),
+      ...leafy(0.12, '.25+1.55*a'),
       ...hedgeSize,
     });
-    this.leaves = litMaterial((leafMat as THREE.MeshLambertMaterial).clone(), 'leaf-far', {
-      uniforms,
-      ...nearSize,
-      normal: 'normal = normalize(vNormal);',
-    });
+    this.leaves = litMaterial(
+      new THREE.MeshLambertMaterial({
+        map: leafSheet(),
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        alphaTest: 0.42,
+        alphaToCoverage: true,
+      }),
+      'leaf-far',
+      { uniforms, ...nearSize, normal: 'normal = normalize(vNormal);' },
+    );
   }
 
   /** Plant up to "budget" plots and grow as many near ones. Returns how many are still to do. */
@@ -236,7 +243,7 @@ export class Woods {
             size = r(),
             turn = r(),
             hue = r();
-          if (region.woodsAt(px, pz) < 2 || region.isWater(px, pz)) continue;
+          if (region.woodsAt(px, pz) < 2 || region.isWater(px, pz) || built.inside(px, pz, 3)) continue;
           const y = region.groundAt(px, pz),
             broad = hue < leafy(px, pz, y);
           trees.push(
@@ -253,7 +260,7 @@ export class Woods {
         }
     if (fields) {
       const clear = (x: number, z: number) =>
-        region.woodsAt(x, z) < -3 && region.waterAt(x, z) < -4 && !region.onRoad(x, z) && !built(x, z);
+        region.woodsAt(x, z) < -3 && region.waterAt(x, z) < -4 && !region.onRoad(x, z) && !built.block(x, z);
       for (const e of edges(x0, z0, PLOT)) {
         const gap = r(),
           single = r(),
@@ -285,7 +292,7 @@ export class Woods {
               chance = r(),
               size = r(),
               w = region.waterAt(px, pz);
-            if (w < -11 || w > -3.5 || region.onRoad(px, pz) || built(px, pz) || here?.real(px, pz)) continue;
+            if (w < -11 || w > -3.5 || region.onRoad(px, pz) || built.block(px, pz) || here?.real(px, pz)) continue;
             // in clumps, not evenly
             const clump = 0.5 + 0.5 * Math.sin(px * 0.021 + 1.7 * Math.sin(pz * 0.017)) * Math.sin(pz * 0.026);
             if (chance > (clump - 0.12) * 0.75) continue;
@@ -305,7 +312,9 @@ export class Woods {
     }
     if (here) {
       const real = here.standing(x0, z0);
-      for (const { x0: ax, z0: az, x1: bx, z1: bz, tall } of real.hedges)
+      // The survey tool only knew the map's blocks, so it took some houses outside them for trees or hedges
+      for (const { x0: ax, z0: az, x1: bx, z1: bz, tall } of real.hedges) {
+        if (built.inside((ax + bx) / 2, (az + bz) / 2)) continue;
         hedges.push(
           ax,
           region.groundAt(ax, az),
@@ -316,7 +325,9 @@ export class Woods {
           sun((ax + bx) / 2, (az + bz) / 2),
           tall,
         );
+      }
       for (const { x, z, tall, wide, full } of real.trees) {
+        if (built.inside(x, z)) continue;
         // The survey gives the height and spread. It can't tell an oak from a spruce, so that's a guess: open ones are
         // broadleaved, and close-packed ones are like the woods nearby
         const turn = (x * 0.37 + z * 0.73) % 1,
@@ -326,7 +337,7 @@ export class Woods {
         // Its foot goes well into the ground, because the trees here are leafy nearly all the way down
         trees.push(
           x,
-          y - (kind === BROAD ? 0.4 + tall * 0.1 : kind === PINE ? 0.4 : 0),
+          y - (kind === BROAD ? 0.4 + tall * 0.06 : kind === PINE ? 0.4 : 0),
           z,
           1,
           Math.abs(turn),
@@ -352,7 +363,7 @@ export class Woods {
   }
 
   private grow(plot: Plot): void {
-    plot.near = this.stand(plot, pineGeo, nearBroad, this.leaves);
+    plot.near = this.stand(plot, nearPine, nearBroad, this.leaves);
     for (const m of plot.near) {
       m.receiveShadow = true;
       m.renderOrder = 1; // after everything solid, so that hidden leaves are never worked out
@@ -377,17 +388,17 @@ export class Woods {
           turn = trees[t + 4] % 1,
           kind = trees[t + 5],
           known = trees[t + 7],
-          // The shapes are 10 m tall for a conifer, 6.65 m for a broadleaf and 4.45 m for its crown alone
+          // The shapes are 10 m tall for a conifer, and 6.65 m for a broadleaf or its crown alone
           tall = known
-            ? (known * (kind === BROAD ? 1.1 : 1) + 0.4) / [10, 6.65, 4.45][kind]
+            ? (known * (kind === BROAD ? 1.06 : 1) + 0.4) / [10, 6.65, 6.65 - FOOT][kind]
             : kind === BUSH
-              ? 0.8
+              ? 0.7
               : 0.9 + ((turn * 7) % 1) * 0.35,
           wide = known ? trees[t + 8] / (kind === PINE ? 2.55 : 3.15) : kind === BROAD ? 1 : 1.25;
         this.q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, turn * 6.283);
         this.m.compose(
           // a bush is a broadleaf's crown, with the trunk below ground
-          new THREE.Vector3(trees[t], trees[t + 1] - (kind === BUSH ? 2.2 * s * tall : 0), trees[t + 2]),
+          new THREE.Vector3(trees[t], trees[t + 1] - (kind === BUSH ? FOOT * s * tall : 0), trees[t + 2]),
           this.q,
           new THREE.Vector3(s * wide, s * tall, s * wide),
         );
@@ -406,10 +417,11 @@ export class Woods {
       stand > 0.62 + v * 0.35 || v > 0.97
         ? c.setRGB(0.21 + v * 0.05, 0.15 + v * 0.03, 0.035)
         : c.setRGB(0.03 + v * 0.022, 0.062 + v * 0.026, 0.024 + v * 0.008);
-    else if (v > 0.86) c.setRGB(0.21, 0.125 + (v - 0.86) * 0.4, 0.03);
+    else if (v > 0.86) c.setRGB(0.17, 0.1 + (v - 0.86) * 0.35, 0.03);
     else c.setRGB(0.05 + v * 0.075, 0.09 + v * 0.045, 0.026);
-    // The leafy ones are multiplied by the colour of the foliage sheet, so they start out lighter
-    return solid ? c : c.multiplyScalar(3.1);
+    // The leafy ones are multiplied by the colour of the foliage sheet, dark and rather green, so they start out lighter and less so
+    const k = solid ? 0 : kind === PINE ? 4.1 : 5.3;
+    return k ? c.setRGB(c.r * k * 1.12, c.g * k, c.b * k * 1.8) : c;
   }
 
   /** A row of hedge, each piece laid along the ground from end to end. */

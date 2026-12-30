@@ -9,7 +9,8 @@ import { run } from '../../scoring/run.js';
 import { TOUCH } from '../../core/device.js';
 import { Region } from '../../geography/region.ts';
 import { Land } from '../../terrain/land.ts';
-import { buildVillages, builtUp } from '../../terrain/village.ts';
+import { builtUp, readHomes } from '../../terrain/homes.ts';
+import { Village } from '../../terrain/village.ts';
 import { loadPhotos } from '../../terrain/photos.ts';
 import { Survey } from '../../terrain/survey.ts';
 import { PLOT, Woods } from '../../terrain/woods.ts';
@@ -19,6 +20,7 @@ import { aimFrom, followCourse, markers, next, resetCourse, route } from './cour
 import buildingsUrl from './data/buildings.bin?url';
 import coverUrl from './data/cover.webp?url';
 import heightUrl from './data/height.bin?url';
+import homesUrl from './data/homes.bin?url';
 import fieldsUrl from './data/fields.webp?url';
 import ownersUrl from './data/owners.webp?url';
 import info from './data/region.json';
@@ -30,7 +32,7 @@ import { script } from './radio.ts';
 import { PAY, RANKS, RULES, WORDS } from './rules.ts';
 
 /* The Mach Loop: 50 km by 40 km of mid-Wales at its real size, flown freely */
-let region: Region, land: Land, woods: Woods, brackets: ReturnType<typeof buildBrackets>;
+let region: Region, land: Land, woods: Woods, village: Village, brackets: ReturnType<typeof buildBrackets>;
 const root = new THREE.Group();
 let settled = false;
 
@@ -54,10 +56,10 @@ const world: World = {
     ]);
     land = new Land(region, survey, photos);
     root.add(land.group);
-    const buildings = await readBytes(buildingsUrl);
-    root.add(buildVillages(region, land, buildings));
-    woods = new Woods(region, land, builtUp(buildings), survey);
-    root.add(woods.group);
+    const homes = readHomes(await readBytes(homesUrl));
+    village = new Village(region, land, homes);
+    woods = new Woods(region, land, builtUp(await readBytes(buildingsUrl), homes), survey);
+    root.add(village.group, woods.group);
     await progress();
     brackets = buildBrackets(region);
     root.add(brackets.group);
@@ -112,6 +114,7 @@ const world: World = {
       const left = land.update(eye, state.t, TOUCH ? 1 : 2);
       woods.update(eye, left > 2 ? 0.5 : 1);
     }
+    village.update(eye);
     brackets.step(pose.pos);
     state.open = 1;
   },

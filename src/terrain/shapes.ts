@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { colour, lerp, rng, TAU, Vector3 } from '../core/math.js';
+import { SHEET } from './leaves.ts';
 
 /*
  * Trees and hedges for open country, seen from a jet. The far ones are solid, with no see-through leaves, because those
@@ -62,117 +63,185 @@ export const farPine = (() => {
   return s.geometry();
 })();
 
-const CROWN = 3.9, // height of the middle of a broadleaf's crown
-  WIDE = 3.15,
-  TALL = 2.75;
-
-/** A lumpy ball of leaves, wider low down than high up, with a dark underside. */
-function crown(s: Shape, size: number, seed: number, deep: number): void {
-  const r = rng(seed),
-    centre = new Vector3(0, CROWN, 0),
-    ring = (up: number, sides: number) =>
-      Array.from({ length: sides }, (_, k) => {
-        const a = ((k + 0.5 * (up > 0 ? 1 : 0) + (r() - 0.5) * 0.35) / sides) * TAU,
-          R = size * (0.84 + r() * 0.32),
-          flat = Math.cos(up);
-        return new Vector3(
-          Math.cos(a) * flat * WIDE * R,
-          CROWN + Math.sin(up) * TALL * R,
-          Math.sin(a) * flat * WIDE * R,
-        );
-      }),
-    rings = [ring(-0.8, 6), ring(-0.12, 6), ring(0.72, 6)],
-    top = new Vector3(0.2, CROWN + TALL * size, 0),
-    under = new Vector3(0, CROWN - TALL * 0.8 * size, 0);
-  const put = (p: Point) => {
-    const n = p.clone().sub(centre).normalize(),
-      high = (p.y - CROWN) / TALL;
-    n.y += 0.35;
-    // the thick middle of the leafy clump on the foliage sheet, so a solid part looks leafy too
-    s.corner(
-      p,
-      n.normalize(),
-      0.75 + n.x * 0.09,
-      0.5 + n.z * 0.17,
-      p === under ? 0.2 : deep * lerp(0.42, 1.12, high * 0.5 + 0.5),
-    );
-  };
-  const band = (low: Point[], up: Point[]) => {
-    for (let k = 0; k < 6; k++) {
-      const a = low[k],
-        b = low[(k + 1) % 6],
-        c = up[k],
-        d = up[(k + 1) % 6];
-      for (const p of [a, c, b, b, c, d]) put(p);
-    }
-  };
-  for (let k = 0; k < 6; k++) for (const p of [under, rings[0][k], rings[0][(k + 1) % 6]]) put(p);
-  band(rings[0], rings[1]);
-  band(rings[1], rings[2]);
-  for (let k = 0; k < 6; k++) for (const p of [rings[2][k], top, rings[2][(k + 1) % 6]]) put(p);
-}
 const bark = colour('#7a6650') as THREE.Color;
-function trunk(s: Shape, sides: number, thick: number): void {
+function trunk(s: Shape, sides: number, thick: number, high = 3.4): void {
   const at = (k: number, y: number, R: number) =>
     new Vector3(Math.cos((k / sides) * TAU) * R, y, Math.sin((k / sides) * TAU) * R);
   for (let k = 0; k < sides; k++) {
     const n = at(k + 0.5, 0.1, 1).normalize(),
-      [a, b, c, d] = [at(k, -0.6, thick), at(k + 1, -0.6, thick), at(k + 1, 3, thick * 0.6), at(k, 3, thick * 0.6)];
-    for (const p of [a, c, b, a, d, c]) s.corner(p, n, 0.018, 0.965, 0.6, bark);
+      [a, b, c, d] = [
+        at(k, -0.6, thick),
+        at(k + 1, -0.6, thick),
+        at(k + 1, high, thick * 0.6),
+        at(k, high, thick * 0.6),
+      ];
+    for (const p of [a, c, b, a, d, c]) s.corner(p, n, SHEET.bark[0], SHEET.bark[1], 0.6, bark);
+  }
+}
+
+/**
+ * A spruce close to: the same height and spread as the far one, but with more skirts, and gaps between the boughs at their tips.
+ * Each skirt droops, is dark by the trunk, and is lighter where the boughs reach the light.
+ */
+export const nearPine = (() => {
+  const s = new Shape(),
+    r = rng(3),
+    TIERS = 8;
+  trunk(s, 4, 0.24, 7);
+  for (let t = 0; t < TIERS; t++) {
+    const f = t / (TIERS - 1),
+      top = lerp(2.5, 10.1, Math.pow(f, 0.94)),
+      wide = lerp(2.35, 0.5, Math.pow(f, 0.85)) * (0.9 + r() * 0.2),
+      drop = lerp(1.85, 1.7, f),
+      sides = t < 5 ? 7 : 5,
+      turn = r() * TAU,
+      light = lerp(0.72, 1.1, f),
+      apex = new Vector3(0, top, 0),
+      rim = Array.from({ length: sides }, (_, k) => {
+        const a = turn + ((k + (r() - 0.5) * 0.35) / sides) * TAU,
+          R = wide * (0.82 + r() * 0.36);
+        return new Vector3(Math.cos(a) * R, top - drop * (0.85 + r() * 0.3), Math.sin(a) * R);
+      }),
+      out = (p: Point) => new Vector3(p.x, wide * 0.7, p.z).normalize();
+    for (let k = 0; k < sides; k++) {
+      const a = rim[k],
+        b = rim[(k + 1) % sides],
+        // Each skirt shows half the boughs on the sheet, not always the same half
+        from = r() * 0.5;
+      s.corner(apex, out(a.clone().add(b)), ...SHEET.bough(0.5, 0), light * 0.42);
+      s.corner(b, out(b), ...SHEET.bough(from + 0.5, 0.99), light * 1.1);
+      s.corner(a, out(a), ...SHEET.bough(from, 0.99), light);
+    }
+  }
+  return s.geometry();
+})();
+
+/*
+ * A broadleaf's crown is three lobes, one standing over the other two, so it has hollows with shade in them and no two sides
+ * alike. The near and far trees share them. Each is x, y, z of its middle, how wide and how tall.
+ */
+const LOBES = [
+    [0.1, 4.45, 0.35, 2.3, 2.2],
+    [1.25, 3.35, -0.85, 2.0, 1.95],
+    [-1.35, 3.2, -0.55, 1.95, 1.8],
+  ],
+  TOP = 6.65;
+/** The lowest leaves. The crown alone, from here up, does for a bush. */
+export const FOOT = 1.55;
+
+/** One lobe: a rough dome, light on top and dark below and where it meets the others. */
+function lobe(s: Shape, [cx, cy, cz, wide, tall]: number[], seed: number, size: number, deep: number): void {
+  const r = rng(seed),
+    centre = new Vector3(cx, cy, cz),
+    turn = r() * TAU,
+    ring = (up: number, reach: number, twist: number) =>
+      Array.from({ length: 5 }, (_, k) => {
+        const a = turn + ((k + twist + (r() - 0.5) * 0.4) / 5) * TAU,
+          R = wide * size * reach * (0.88 + r() * 0.26);
+        return new Vector3(
+          cx + Math.cos(a) * R,
+          Math.min(TOP, Math.max(FOOT, cy + tall * size * (up + (r() - 0.5) * 0.24))),
+          cz + Math.sin(a) * R,
+        );
+      }),
+    low = ring(-0.45, 0.98, 0),
+    high = ring(0.55, 0.8, 0.5),
+    put = (p: Point, a: number, b: number) => {
+      const n = p.clone().sub(centre).normalize(),
+        open = Math.min(1, Math.hypot(p.x, (p.y - 3.4) * 1.1, p.z) / 2.9); // how near the outside of the crown
+      n.y += 0.3;
+      s.corner(
+        p,
+        n.normalize(),
+        ...SHEET.thick(a, b),
+        deep * lerp(0.35, 1, open) * lerp(0.42, 1.18, (p.y - FOOT) / (TOP - FOOT)),
+      );
+    };
+  for (let k = 0; k < 5; k++) {
+    const m = (k + 1) % 5,
+      u = r() * 0.6;
+    put(low[k], u, 0);
+    put(high[k], u + 0.18, 1);
+    put(low[m], u + 0.36, 0);
+    put(low[m], u, 0);
+    put(high[k], u + 0.18, 1);
+    put(high[m], u + 0.36, 1);
+  }
+  high[2].y = Math.min(TOP, high[2].y + tall * size * 0.45);
+  for (const k of [1, 2, 3]) {
+    put(high[0], 0.3, 0);
+    put(high[k + 1], 0.7, 0.4);
+    put(high[k], 0.5, 0.9);
   }
 }
 export const farBroad = (() => {
   const s = new Shape();
-  trunk(s, 3, 0.45);
-  crown(s, 1, 5, 1);
+  // One triangle to a side is enough of a trunk from this far
+  for (let k = 0; k < 3; k++) {
+    const at = (q: number) => new Vector3(Math.cos((q / 3) * TAU) * 0.45, -0.6, Math.sin((q / 3) * TAU) * 0.45),
+      n = at(k + 0.5)
+        .setY(0.1)
+        .normalize();
+    for (const p of [at(k), new Vector3(0, 4, 0), at(k + 1)]) s.corner(p, n, SHEET.bark[0], SHEET.bark[1], 0.6, bark);
+  }
+  LOBES.forEach((l, i) => lobe(s, l, 5 + i, 1, 1.1));
   return s.geometry();
 })();
 
-/** The same crown, smaller, with sprays of leaves all round it that break up its outline. */
+/** The same crown, smaller and darker, with sprays of leaves growing out of it that make its outline. */
 export const nearBroad = (() => {
   const s = new Shape(),
-    r = rng(23),
-    centre = new Vector3(0, CROWN, 0);
-  trunk(s, 5, 0.32);
-  crown(s, 0.8, 5, 0.62);
-  const CARDS = 16;
-  for (let i = 0; i < CARDS; i++) {
-    const up = lerp(-0.55, 0.98, (i + 0.5) / CARDS),
-      a = i * 2.39996,
+    r = rng(23);
+  trunk(s, 3, 0.32);
+  LOBES.forEach((l, i) => lobe(s, l, 5 + i, 0.66, 0.5));
+  const SPRAYS = 16;
+  for (let i = 0; i < SPRAYS; i++) {
+    const [cx, cy, cz, wide, tall] = LOBES[i % 3],
+      own = new Vector3(cx, cy, cz),
+      up = lerp(-0.4, 0.95, (Math.floor(i / 3) + r()) / 6),
+      // round the lobe, but on its outer side
+      a = Math.atan2(cz, cx) + (i % 3 === 0 ? i * 2.4 : (r() - 0.5) * 3.8),
       flat = Math.sqrt(1 - up * up),
       out = new Vector3(Math.cos(a) * flat, up, Math.sin(a) * flat),
-      middle = new Vector3(out.x * WIDE, out.y * TALL, out.z * WIDE).multiplyScalar(0.74 + r() * 0.12).add(centre),
-      face = out
+      along = new Vector3(-Math.sin(a), 0, Math.cos(a)).applyAxisAngle(out, (r() - 0.5) * 1.6),
+      // Neither flat against the crown, which looks like a cabbage, nor straight out of it, which can't be seen from in front
+      rise = out
         .clone()
-        .add(new Vector3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(0.9))
+        .multiplyScalar(lerp(0.65, 0.35, Math.max(0, up)))
+        .add(new Vector3(0, 0.4 * (1 - Math.abs(up)), 0))
+        .add(
+          out
+            .clone()
+            .cross(along)
+            .multiplyScalar(0.65 * (r() < 0.5 ? -1 : 1)),
+        )
         .normalize(),
-      side = new Vector3(0, 1, 0)
-        .cross(face)
-        .normalize()
-        .applyAxisAngle(face, (r() - 0.5) * 2.4),
-      light = 0.8 + r() * 0.35,
-      rise = face.clone().cross(side),
-      half = 1.25 + r() * 0.35;
+      side = along.addScaledVector(rise, -along.dot(rise)).normalize(),
+      foot = own
+        .clone()
+        .add(new Vector3(out.x * wide, out.y * tall, out.z * wide).multiplyScalar(lerp(0.3, 0.62, Math.max(0, up)))),
+      long = 1.95 + r() * 0.35,
+      half = 1.5 + r() * 0.3,
+      light = 0.85 + r() * 0.35;
     for (const [x, y] of [
-      [-1, -1],
-      [1, -1],
+      [-1, 0],
+      [1, 0],
       [1, 1],
-      [-1, -1],
+      [-1, 0],
       [1, 1],
       [-1, 1],
     ]) {
-      const p = middle
+      const p = foot
           .clone()
           .addScaledVector(side, x * half)
-          .addScaledVector(rise, y * half * 0.9),
-        n = p.clone().sub(centre).normalize();
+          .addScaledVector(rise, y * long),
+        n = p.clone().sub(own).normalize();
       n.y += 0.35;
       s.corner(
         p,
         n.normalize(),
-        0.75 + x * 0.25,
-        0.5 + y * 0.5,
-        light * lerp(0.5, 1.12, (p.y - CROWN) / TALL / 2 + 0.5),
+        ...SHEET.spray((x + 1) / 2, y),
+        light * lerp(0.62, 1.15, Math.min(1, Math.max(0, (p.y - FOOT) / 5))) * (y ? 1 : 0.6),
       );
     }
   }

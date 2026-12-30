@@ -414,7 +414,9 @@ input[type='range']::-moz-range-thumb {
   grid-column: 1/-1;
   height: 4px;
   border-radius: 2px;
-  background: var(--line);
+  /* dark with a pale edge, so the empty part shows against bright cloud as well as dark hills */
+  background: rgba(34, 20, 30, 0.42);
+  box-shadow: 0 0 0 1px rgba(255, 236, 214, 0.26);
   overflow: hidden;
 }
 #gee u {
@@ -515,6 +517,18 @@ input[type='range']::-moz-range-thumb {
     0 1px 3px rgba(30, 10, 16, 0.75),
     0 1px 14px rgba(30, 10, 16, 0.9);
   font-variant-numeric: tabular-nums;
+}
+/* Out of a run the buttons are back, and maybe the radio too, so keep below them and any hint */
+body:not(.racing) #pops:not(.near) {
+  top: calc(env(safe-area-inset-top) + 226px);
+}
+body:not(.racing) #radio.on ~ #pops:not(.near) {
+  top: calc(env(safe-area-inset-top) + 298px);
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  body:not(.racing) #radio.on ~ #pops:not(.near) {
+    top: calc(env(safe-area-inset-top) + 250px);
+  }
 }
 #pops p {
   margin: 0;
