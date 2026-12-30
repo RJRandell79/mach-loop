@@ -102,7 +102,7 @@ The fixed run was the quicker one, so it had the harder job, and it kept its mot
 
 The spare test, which works the phone flat out for five minutes, finished at 17:42. The Sprint 8 run began about five minutes later, and the Sprint 7 run came last.
 
-**The bridges don't explain most of it.** What each version draws was compared every 250 m. From about 0:05 to 2:20, and again from about 3:20 to the last marker, the bridges are hidden and both versions draw exactly the same shapes. Yet Sprint 8 was 3.9 fps slower in the second minute, and both falls in sharpness came in that last stretch. A phone still warm from the spare test is the likeliest reason. The fixed run fits that, but both the build and the phone's state had changed by then, so it doesn't prove which one mattered.
+**The bridges don't explain most of it.** What each version draws was compared every 250 m. From about 0:30 to 2:30, and again from about 3:25 to the last marker, the bridges are hidden and both versions draw exactly the same shapes. Yet Sprint 8 was 3.9 fps slower in the second minute, and both falls in sharpness came in that last stretch. A phone still warm from the spare test is the likeliest reason. The fixed run fits that, but both the build and the phone's state had changed by then, so it doesn't prove which one mattered.
 
 **One real fault turned up, now fixed.** Three of the bridges' shaders weren't prepared until the viaduct first came into view, about 20 seconds before the start line, and a phone can stop for a moment to do that. They're now prepared behind the loading screen. `graphics.mjs` checks that nothing is left to prepare anywhere round the loop, and fails on the first build.
 

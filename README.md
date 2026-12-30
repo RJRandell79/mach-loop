@@ -77,7 +77,7 @@ Along the valleys of the Mach Loop, the hedges, trees and field shapes are real 
 
 The title screen offers three settings. **Auto** draws less when frames run late and works its way back up when they don't. On a touch screen it goes no higher than 1.28×, which an iPhone can hold. **Performance** starts lower, for a steady frame rate. **Quality** is the sharpest, 1.6× on a phone, and never gives way. The rules are in `core/quality.ts`.
 
-**Stats** on the title, `P` in flight or `?stats` in the address shows the frame rate, drawing size, draw calls and active effects. Pause or finish a run for a summary of the whole flight. [Sprint 1](docs/sprint-1.md) explains how to test on a phone.
+**Stats** on the title, `P` in flight or `?stats` in the address shows the frame rate, drawing size, draw calls and active effects. Pause or finish a run for a summary of the whole flight. [Finding stutters](docs/stutter.md) says how to read it. [Sprint 1](docs/sprint-1.md) explains how to test on a phone.
 
 ## Checks
 
