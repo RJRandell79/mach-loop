@@ -34,9 +34,9 @@ export const sky = new THREE.Mesh(
       float land = mix(1., smoothstep(-.05,.45,q.y), uSea)*uHills;
       r1 = (.035 + .10*fb(q*5.+20.))*land-(1.-land)*.01; r2 = (.012 + .085*fb(q*9.+60.))*land-(1.-land)*.01;
     }
-    col = mix(col, mix(hz, vec3(.34,.20,.17), .16), smoothstep(.0016, -.0016, d.y-r1));
-    col = mix(col, mix(hz, vec3(.30,.17,.14), .24), smoothstep(.0016, -.0016, d.y-r2));
-    col = mix(col, hz, smoothstep(.03, -.02, d.y));
+    col = mix(col, mix(hz, vec3(.34,.20,.17), .16), (1.-smoothstep(-.0016,.0016,d.y-r1)));
+    col = mix(col, mix(hz, vec3(.30,.17,.14), .24), (1.-smoothstep(-.0016,.0016,d.y-r2)));
+    col = mix(col, hz, (1.-smoothstep(-.02,.03,d.y)));
     gl_FragColor = vec4(col, 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

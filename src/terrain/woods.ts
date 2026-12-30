@@ -64,6 +64,8 @@ const leafy = (x: number, z: number, y: number) => {
   const stand = Math.sin(x * 0.0043 + 1.4 * Math.sin(z * 0.0031 + 2)) + Math.sin(z * 0.0052 + 0.7);
   return y > 190 ? 0.02 : stand > 0.55 ? 0.85 : 0.1;
 };
+/** What's after the decimal point, from 0 to 1 for negative numbers too. */
+const fraction = (v: number) => v - Math.floor(v);
 /** Whether the ground on both sides of an invented field edge is surveyed. */
 const bothSides = (survey: Survey, { x0, z0, x1, z1 }: Edge) => {
   const x = (x0 + x1) / 2,
@@ -338,7 +340,11 @@ export class Woods {
         const turn = (x * 0.37 + z * 0.73) % 1,
           y = region.groundAt(x, z),
           kind =
-            tall < 3.6 ? BUSH : full > 0.7 && (x * 0.61 + z * 0.29) % 1 > Math.max(0.6, leafy(x, z, y)) ? PINE : BROAD;
+            tall < 3.6
+              ? BUSH
+              : full > 0.7 && fraction(x * 0.61 + z * 0.29) > Math.max(0.6, leafy(x, z, y))
+                ? PINE
+                : BROAD;
         // Its foot goes well into the ground, because the trees here are leafy nearly all the way down
         trees.push(
           x,

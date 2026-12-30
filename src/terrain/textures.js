@@ -49,7 +49,7 @@ export const tRock = {
 export const tSoil = {
   value: bake(`
   #define SLOPE 20.
-  vec2 ht(vec2 u){ float f=fb(u,5.); vec3 a=vor(u*26.,vec2(26.)), b=vor(u*71.,vec2(71.)); float p=step(.90,a.z)*smoothstep(.40,.20,a.x)*(.4+6.*(a.z-.9)), q=step(.80,b.z)*smoothstep(.42,.15,b.x)*(.3+3.5*(b.z-.8)), gr=fb(u+.8,31.);
+  vec2 ht(vec2 u){ float f=fb(u,5.); vec3 a=vor(u*26.,vec2(26.)), b=vor(u*71.,vec2(71.)); float p=step(.90,a.z)*(1.-smoothstep(.20,.40,a.x))*(.4+6.*(a.z-.9)), q=step(.80,b.z)*(1.-smoothstep(.15,.42,b.x))*(.3+3.5*(b.z-.8)), gr=fb(u+.8,31.);
     float s=smoothstep(.30,.70,fb(u+.5,11.)); return vec2(f*.60+gr*.22+p*.20+q*.10+.06,s); }`),
 };
 export const tWave = {

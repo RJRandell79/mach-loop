@@ -106,7 +106,7 @@ export const sheetU = { uT: { value: 0 }, uP: { value: 0 }, uC: { value: new THR
     uniforms: sheetU,
     vertexShader: `varying vec2 vU; varying float vL; attribute float aL; void main(){ vU=uv; vL=aL; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `uniform float uT,uP; uniform vec3 uC; varying vec2 vU; varying float vL; ${NOISE} void main(){ vec2 p=vec2(vU.x*7.+vL*3.7,vU.y*3.2-uT*7.5+vL*5.); float n=pn(p,4096.)*.55+pn(p*vec2(2.3,2.1)+7.,4096.)*.3+pn(p*vec2(5.1,4.3)+3.,4096.)*.15;
-    float edge=smoothstep(0.,.10,vU.y)*smoothstep(1.,.42,vU.y)*smoothstep(0.,.14,vU.x)*smoothstep(1.,.82,vU.x), a=edge*smoothstep(.66-uP*.42,.86-uP*.18,n+.10*(1.-vU.y))*uP; if(a<.005) discard; gl_FragColor=vec4(uC*(.86+.3*n),a*(.62-.14*vL)); }`,
+    float edge=smoothstep(0.,.10,vU.y)*(1.-smoothstep(.42,1.,vU.y))*smoothstep(0.,.14,vU.x)*(1.-smoothstep(.82,1.,vU.x)), a=edge*smoothstep(.66-uP*.42,.86-uP*.18,n+.10*(1.-vU.y))*uP; if(a<.005) discard; gl_FragColor=vec4(uC*(.86+.3*n),a*(.62-.14*vL)); }`,
   });
 for (const s of [1, -1])
   for (let l = 0; l < 3; l++) {

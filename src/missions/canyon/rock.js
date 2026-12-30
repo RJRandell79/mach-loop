@@ -102,7 +102,7 @@ export const rockMat = litMaterial(new THREE.MeshLambertMaterial(), 'rock2', {
   vec3 rock = beds*(.52+1.0*A.r)*(.60+.84*B.r)*mix(.55,1.,A.a)*mix(.62,1.,B.a);
   float st = texture2D(tRock, vec2(P.z*.0232+P.x*.019, P.y*.0021)).r, st2 = texture2D(tRock, vec2(P.z*.0074+P.x*.006, P.y*.0011+.5)).r;
   rock *= mix(1., .52, smoothstep(.52,.72,st)*smoothstep(.40,.62,st2)*side);                  // dark varnish running down the faces
-  rock = mix(rock, rock*vec3(1.16,1.06,.92)+.018, smoothstep(.52,.30,st)*.5*side);
+  rock = mix(rock, rock*vec3(1.16,1.06,.92)+.018, (1.-smoothstep(.30,.52,st))*.5*side);
 
   float veg = smoothstep(.30,.85,s2.a*.6+s1.a*.55), low = 1.-smoothstep(5.,13.,P.y+(s2.r-.5)*8.), top = smoothstep(.985,1.02,vS);
   vec3 rubble = mix(beds, vec3(.30,.18,.105), .45)*(.45+1.05*s1.r);
