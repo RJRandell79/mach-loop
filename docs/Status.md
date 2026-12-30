@@ -1,6 +1,6 @@
 # Where things stand
 
-30 December 2026. `main` has everything up to Sprint 7. [Sprint 8](sprint-8.md), the bridges at Machynlleth, is waiting in pull request #11 for a run on Rob's iPhone.
+30 December 2026. `main` has everything up to Sprint 7. [Sprint 8](sprint-8.md), the bridges at Machynlleth, is waiting in pull request #11. Its first run on Rob's iPhone missed two targets, straight after a test that heats the phone, and a fixed build needs flying from a cool start.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -48,7 +48,7 @@ The heaviest place is the forest near Esgairgeiliog: about 670k triangles, and 2
 - Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, sessions longer than one run, and any phone but Rob's have never been tested.
 - Auto sometimes starts a flight below 1.28×, then climbs back within seconds. Nobody knows why yet.
 - Apart from the two bridges at Machynlleth in Sprint 8, roads cross rivers flat, on the water.
-- How much Rob's iPhone has to spare isn't known, because the game stops at 60 frames a second. Sprint 8 adds a page that measures it.
+- How much Rob's iPhone has to spare isn't known, because the game stops at 60 frames a second. The first try at measuring it, in Sprint 8, was too uneven to use but gave no sign of any. Plan as if there's none.
 - Trees, hedges, buildings and bridges can't be hit.
 - Field colours are made up, and so is everything about a building except its shape, size and place.
 - **Before any public release:** the F-15 model was AI-generated from a reference whose source isn't known, and the pilot's voice was built on one with its own terms. See Credits in the [README](../README.md).

@@ -90,7 +90,7 @@ node tests/play/loop.mjs               # the Mach Loop: the autopilot gets round
 node tests/play/ghost.mjs [out]        # the ghost must follow the recorded run. Give a folder to save pictures
 node tests/play/look.mjs out chase:41500   # take pictures anywhere along the loop
 node tests/play/session.mjs            # every screen, with real taps and keys
-node tests/play/graphics.mjs           # graphics settings, the read-out, and memory after moving between runs
+node tests/play/graphics.mjs           # graphics settings, the read-out, memory after moving between runs, and that every shader is ready before the flight
 node tests/play/places.mjs out         # the same three moments of the Mach Loop, to compare versions
 node tests/play/survey.mjs             # the real hedges, trees and roads against the map: on field edges, and clear of water and buildings
 node tests/play/messages.mjs           # the points message keeps clear of the buttons and radio, on three screen sizes
