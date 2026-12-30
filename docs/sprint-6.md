@@ -1,6 +1,6 @@
 # Sprint 6: real houses and better trees
 
-30 December 2026. Branch `sprint-6-trees-and-buildings`. **Not yet flown on a phone.** The control is `main` with Sprint 5 merged, `c101611`.
+30 December 2026. Branch `sprint-6-trees-and-buildings`. **Meets every target on Rob's iPhone**, over one full ranked run: 59.2 fps, against 58.7 for the control. The control is `main` with Sprint 5 merged, `c101611`.
 
 **For the player:** villages you can recognise, and trees that look like trees, with no more to draw than before.
 
@@ -85,9 +85,28 @@ This shows that what's there is real. It doesn't count what was missed.
 
 Contrast at the Dinas Mawddwy marker slips from 2.3 to 2.1, but more of the marker shows, because the big sheds no longer hide its foot.
 
+## On the iPhone
+
+Full ranked Mach Loop runs on Auto, one of each, sent by Rob on 30 December. Both were much faster than earlier test runs, which took 3:22 to 3:32.
+
+| | Target | Sprint 6 | Control (Sprint 5) |
+|---|---|---|---|
+| Time | | 2:30 | 2:12 |
+| Speed setting at the end | | 2.0× | 1.95× |
+| Average | 57 fps or more | 59.2 | 58.7 |
+| By the minute | | 59.2, 59.2, 59.1 | 58.8, 58.8 |
+| Slowest 5% of frames | 23 ms or less | 19.1 ms | 20.1 ms |
+| Frames over 33.4 ms | 0.5% or less | 0.1% | 0.3% |
+| At 1.28× or sharper | 95% or more | 100% | 100% |
+| Changes of sharpness during the run | | 0 | 0 |
+
+- **The two runs weren't matched.** The control's was 18 seconds quicker, so it had the harder job. Runs also differ by about 1.5 fps. This shows no sign of a cost, not a gain.
+- Auto turned motion blur off at 2:06 in the control's run, at 51 fps. In the Sprint 6 run it turned blur on at 0:06 and kept it.
+
 ## Not tested
 
-- Any phone, and flicker in the leaves, windows and roofs while moving.
+- Flicker in the leaves, windows and roofs while moving. Rob hasn't said either way.
+- Landscape, and any other phone.
 
 ## Going back
 
