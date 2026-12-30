@@ -103,9 +103,10 @@ Full ranked Mach Loop runs on Auto, one of each, sent by Rob on 30 December. Bot
 - **The two runs weren't matched.** The control's was 18 seconds quicker, so it had the harder job. Runs also differ by about 1.5 fps. This shows no sign of a cost, not a gain.
 - Auto turned motion blur off at 2:06 in the control's run, at 51 fps. In the Sprint 6 run it turned blur on at 0:06 and kept it.
 
+- **No flicker or shimmer** that Rob could see.
+
 ## Not tested
 
-- Flicker in the leaves, windows and roofs while moving. Rob hasn't said either way.
 - Landscape, and any other phone.
 
 ## Going back
