@@ -1,0 +1,106 @@
+# Sprint 8: the bridges at Machynlleth
+
+30 December 2026. Branch `sprint-8-dyfi-bridges`. **Not yet flown on a phone.** The control is `main` with Sprint 7 merged, `94ddc78`.
+
+**For the player:** the A487 viaduct, a real landmark, crosses your path about 200 m after the Machynlleth marker.
+
+**Left alone:** flight, scoring, controls, camera, saved scores, `height.bin`, `cover.webp`, the river, hedges and markers, the sky and light, and the look of the Canyon Run.
+
+**Left out:** traffic, every other bridge, and crashing into these two. You can fly through them.
+
+## What changed
+
+| Change | Where |
+|---|---|
+| The A487 viaduct, 722 m on 20 spans, with its columns, girders, railings, footway and grass banks | `terrain/bridges.ts`, `terrain/bridge-parts.ts` |
+| Pont ar Ddyfi, the old stone bridge, 64 m on five arches, and the lane that runs to it | `terrain/stone-bridge.ts` |
+| Their measurements | `missions/mach-loop/bridges.ts` |
+| Roads can be marked as raised on a bridge, so they aren't painted on the ground underneath | `tools/prepare_roads.py`, `terrain/roads.ts` |
+| Trees in the survey get the right mix of species everywhere | `terrain/woods.ts` |
+| 31 uses of `smoothstep` with its edges the wrong way round put right | nine files |
+| A phone page that finds how much sharper the picture could be | `tests/phone` |
+
+**How it works.** Both bridges are one mesh, built once when the course loads. The viaduct follows the map's own line for the A487. Its banks are drawn with the ground's own material, so the road and fields carry on over them without a join. Hills hide both bridges for most of the loop, and then they aren't drawn at all.
+
+**Its shadow.** The game only draws real shadows within 190 m of the jet, so from further off the viaduct seemed to float. A strip of ground with the sunlight turned off now lies where the shadow falls.
+
+## What's real, and what isn't
+
+The laser survey was flown before the viaduct opened in February 2024, so nothing on it could be measured. Its figures come from the published design, [chapter 2 of the 2017 environmental statement](https://www.llyw.cymru/sites/default/files/publications/2017-11/a487-bont-dyfi-newydd-datganiad-amgylcheddol-cyf-1-pennod-2-y-prosiect.pdf) and [appendix 10.3](https://www.llyw.cymru/sites/default/files/publications/2017-11/a487-bont-dyfi-newydd-datganiad-amgylchfyd-cyfnod-3-atodiad-10.3-gdr.pdf). What was built may differ.
+
+**The viaduct**
+
+- **From the map:** its course.
+- **From the design:** the spans (74 m over the river, 50 m, sixteen of 34 m and two of 27 m), road heights (17.3 m above sea level at the north end and 12.5 m at the south), lane and footway widths, brown steel girders, pairs of round columns, and stone facing at the north end. The game's ground agrees with the design's levels at both ends to within about half a metre.
+- **Estimated:** how thick the columns are and how far apart, how deep the girders are over the river, and the shape of the end walls and railings.
+- **Simplified:** the two piers by the river stand square to the road. The real ones are skewed by 30°.
+
+**The old bridge**
+
+- **From the laser survey:** its line, its length and the height of the road and parapets, metre by metre.
+- **From [its listing](https://cadwpublic-api.azurewebsites.net/reports/listedbuilding/FullReport?id=8506):** five round arches, thin buttresses between them and low pointed cutwaters.
+- **Estimated:** five equal arches. The modern steelwork in two of them is left out.
+
+A Google Street View picture was used only to see roughly how the viaduct looks. No picture of either bridge is in the game.
+
+## Before and after
+
+| | Before | After |
+|---|---|---|
+| On the run, coming up to the viaduct | ![](sprint-8/approach-before.jpg) | ![](sprint-8/approach-after.jpg) |
+| On the run, just before crossing it | ![](sprint-8/over-before.jpg) | ![](sprint-8/over-after.jpg) |
+| The viaduct from the south | ![](sprint-8/viaduct-before.jpg) | ![](sprint-8/viaduct-after.jpg) |
+| Where it crosses the river | ![](sprint-8/river-before.jpg) | ![](sprint-8/river-after.jpg) |
+| On to it from Machynlleth | ![](sprint-8/deck-before.jpg) | ![](sprint-8/deck-after.jpg) |
+| Pont ar Ddyfi | ![](sprint-8/stone-bridge-before.jpg) | ![](sprint-8/stone-bridge-after.jpg) |
+
+## The two fixes
+
+- **Trees.** The sum that picks a surveyed tree's species went wrong wherever its position came out negative, which is about a third of the loop. Those trees could only be broadleaves. Few looked wrong: at 28 places round the loop, between none and about 150 of the trees in view have changed.
+- **`smoothstep`.** The shader language doesn't say what happens when its edges are given backwards. It has worked on everything tried so far, but another phone's chip needn't agree. The 30 canyon pictures match the original exactly as closely as the control's do, and a unit test now stops it coming back.
+
+## Cost
+
+| Round the whole loop | Control | Now |
+|---|---|---|
+| Triangles, most, in the forest | 669k | 669k |
+| Draw calls, most | 257 | 257 |
+| Triangles, coming up to the viaduct | 393k | 408k |
+| Draw calls there | 208 | 215 |
+| Single-file build | 8.5 MB | 8.5 MB |
+
+- The software renderer takes 0.5 to 4% longer near the viaduct. **This doesn't predict an iPhone.**
+- No new textures. The ground still uses 14, and an iPhone allows 16.
+- Loading takes the same time, to within what it varies by.
+- After five laps, shapes settle four above the control's, which are the four parts of the bridges. Textures and script time are the same.
+
+## Does it flicker?
+
+Normal frames were compared with ones drawn at 16 times the detail, half a metre apart, with the game's own edge smoothing. Three things were fixed because of it: the railings, the pale edge of the deck and the rim of the shadow now all fade when they're too thin to draw cleanly.
+
+**The viaduct is still the thing to watch.** From 1.2 km to 500 m before the crossing its error is about twice that of other edges as strong, because it's a long thin line with bright columns. By 200 m it's about the same. Only a real flight will show whether that's noticeable.
+
+## How much has the phone got to spare?
+
+The game never asks for more than 60 frames a second, so a good result can't show how much is left. `node tests/phone/build.mjs` now also makes `dist-single/spare-test.html`. It flies past the viaduct and through the heaviest forest at 1.28×, 1.6×, 1.9×, 2.2× and 2.6×, and reports the sharpest that still meets the targets. It takes about five minutes.
+
+## Tests
+
+| Check | Result |
+|---|---|
+| Unit tests | 78 pass, 7 of them new |
+| Canyon pictures, 30, and flights, 11 | Same results as the control |
+| `loop.mjs`, ghost and every screen | Output identical to the control |
+| `survey.mjs`: hedges, trees and roads against the map | Everything stands where it should |
+| Marker contrast | Identical, but for one pixel at one marker |
+| Graphics settings, points message | Pass |
+| The single file, opened offline | Loads and flies, no errors |
+
+## Not tested
+
+- **Any phone.** It needs a full ranked Mach Loop run on Auto, beside one of Sprint 7 on the same day at a similar speed. The targets are on the [status page](Status.md).
+- Landscape, and 2.0×.
+
+## Going back
+
+Revert the pull request. Nothing saved has changed.
