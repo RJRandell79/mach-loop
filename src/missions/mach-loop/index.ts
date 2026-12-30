@@ -24,6 +24,7 @@ import ownersUrl from './data/owners.webp?url';
 import info from './data/region.json';
 import plantsUrl from './data/survey.bin?url';
 import surveyed from './data/survey.json';
+import wildUrl from './data/wild.webp?url';
 import { drawMap, prepareMap } from './map.ts';
 import { script } from './radio.ts';
 import { PAY, RANKS, RULES, WORDS } from './rules.ts';
@@ -48,7 +49,7 @@ const world: World = {
     region = await Region.load(info, heightUrl, coverUrl);
     await progress();
     const [survey, photos] = await Promise.all([
-      Survey.load(surveyed, PLOT, plantsUrl, fieldsUrl, ownersUrl),
+      Survey.load(surveyed, PLOT, { plants: plantsUrl, fields: fieldsUrl, owners: ownersUrl, wild: wildUrl }),
       loadPhotos(),
     ]);
     land = new Land(region, survey, photos);

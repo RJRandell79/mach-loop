@@ -60,11 +60,17 @@ for (let i = 0; i + 8 <= raw.length; i += 8)
     wide: raw[i + 5] / 2,
     turn: (raw[i + 6] / 255) * Math.PI,
   });
-const near = houses.filter(
-    (h) => h.x > info.west - 100 && h.z > info.north - 100 && h.x < info.west + 5100 && h.z < info.north + 5100,
-  ),
+const grid = new Map(),
+  cell = (x, z) => `${Math.floor(x / 100)},${Math.floor(z / 100)}`;
+for (const h of houses)
+  for (const a of [-100, 0, 100])
+    for (const b of [-100, 0, 100]) {
+      const k = cell(h.x + a, h.z + b);
+      grid.set(k, [...(grid.get(k) || []), h]);
+    }
+const place = new Map(survey.tiles.map((t, n) => [String(t), n])),
   indoors = (x, z) =>
-    near.some((h) => {
+    (grid.get(cell(x, z)) || []).some((h) => {
       const dx = x - h.x,
         dz = z - h.z,
         c = Math.cos(h.turn),
@@ -73,12 +79,15 @@ const near = houses.filter(
     }),
   /** Metres from the nearest drawn field edge, as the ground shader reads it. */
   fromEdge = (x, z) => {
-    const n = fields.width,
-      u = ((x - info.west) / info.size) * n - 0.5,
-      v = ((z - info.north) / info.size) * n - 0.5,
+    const i = Math.floor((x - info.west) / info.tile),
+      j = Math.floor((z - info.north) / info.tile),
+      n = place.get(`${i},${j}`);
+    if (n === undefined) return Infinity;
+    const u = ((x - info.west) / info.tile - i) * 250 + 2.5,
+      v = ((z - info.north) / info.tile - j) * 250 + 2.5,
       c = Math.floor(u),
       r = Math.floor(v),
-      at = (a, b) => fields.bytes[Math.min(n - 1, Math.max(0, r + b)) * n + Math.min(n - 1, Math.max(0, c + a))];
+      at = (a, b) => fields.bytes[(Math.floor(n / 16) * 256 + r + b) * fields.width + (n % 16) * 256 + c + a];
     const fu = u - c,
       fv = v - r;
     return (((at(0, 0) * (1 - fu) + at(1, 0) * fu) * (1 - fv) + (at(0, 1) * (1 - fu) + at(1, 1) * fu) * fv) / 255) * 42;
@@ -96,9 +105,13 @@ const bad = {},
     wrong++;
     (bad[what] ??= []).push([Math.round(x), Math.round(z)]);
   };
-for (let z = info.north - 100; z < info.north + info.size + 200; z += 200)
-  for (let x = info.west - 100; x < info.west + info.size + 200; x += 200) {
-    const plot = survey.standing(Math.floor(x / 200) * 200, Math.floor(z / 200) * 200);
+const across = survey.tiles.map(([i]) => i),
+  down = survey.tiles.map(([, j]) => j),
+  from = (list, start) => Math.floor((start + Math.min(...list) * info.tile) / 200) * 200,
+  to = (list, start) => start + (Math.max(...list) + 1) * info.tile;
+for (let z = from(down, info.north); z < to(down, info.north); z += 200)
+  for (let x = from(across, info.west); x < to(across, info.west); x += 200) {
+    const plot = survey.standing(x, z);
     for (const h of plot.hedges) {
       hedges++;
       long += Math.hypot(h.x1 - h.x0, h.z1 - h.z0);
