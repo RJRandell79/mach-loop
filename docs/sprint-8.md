@@ -1,6 +1,6 @@
 # Sprint 8: the bridges at Machynlleth
 
-30 December 2026. Branch `sprint-8-dyfi-bridges`. **Not ready to merge.** The first run on Rob's iPhone missed two targets, in unfair conditions, and a fixed build is waiting to be flown. The control is `main` with Sprint 7 merged, `94ddc78`.
+30 December 2026. Branch `sprint-8-dyfi-bridges`. **Meets every target on Rob's iPhone.** Waiting for his go-ahead to merge. The control is `main` with Sprint 7 merged, `94ddc78`.
 
 **For the player:** the A487 viaduct, a real landmark, crosses your path about 200 m after the Machynlleth marker.
 
@@ -82,22 +82,27 @@ Normal frames were compared with ones drawn at 16 times the detail, half a metre
 
 ## On the iPhone
 
-**The first run missed two of the four targets, so this isn't ready to merge.** Full ranked Mach Loop runs on Auto, sent by Rob on 30 December. Both finished with speed at 1.0×.
+**The fixed build meets all four targets.** Full ranked Mach Loop runs on Auto, flown by Rob on 30 December.
 
-| | Target | Sprint 8, first build | Control (Sprint 7) |
-|---|---|---|---|
-| Finished at | | 17:51 | 17:55 |
-| Time | | 3:53 | 3:53 |
-| Average | 57 fps or more | 57.0 | 59.4 |
-| By the minute | | 57.0, 56.0, 58.8, 56.3 | 59.8, 59.9, 58.6, 59.0 |
-| Slowest 5% of frames | 23 ms or less | **23.1 ms** | 18.1 ms |
-| Frames over 33.4 ms | 0.5% or less | 0.1% | 0.2% |
-| At 1.28× or sharper | 95% or more | **88.3%** | 100% |
-| Sharpness | | Began at 0.75×, reached 1.28× at 0:09, then fell at 3:35 and 3:44 | 1.28× throughout |
+| | Target | Sprint 8, fixed | Sprint 8, first build | Control (Sprint 7) |
+|---|---|---|---|---|
+| Finished at | | 20:29 | 17:51 | 17:55 |
+| Time | | 3:31 | 3:53 | 3:53 |
+| Speed setting at the end | | 1.1× | 1.0× | 1.0× |
+| Average | 57 fps or more | 59.3 | 57.0 | 59.4 |
+| By the minute | | 59.5, 59.5, 58.8, 59.5 | 57.0, 56.0, 58.8, 56.3 | 59.8, 59.9, 58.6, 59.0 |
+| Slowest 5% of frames | 23 ms or less | 19.1 ms | **23.1 ms** | 18.1 ms |
+| Frames over 33.4 ms | 0.5% or less | 0.1% | 0.1% | 0.2% |
+| At 1.28× or sharper | 95% or more | 100% | **88.3%** | 100% |
+| Changes of sharpness | | 0 | 5 | 0 |
 
-**It wasn't a fair comparison.** The spare test, which works the phone flat out for five minutes, finished at 17:42. The Sprint 8 run began about five minutes later, and the Sprint 7 run came last.
+The fixed run was the quicker one, so it had the harder job, and it kept its motion blur on from 0:04 to the end.
 
-**The bridges don't explain most of it.** What each version draws was compared every 250 m. From about 0:05 to 2:20, and again from about 3:20 to the last marker, the bridges are hidden and both versions draw exactly the same shapes. Yet Sprint 8 was 3.9 fps slower in the second minute, and both falls in sharpness came in that last stretch. A phone still warm from the spare test is the likeliest reason, but this doesn't prove it.
+### Why the first run was slower
+
+The spare test, which works the phone flat out for five minutes, finished at 17:42. The Sprint 8 run began about five minutes later, and the Sprint 7 run came last.
+
+**The bridges don't explain most of it.** What each version draws was compared every 250 m. From about 0:05 to 2:20, and again from about 3:20 to the last marker, the bridges are hidden and both versions draw exactly the same shapes. Yet Sprint 8 was 3.9 fps slower in the second minute, and both falls in sharpness came in that last stretch. A phone still warm from the spare test is the likeliest reason. The fixed run fits that, but both the build and the phone's state had changed by then, so it doesn't prove which one mattered.
 
 **One real fault turned up, now fixed.** Three of the bridges' shaders weren't prepared until the viaduct first came into view, about 20 seconds before the start line, and a phone can stop for a moment to do that. They're now prepared behind the loading screen. `graphics.mjs` checks that nothing is left to prepare anywhere round the loop, and fails on the first build.
 
@@ -124,7 +129,7 @@ It now rests for 10 seconds before every go, works upwards from 1.28× and stops
 
 ## Not tested
 
-- **The fixed build, on any phone.** It needs a full ranked Mach Loop run on Auto from a cool start.
+- Whether the viaduct flickers on a phone. Rob hasn't said yet.
 - The new version of the spare test.
 - Landscape, and 2.0×.
 

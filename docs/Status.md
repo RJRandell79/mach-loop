@@ -1,6 +1,6 @@
 # Where things stand
 
-30 December 2026. `main` has everything up to Sprint 7. [Sprint 8](sprint-8.md), the bridges at Machynlleth, is waiting in pull request #11. Its first run on Rob's iPhone missed two targets, straight after a test that heats the phone, and a fixed build needs flying from a cool start.
+30 December 2026. `main` has everything up to Sprint 7. [Sprint 8](sprint-8.md), the bridges at Machynlleth, is waiting in pull request #11. It meets every target on Rob's iPhone and is waiting for his go-ahead.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
