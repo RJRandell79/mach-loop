@@ -1,6 +1,6 @@
 # The Mach Loop run: design
 
-28 December 2026. Stage 2. The flying was agreed the same day; the rest are my calls, marked for change after a first flight.
+28 December 2026. Stage 2. **Built.** The flying was agreed the same day; the rest are my calls, marked for change after a first flight.
 
 ## What you play
 

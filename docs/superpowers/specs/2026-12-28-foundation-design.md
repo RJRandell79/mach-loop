@@ -1,6 +1,6 @@
 # Mach Loop: foundation design
 
-28 December 2026. Status: **approved 28 December 2026. Stage 1 built.** Covers stage 1 in full and fixes the shape stage 2 will plug into.
+28 December 2026. Status: **approved 28 December 2026. Stages 1 and 2 are built, and so is the ghost from stage 3.** [Status](../../Status.md) has the latest. Covers stage 1 in full and fixes the shape stage 2 will plug into.
 
 ## Why
 
