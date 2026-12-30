@@ -61,7 +61,7 @@ The surveyed ground along the three A roads is smoothest right under the mapped 
 
 Each line is drawn by exactly how much of a pixel it covers, so it fades with distance and doesn't break up.
 
-Normal frames were compared with ones drawn at 16 times the detail, half a metre apart, at three places by the A470 and A487. The road's error between frames was no more than that of the ground round it, 2.5 to 7 shades of 255 against 2.5 to 10.
+Normal frames were compared with ones drawn at 16 times the detail, half a metre apart, at four places by the A470 and A487. The road's error between frames was about the same as that of the ground round it at two of them, and smaller at the other two: 2.5 to 7.6 shades of 255, against 2.5 to 16.4.
 
 **The dashes are the exception to watch.** At racing speed the jet covers 4 to 7 m a frame, close to the 9 m between dashes, so they may seem to crawl or stand still, like wheels on film. They're softened along the road to help. Only a real flight will show whether that's enough.
 
@@ -73,7 +73,7 @@ Normal frames were compared with ones drawn at 16 times the detail, half a metre
 | Canyon pictures, 30, and flights, 11 | Identical to the control |
 | `loop.mjs`, ghost and every screen | Output identical to the control |
 | `survey.mjs`: hedges, trees and roads against the map | Everything stands where it should |
-| Marker contrast | Within 0.03 of the control, or better |
+| Marker contrast | Within 0.04 of the control, or better |
 | Graphics settings, points message | Pass |
 | The single file, opened offline | Loads and flies, no errors |
 
