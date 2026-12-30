@@ -217,6 +217,8 @@ export class Bridges {
   private readonly road: Path;
   private readonly middle = new THREE.Vector2();
   private readonly length: number;
+  /** A point every 8 m, from the foot of one bank to the foot of the other. */
+  private readonly along: { x: number; z: number }[] = [];
 
   constructor(
     private readonly region: Region,
@@ -227,6 +229,8 @@ export class Bridges {
   ) {
     this.road = raisedPath(lines);
     this.length = plan.spans.reduce((a, b) => a + b, 0);
+    for (let t = plan.heights[0][0]; t <= plan.heights[plan.heights.length - 1][0]; t += 8)
+      this.along.push(this.road.at(t));
     const solid = new Faces(),
       rails = new Faces();
     this.viaduct(solid, rails);
@@ -256,10 +260,11 @@ export class Bridges {
   /** Whether the viaduct or its banks take up this spot, with room to work round them. Nothing tall can grow there. */
   taken(x: number, z: number): boolean {
     if (Math.hypot(x - this.middle.x, z - this.middle.y) > this.length) return false;
-    const { heights } = this.plan;
-    for (let t = heights[0][0]; t <= heights[heights.length - 1][0]; t += 8) {
-      const p = this.road.at(t);
-      if (Math.hypot(x - p.x, z - p.z) < 13) return true;
+    const { along } = this;
+    for (let i = 0; i < along.length;) {
+      const off = Math.hypot(x - along[i].x, z - along[i].z) - 13;
+      if (off < 0) return true;
+      i += Math.max(1, Math.floor(off / 8)); // the ones between are too far off to matter
     }
     return false;
   }
