@@ -8,6 +8,7 @@ import type { Mission, World } from '../../core/types.ts';
 import { run } from '../../scoring/run.js';
 import { TOUCH } from '../../core/device.js';
 import { Region } from '../../geography/region.ts';
+import { Bridges } from '../../terrain/bridges.ts';
 import { Land } from '../../terrain/land.ts';
 import { builtUp, onRoad, readHomes } from '../../terrain/homes.ts';
 import { readLines, Roads } from '../../terrain/roads.ts';
@@ -17,6 +18,7 @@ import { Survey } from '../../terrain/survey.ts';
 import { PLOT, Woods } from '../../terrain/woods.ts';
 import { showEvening } from '../../weather/valley.ts';
 import { buildBrackets } from './brackets.ts';
+import { oldBridge, viaduct } from './bridges.ts';
 import { aimFrom, followCourse, markers, next, resetCourse, route } from './course.ts';
 import buildingsUrl from './data/buildings.bin?url';
 import coverUrl from './data/cover.webp?url';
@@ -34,7 +36,12 @@ import { script } from './radio.ts';
 import { PAY, RANKS, RULES, WORDS } from './rules.ts';
 
 /* The Mach Loop: 50 km by 40 km of mid-Wales at its real size, flown freely */
-let region: Region, land: Land, woods: Woods, village: Village, brackets: ReturnType<typeof buildBrackets>;
+let region: Region,
+  land: Land,
+  woods: Woods,
+  village: Village,
+  bridges: Bridges,
+  brackets: ReturnType<typeof buildBrackets>;
 const root = new THREE.Group();
 let settled = false;
 
@@ -61,8 +68,20 @@ const world: World = {
     root.add(land.group);
     const homes = readHomes(await readBytes(homesUrl)).filter((h) => !onRoad(h, (x, z) => roads.clear(x, z)));
     village = new Village(region, land, homes);
-    woods = new Woods(region, land, builtUp(await readBytes(buildingsUrl), homes), roads, survey);
-    root.add(village.group, woods.group);
+    bridges = new Bridges(region, land, roads.lines, viaduct, oldBridge);
+    const built = builtUp(await readBytes(buildingsUrl), homes),
+      taken = (x: number, z: number) => bridges.taken(x, z);
+    woods = new Woods(
+      region,
+      land,
+      {
+        inside: (x, z, room) => built.inside(x, z, room) || taken(x, z),
+        block: (x, z) => built.block(x, z) || taken(x, z),
+      },
+      roads,
+      survey,
+    );
+    root.add(village.group, bridges.group, woods.group);
     await progress();
     brackets = buildBrackets(region);
     root.add(brackets.group);
@@ -118,6 +137,7 @@ const world: World = {
       woods.update(eye, left > 2 ? 0.5 : 1);
     }
     village.update(eye);
+    bridges.update(eye);
     brackets.step(pose.pos);
     state.open = 1;
   },

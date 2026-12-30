@@ -32,7 +32,7 @@ export const waterMat = new THREE.ShaderMaterial({
       vec2 p = vLp.xz; float fd = exp(-dist*.0045), mid = smoothstep(2.,6.,vW.y);
       vec2 q1 = texture2D(tWave,(p-fl*5.).yx*vec2(.012,.030)).gb-.5, q2 = texture2D(tWave,(p-fl*3.4).yx*vec2(.044,.071)+.4).gb-.5, q3 = texture2D(tWave,(p-fl*7.).yx*vec2(.13,.17)+.7).gb-.5;
       vec2 sl = (q1.yx*.16+q2.yx*.20*(.35+.65*fd)+q3.yx*.20*fd)*(.55+.75*mid);
-      vec2 jw = vWp.xz-uJet.xz, jd = vec2(jw.x*uDir.y-jw.y*uDir.x, dot(jw,uDir)); float low = smoothstep(26.,8.,uJet.y), aft = max(-jd.y,0.), arm = abs(jd.x)-(1.6+aft*.12), wake = low*(exp(-arm*arm*.35)+.55*exp(-jd.x*jd.x*.06))*smoothstep(2.,-8.,jd.y)*exp(-aft*.013);
+      vec2 jw = vWp.xz-uJet.xz, jd = vec2(jw.x*uDir.y-jw.y*uDir.x, dot(jw,uDir)); float low = (1.-smoothstep(8.,26.,uJet.y)), aft = max(-jd.y,0.), arm = abs(jd.x)-(1.6+aft*.12), wake = low*(exp(-arm*arm*.35)+.55*exp(-jd.x*jd.x*.06))*(1.-smoothstep(-8.,2.,jd.y))*exp(-aft*.013);
       sl += wake*vec2(sin(jd.x*2.+uTime*30.), cos(jd.y*1.6))*.18;
       vec3 N = normalize(vec3(sl.x,1.,sl.y)), Rf = reflect(-V,N); Rf.y = abs(Rf.y)+.015; Rf = normalize(Rf);
       // Where does the reflected ray meet the canyon wall, and which layer is there?
@@ -42,10 +42,10 @@ export const waterMat = new THREE.ShaderMaterial({
       vec3 skyc = mix(hazeCol(Rf), vec3(.30,.24,.36), smoothstep(.05,.7,Rf.y)), refl = mix(wall, skyc, smoothstep(.92,1.10,S+(tone-.5)*.1));
       refl = mix(refl, hazeCol(Rf), 1.-exp(-min(t,1500.)*.0009));
       float F = .045+.955*pow(clamp(1.-dot(N,V),0.,1.),4.2);
-      vec3 body = mix(vec3(.020,.042,.034), vec3(.135,.108,.060), smoothstep(5.2,.4,vW.y))*(.40+.95*vW.z);
+      vec3 body = mix(vec3(.020,.042,.034), vec3(.135,.108,.060), (1.-smoothstep(.4,5.2,vW.y)))*(.40+.95*vW.z);
       vec3 col = mix(body, refl, clamp(F,0.,.95));
       float gl = pow(max(dot(Rf, ${glslVec3(DISC)}),0.), 420.); col += vec3(1.,.60,.28)*gl*8.*vW.z;
-      float edge = smoothstep(.85,.05,vW.y+(q2.x*2.+q1.y)*1.1), ch = texture2D(tWave,(p-fl*4.).yx*vec2(.05,.12)).r;
+      float edge = (1.-smoothstep(.05,.85,vW.y+(q2.x*2.+q1.y)*1.1)), ch = texture2D(tWave,(p-fl*4.).yx*vec2(.05,.12)).r;
       float foam = edge*smoothstep(.42,.70,ch)*.65 + wake*smoothstep(.45,.75,ch+wake*.35)*1.2;
       col = mix(col, vec3(.60,.52,.45)*(.30+.80*vW.z), clamp(foam,0.,1.)*(.25+.7*fd));
       gl_FragColor = vec4(col,1.);

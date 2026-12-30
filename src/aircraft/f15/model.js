@@ -144,10 +144,10 @@ export async function loadModel() {
     float lum = dot(diffuseColor.rgb, vec3(.333));
     float glass = step(2.7,vLp.z)*step(vLp.z,6.6)*step(abs(vLp.x),.6)*smoothstep(.86,.93,vLp.y + .10*(vLp.z-5.)*step(vLp.z,5.) - .02);
     float sill = vLp.y + .10*(vLp.z-5.)*step(vLp.z,5.);
-    glass *= max(max(smoothstep(.62,.78,lum), smoothstep(.16,.07,lum)), smoothstep(1.03,1.07,sill)*smoothstep(3.32,3.40,vLp.z)*smoothstep(6.05,5.85,vLp.z));
-    float bow = smoothstep(.075,.055,abs(vLp.z-5.12-(vLp.y-.93)*.50)) + smoothstep(.05,.035,abs(vLp.z-3.42));
+    glass *= max(max(smoothstep(.62,.78,lum), (1.-smoothstep(.07,.16,lum))), smoothstep(1.03,1.07,sill)*smoothstep(3.32,3.40,vLp.z)*(1.-smoothstep(5.85,6.05,vLp.z)));
+    float bow = (1.-smoothstep(.055,.075,abs(vLp.z-5.12-(vLp.y-.93)*.50))) + (1.-smoothstep(.035,.05,abs(vLp.z-3.42)));
     glass *= 1.-clamp(bow,0.,1.);
-    float hot = smoothstep(-6.9,-7.15,vLp.z)*step(abs(vLp.x),1.36)*smoothstep(.34,.22,lum);
+    float hot = (1.-smoothstep(-7.15,-6.9,vLp.z))*step(abs(vLp.x),1.36)*(1.-smoothstep(.22,.34,lum));
     // Two-tone grey camouflage; tanks, missiles and hot metal are left plain
     float cam = pn(vec2(vLp.x*.40+vLp.y*.33+23.2, vLp.z*.34+vLp.y*.22+40.), 512.)*.85 + pn(vec2(vLp.x*.85+3.1, vLp.z*.62+vLp.y*.5+80.), 512.)*.15;
     float stores = max(step(2.5,abs(vLp.x))*step(vLp.y,.30), max(step(1.53,abs(vLp.x))*step(vLp.y,-.45), step(abs(vLp.x),.5)*step(vLp.y,-.56)*step(vLp.z,1.2)));

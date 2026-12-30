@@ -27,7 +27,7 @@ const dust = new THREE.LineSegments(
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     uniforms: dustU,
-    vertexShader: `attribute float aE; uniform vec3 uC,uV; varying float vA; const vec3 B=vec3(80.,46.,150.); void main(){ vec3 p=mod(position*B-uC,B)-B*.5; float d=length(p); vA=(1.-aE)*smoothstep(75.,30.,d)*smoothstep(7.,18.,d); p+=uC-uV*aE; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+    vertexShader: `attribute float aE; uniform vec3 uC,uV; varying float vA; const vec3 B=vec3(80.,46.,150.); void main(){ vec3 p=mod(position*B-uC,B)-B*.5; float d=length(p); vA=(1.-aE)*(1.-smoothstep(30.,75.,d))*smoothstep(7.,18.,d); p+=uC-uV*aE; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     fragmentShader: `uniform float uO; varying float vA; void main(){ gl_FragColor=vec4(vec3(1.,.78,.55),clamp(vA,0.,1.)*uO); }`,
   }),
 );

@@ -108,11 +108,11 @@ const material = (uEye: { value: THREE.Vector2 }, detail: boolean) =>
         vec3 slate = mix(vec3(.066,.068,.082), vec3(.10,.094,.10), vHome.z);
         if (vHome.y > .5 && vHome.y < 1.5) slate = vHome.z < .5 ? vec3(.15,.155,.16) : vec3(.075,.10,.085);
         else if (vHome.y > 1.5 && vHome.z < .6) slate = mix(vec3(.13,.135,.13), vec3(.27,.27,.25), fract(vHome.z*7.));
-        diffuseColor.rgb = slate*(.62+.95*grain)*(1.+.16*line*smoothstep(.5,.1,blur));
+        diffuseColor.rgb = slate*(.62+.95*grain)*(1.+.16*line*(1.-smoothstep(.1,.5,blur)));
       } else if (vPart > 1.5 && vPart < 2.5) {
         diffuseColor.rgb = mix(vec3(.17,.12,.10), diffuseColor.rgb, .4)*(.6+.8*grain);
       } else {
-        float foot = smoothstep(1.4, 0., vAt.y);
+        float foot = (1.-smoothstep(0.,1.4,vAt.y));
         diffuseColor.rgb *= (.74+.55*grain)*(1.-.35*foot);
         if (vHome.y < .5) {
           // Windows about 3 m apart along the wall and one to a floor, none within half a metre of a corner
@@ -121,12 +121,12 @@ const material = (uEye: { value: THREE.Vector2 }, detail: boolean) =>
           bool door = floor(storey) < 1. && own > .72;
           vec2 p = vec2((fract(u)-.5)*vAt.z*2./n, (fract(storey)-(door ? .4 : .56))*2.6), half_ = door ? vec2(.46,1.02) : vec2(.52,.62);
           vec2 d = abs(p)-half_;
-          float gap = max(d.x, d.y), soft = max(.03, blur*.5), glass = smoothstep(soft, -soft, gap+.09), frame = smoothstep(soft, -soft, gap);
+          float gap = max(d.x, d.y), soft = max(.03, blur*.5), glass = (1.-smoothstep(-soft,soft,gap+.09)), frame = (1.-smoothstep(-soft,soft,gap));
           float there = step(storey, floors)*step(0., storey)*step(vPart, .5);
           vec3 pane = door ? mix(vec3(.05,.09,.07), vec3(.16,.05,.04), step(.86,own)) : vec3(.035,.045,.062);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62,.60,.56), frame*there*.8);
           diffuseColor.rgb = mix(diffuseColor.rgb, pane, glass*there);
-        } else if (vHome.y < 1.5) diffuseColor.rgb *= 1.+.14*sin(vAt.x*6.)*smoothstep(.5,.1,blur);
+        } else if (vHome.y < 1.5) diffuseColor.rgb *= 1.+.14*sin(vAt.x*6.)*(1.-smoothstep(.1,.5,blur));
       }
     }`,
   });

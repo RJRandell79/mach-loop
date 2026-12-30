@@ -32,5 +32,10 @@
     { "name": "Esgairgeiliog", "at": [275370, 305916] },
     { "name": "Pantperthog", "at": [274927, 303980] }
   ],
-  "buildingsWithin": 3500
+  "buildingsWithin": 3500,
+  "raised": [{ "road": "A487", "from": [-99.1, 5981.8], "to": [-581.3, 6511.1] }],
+  "extra": [
+    { "kind": 0, "points": [[-582.2, 6126.4], [-581.2, 6117]] },
+    { "kind": 0, "points": [[-587.2, 6055], [-588.2, 6045]] }
+  ]
 }

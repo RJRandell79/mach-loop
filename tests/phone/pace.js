@@ -1,18 +1,26 @@
 /* Finds what makes frames late on this device. Put into the test build by build.mjs, and never part of the game.
    It flies the same stretch at normal speed, over and over, with one thing changed each time, and counts the frames that
-   never came. build.mjs makes two pages of it: one by the river, about the phone, and one through the forest at
-   Esgairgeiliog, the heaviest part of the loop, about the trees. The cost test draws flat out, which keeps the chip at full speed; in the game it can slow down between frames. */
+   never came. build.mjs makes three pages of it: one by the river, about the phone, one through the forest at
+   Esgairgeiliog, the heaviest part of the loop, about the trees, and one that draws both that forest and the viaduct at
+   Machynlleth sharper and sharper until the phone can't keep up. The game never asks for more than 60 frames a second, so
+   without that there's no telling how much a phone has to spare. The cost test draws flat out, which keeps the chip at full speed; in the game it can slow down between frames. */
 (() => {
   const FOREST = window.PACE === 'forest',
+    SPARE = window.PACE === 'spare',
     PLACE = FOREST ? 'Esgairgeiliog' : 'Machynlleth',
-    BEFORE = FOREST ? 1500 : 5600,
-    SPEED = FOREST ? 1.4 : 1,
-    SCALE = FOREST ? 1.28 : 1.6,
-    TITLE = FOREST ? 'Mach Loop forest test' : 'Mach Loop pace test',
+    BEFORE = FOREST || SPARE ? 1500 : 5600,
+    SPEED = FOREST || SPARE ? 1.4 : 1,
+    SCALE = FOREST || SPARE ? 1.28 : 1.6,
+    TITLE = SPARE ? 'Mach Loop spare test' : FOREST ? 'Mach Loop forest test' : 'Mach Loop pace test',
     quick = new URLSearchParams(location.search).has('quick'),
     SETTLE = quick ? 0.2 : 1.5,
-    SECONDS = quick ? 5 : 8,
-    ROUNDS = quick ? 1 : 3;
+    SECONDS = quick ? 5 : SPARE ? 6 : 8,
+    ROUNDS = quick ? 1 : 3,
+    /** The spare test lets the phone cool between goes, or the sharp ones would slow down whatever comes after them. */
+    REST = quick ? 0.2 : 10,
+    GOES = quick ? 1 : 2,
+    /** The same targets as a whole run. */
+    keepsUp = (goes) => goes.some((v) => v.fps >= 57 && v.slow <= 23);
   const box = document.createElement('div');
   box.innerHTML = `<pre></pre><button type="button">Start</button>`;
   box.style.cssText =
@@ -33,7 +41,7 @@
     if (window.__game.mission.id !== 'mach-loop') await window.__game.openRun('mach-loop');
     text.textContent =
       TITLE +
-      '\n\nTakes about four minutes and flies by itself. Turn off Low Power Mode, unplug the phone, then leave it alone until the table appears.';
+      `\n\nTakes ${SPARE ? 'up to seven' : 'about four'} minutes and flies by itself. Let the phone cool for 15 minutes first. Turn off Low Power Mode, unplug the phone, then leave it alone until the table appears.`;
     button.hidden = false;
   }
 
@@ -100,12 +108,23 @@
       'No glow': [() => (bloom.enabled = false), () => (bloom.enabled = true)],
       'Waiting, 1.28×': [() => (composer.render = timed), () => (composer.render = render)],
     };
-    const parts = FOREST ? forest : river;
-    const begin = () => {
+    // The same few seconds in two places, first timing the chip at the size the game uses, then sharper and sharper
+    const SIZES = [1.28, 1.6, 1.9, 2.2, 2.6].filter((s) => s <= devicePixelRatio),
+      spare = Object.fromEntries(
+        [
+          ['Viaduct', 'Machynlleth'],
+          ['Forest', 'Esgairgeiliog'],
+        ].flatMap(([name, place]) => [
+          [`Waiting, ${name}`, [() => (composer.render = timed), () => (composer.render = render), place]],
+          ...SIZES.map((s) => [`${name} ${s.toFixed(2)}×`, [() => size(s), () => size(SCALE), place]]),
+        ]),
+      );
+    const parts = SPARE ? spare : FOREST ? forest : river;
+    const begin = (place = PLACE) => {
       G.showTitle(false);
       G.setManual(false, true);
       G.setSpeed(SPEED);
-      G.startLine(G.world.gates.find((g) => g.name === PLACE).s - BEFORE);
+      G.startLine(G.world.gates.find((g) => g.name === place).s - BEFORE);
       G.emit('cut');
       G.setCam('chase');
       G.tick(1 / 60);
@@ -141,25 +160,40 @@
     document.body.append(note);
     const names = Object.keys(parts),
       out = Object.fromEntries(names.map((n) => [n, []]));
+    const go = async (name, label) => {
+      parts[name][0]();
+      begin(parts[name][2]);
+      const gaps = await fly(`${label}: ${name}`);
+      parts[name][1]();
+      const total = gaps.reduce((a, b) => a + b, 0),
+        sorted = [...gaps].sort((a, b) => a - b);
+      out[name].push({
+        fps: (gaps.length / total) * 1000,
+        slow: sorted[Math.floor(gaps.length * 0.95)],
+        long: gaps.filter((g) => g > 25).length / gaps.length,
+        chip: chip.length ? middle(chip) : 0,
+      });
+      chip.length = 0;
+    };
     size(SCALE);
     try {
-      for (let round = 0; round < ROUNDS; round++)
+      let beaten = '';
+      for (const name of SPARE ? names : []) {
+        const place = parts[name][2];
+        if (beaten === place) continue;
+        for (let n = 0; n < GOES; n++) {
+          note.textContent = 'Resting';
+          await wait(REST * 1000);
+          await go(name, 'Go ' + (n + 1));
+        }
+        // Once it falls behind there's nothing to learn from anything sharper
+        if (!name.startsWith('Waiting') && !keepsUp(out[name])) beaten = place;
+      }
+      for (let round = 0; !SPARE && round < ROUNDS; round++)
         for (let i = 0; i < names.length; i++) {
           // A different order each round, so that nothing always follows the same thing. 7 goes round 9 or 10 names without repeating
           const name = names[(i * 7 + round * 4) % names.length];
-          parts[name][0]();
-          begin();
-          const gaps = await fly(`${round * names.length + i + 1} of ${ROUNDS * names.length}: ${name}`);
-          parts[name][1]();
-          const total = gaps.reduce((a, b) => a + b, 0),
-            sorted = [...gaps].sort((a, b) => a - b);
-          out[name].push({
-            fps: (gaps.length / total) * 1000,
-            slow: sorted[Math.floor(gaps.length * 0.95)],
-            long: gaps.filter((g) => g > 25).length / gaps.length,
-            chip: chip.length ? middle(chip) : 0,
-          });
-          chip.length = 0;
+          await go(name, `${round * names.length + i + 1} of ${ROUNDS * names.length}`);
         }
     } finally {
       note.remove();
@@ -172,16 +206,17 @@
     button.hidden = true;
     try {
       const out = await measure(),
-        all = Object.entries(out),
+        all = Object.entries(out).filter(([, r]) => r.length),
         lines = [
           `${TITLE}, ${innerWidth} × ${innerHeight}`,
-          `${SECONDS} seconds each, ${ROUNDS} times. Middle result.`,
+          `${SECONDS} seconds each, ${SPARE ? GOES + ' times. The slower go' : ROUNDS + ' times. Middle result'}.`,
           '',
           ' '.repeat(18) + '   fps  slow5%  >25ms',
         ];
       for (const [name, r] of all) {
         if (name.startsWith('Waiting')) continue;
-        const mid = (k) => middle(r.map((v) => v[k]));
+        const values = (k) => r.map((v) => v[k]),
+          mid = (k) => (!SPARE ? middle(values(k)) : k === 'fps' ? Math.min(...values(k)) : Math.max(...values(k)));
         lines.push(
           name.padEnd(18) +
             mid('fps').toFixed(1).padStart(6) +
@@ -189,9 +224,24 @@
             `${(mid('long') * 100).toFixed(1)}%`.padStart(7),
         );
       }
-      lines.push('', 'fps in each round, to show heat:');
+      if (SPARE) {
+        lines.push('', 'Sharpest that keeps up (the game uses 1.28×):');
+        for (const place of ['Viaduct', 'Forest']) {
+          let best = 0;
+          for (const [name, r] of all) {
+            if (name.startsWith(place) && keepsUp(r)) best = parseFloat(name.slice(place.length));
+          }
+          lines.push(
+            place.padEnd(18) +
+              (best
+                ? `${best.toFixed(2)}×, ${((best / SCALE) ** 2).toFixed(1)} times the pixels`
+                : 'not even 1.28×. Is it still warm?'),
+          );
+        }
+      }
+      lines.push('', `fps in each ${SPARE ? 'go' : 'round'}, to show heat:`);
       for (const [name, r] of all) lines.push(name.padEnd(18) + r.map((v) => v.fps.toFixed(1).padStart(6)).join(''));
-      lines.push('', 'Milliseconds to finish drawing, in each round,', 'at the pace of the game:');
+      lines.push('', `Milliseconds to finish drawing, in each ${SPARE ? 'go' : 'round'},`, 'at the pace of the game:');
       for (const [name, r] of all)
         if (name.startsWith('Waiting'))
           lines.push(name.slice(9).padEnd(18) + r.map((v) => v.chip.toFixed(1).padStart(6)).join(''));

@@ -1,6 +1,6 @@
 # Where things stand
 
-30 December 2026. `main` has everything up to Sprint 7, plus this page. No pull request is waiting.
+30 December 2026. `main` has everything up to [Sprint 8](sprint-8.md), the bridges at Machynlleth. No pull request is waiting.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -47,8 +47,9 @@ The heaviest place is the forest near Esgairgeiliog: about 670k triangles, and 2
 
 - Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, sessions longer than one run, and any phone but Rob's have never been tested.
 - Auto sometimes starts a flight below 1.28×, then climbs back within seconds. Nobody knows why yet.
-- Roads cross rivers flat, on the water. There are no bridges on the Mach Loop.
-- Trees, hedges and buildings can't be hit.
+- Apart from the two bridges at Machynlleth in Sprint 8, roads cross rivers flat, on the water.
+- How much Rob's iPhone has to spare isn't known, because the game stops at 60 frames a second. The first try at measuring it, in Sprint 8, was too uneven to use but gave no sign of any. Plan as if there's none.
+- Trees, hedges, buildings and bridges can't be hit.
 - Field colours are made up, and so is everything about a building except its shape, size and place.
 - **Before any public release:** the F-15 model was AI-generated from a reference whose source isn't known, and the pilot's voice was built on one with its own terms. See Credits in the [README](../README.md).
 
@@ -57,6 +58,6 @@ The heaviest place is the forest near Esgairgeiliog: about 670k triangles, and 2
 Suggested, not agreed:
 
 1. **Results that show where to improve.** Points won or lost on each stretch against your best run. The game already saves the score at every marker, but the results screen doesn't use it.
-2. Simple bridges where the A roads cross rivers, then a few lorries.
+2. A few lorries on the A roads, and simple bridges where they cross other rivers.
 
 Longer-term ideas are in the [foundation design](superpowers/specs/2026-12-28-foundation-design.md): other places, other aircraft, training and landings.

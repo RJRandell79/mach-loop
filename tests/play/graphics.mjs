@@ -114,6 +114,25 @@ for (const l of seen['mach-loop']) assert.equal(l.air, 'layered');
 assert.equal(seen.canyon[0].sun, 'ffae66');
 assert.notEqual(seen['mach-loop'][0].sun, 'ffae66');
 step('each run keeps its own light and air, and four round trips leave nothing behind');
+// Everything must be ready before the flight. A phone stops for a moment to prepare a shader the first time it's needed
+const prepared = await page.evaluate(() => {
+  const G = window.__game,
+    { renderer } = G,
+    before = renderer.info.programs.length,
+    late = [];
+  G.showTitle(false);
+  G.setManual(false, true);
+  for (let s = G.world.route.start; s < G.world.route.length - 200; s += 500) {
+    const n = renderer.info.programs.length;
+    G.startLine(s);
+    G.emit('cut');
+    G.tick(1 / 60);
+    if (renderer.info.programs.length > n) late.push(s);
+  }
+  return { before, late };
+});
+assert.deepEqual(prepared.late, []);
+step(`all ${prepared.before} shaders are ready before the flight, right round the Mach Loop`);
 assert.deepEqual(errors, []);
 await chrome.close();
 console.log('Graphics settings work');
