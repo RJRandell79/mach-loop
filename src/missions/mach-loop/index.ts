@@ -9,7 +9,8 @@ import { run } from '../../scoring/run.js';
 import { TOUCH } from '../../core/device.js';
 import { Region } from '../../geography/region.ts';
 import { Land } from '../../terrain/land.ts';
-import { builtUp, readHomes } from '../../terrain/homes.ts';
+import { builtUp, onRoad, readHomes } from '../../terrain/homes.ts';
+import { readLines, Roads } from '../../terrain/roads.ts';
 import { Village } from '../../terrain/village.ts';
 import { loadPhotos } from '../../terrain/photos.ts';
 import { Survey } from '../../terrain/survey.ts';
@@ -24,6 +25,7 @@ import homesUrl from './data/homes.bin?url';
 import fieldsUrl from './data/fields.webp?url';
 import ownersUrl from './data/owners.webp?url';
 import info from './data/region.json';
+import roadsUrl from './data/roads.bin?url';
 import plantsUrl from './data/survey.bin?url';
 import surveyed from './data/survey.json';
 import wildUrl from './data/wild.webp?url';
@@ -54,11 +56,12 @@ const world: World = {
       Survey.load(surveyed, PLOT, { plants: plantsUrl, fields: fieldsUrl, owners: ownersUrl, wild: wildUrl }),
       loadPhotos(),
     ]);
-    land = new Land(region, survey, photos);
+    const roads = new Roads(info.cover, readLines(await readBytes(roadsUrl)));
+    land = new Land(region, survey, photos, roads);
     root.add(land.group);
-    const homes = readHomes(await readBytes(homesUrl));
+    const homes = readHomes(await readBytes(homesUrl)).filter((h) => !onRoad(h, (x, z) => roads.clear(x, z)));
     village = new Village(region, land, homes);
-    woods = new Woods(region, land, builtUp(await readBytes(buildingsUrl), homes), survey);
+    woods = new Woods(region, land, builtUp(await readBytes(buildingsUrl), homes), roads, survey);
     root.add(village.group, woods.group);
     await progress();
     brackets = buildBrackets(region);

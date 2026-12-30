@@ -7,6 +7,7 @@ import { DISC, SUN } from '../weather/sun.js';
 import { FIELDS, TURN } from './fields.ts';
 import { litMaterial } from './material.js';
 import type { Photos } from './photos.ts';
+import type { Roads } from './roads.ts';
 import { FIELD, type Survey, WILD } from './survey.ts';
 import { tFields, tRock, tSoil, tWave } from './textures.js';
 
@@ -76,11 +77,12 @@ export class Land {
     private readonly region: Region,
     survey: Survey,
     photos: Photos,
+    roads: Roads,
   ) {
     const { west, north } = region.info;
     for (let z = north; z < region.south; z += ROOT)
       for (let x = west; x < region.east; x += ROOT) this.roots.push(this.square(x, z, ROOT));
-    this.material = landMaterial(region, survey, photos, this.eye, this.time);
+    this.material = landMaterial(region, survey, photos, roads, this.eye, this.time);
   }
 
   private square(x: number, z: number, size: number): Square {
@@ -275,6 +277,7 @@ function landMaterial(
   region: Region,
   survey: Survey,
   photos: Photos,
+  roads: Roads,
   eye: { value: THREE.Vector2 },
   time: { value: number },
 ): THREE.Material {
@@ -294,6 +297,8 @@ function landMaterial(
     tGrass: { value: photos.grass },
     tBracken: { value: photos.bracken },
     tCrag: { value: photos.crag },
+    tRoadGrid: { value: roads.grid },
+    tRoads: { value: roads.pieces },
     uEye: eye,
     uTime: time,
   };
@@ -306,6 +311,8 @@ function landMaterial(
       #define TILE ${tile.toFixed(1)}
       #define ORIGIN vec2(${(west + survey.first[0] * tile).toFixed(1)},${(north + survey.first[1] * tile).toFixed(1)})
       uniform float uTime; uniform vec2 uEye; varying vec3 vW,vNw; vec3 gWN; float gWet,gDeep;
+      #define DASH_BLUR 3.
+      ${roads.glsl}
       // Metres inside the water, along a smooth curve through the map's points (Mitchell and Netravali's) instead of straight
       // lines between them. It takes the corners off the banks and leaves the river where it is: 99% of the bank moves by less than 1.4 m
       vec4 curve(float t){ float u=1.-t; return vec4((7.*u-6.)*u*u, (21.*t-36.)*t*t+16., (21.*u-36.)*u*u+16., (7.*t-6.)*t*t)/18.; }
@@ -332,10 +339,19 @@ function landMaterial(
   if (known == 0.) inside = level;
   inside += (s1.r-.48)*7.*near+(s2.r-.48)*6.; // no bank is a perfect curve
   float wet = smoothstep(.9-soft,2.1+soft,inside);
+  // Roads are looked for only where the map's rough picture of them says there's one about. Further off that picture will do
+  vec4 road = vec4(0.); float away = cov.b*known;
+  if (away > 0.) {
+    float rough = smoothstep(1500.,2600.,far);
+    if (rough < 1.) { road = roadAt(P.xz,Px.xz,Py.xz); road.xyz *= 1.-rough; }
+    road.x += rough*smoothstep(.1,.7,away)*.36;
+    // They go over water. There are no bridges to see yet
+    wet *= 1.-road.x;
+  }
   gWet = wet; gDeep = smoothstep(0.,6.,inside); gWN = vec3(0.,1.,0.); diffuseColor.rgb = vec3(.010,.014,.013);
   if (wet < 1.) {
     float wobble = (s1.r-.5)*8.*near;
-    float wood = smoothstep(-3.-soft,3.+soft,(cov.r*255.-128.)*.5+wobble)*known, road = cov.b*known*(1.-wet);
+    float wood = smoothstep(-3.-soft,3.+soft,(cov.r*255.-128.)*.5+wobble)*known;
     // One patch of soil, repeated, gives itself away as rows of dots. So the small one is used only near to, and a patch ten
     // times larger, which has just as much detail at that distance, takes over
     float tone = mix(.48+(s2.r-.48)*1.7, s1.r, near), low = exp(-far*.0065);
@@ -410,8 +426,6 @@ function landMaterial(
       col = mix(col, trees, wood);
       bump += wood*vec3(litter.g*2.-1.,0.,litter.b*2.-1.)*1.5*near;
     }
-    col = mix(col, vec3(.170,.160,.150)*(.8+.4*s1.r), smoothstep(.25,.62,road)*(1.-wood*.4));
-
     // Shingle on some banks and grass to the edge on others, with a dark wet line where the land stops
     float shore = smoothstep(-7.-soft,-1.,inside);
     if (shore > 0.) {
@@ -420,6 +434,14 @@ function landMaterial(
       vec3 shingle = vec3(.185,.165,.135)*(.45+1.1*tuft.r);
       col = mix(col, shingle, shore*smoothstep(.44,.58,s2.g*.6+s2.r*.4)*.9);
       col *= 1.-.6*smoothstep(-1.8-soft,0.,inside)*(1.-smoothstep(300.,1500.,far));
+    }
+
+    if (away > 0.) {
+      // Mown grass beside the bigger roads, then worn tarmac, paler on the lanes, then paint
+      col = mix(col, mix(vec3(.105,.135,.036), vec3(.20,.19,.075), s2.r)*(.55+.85*tone), road.y*(1.-road.x)*.75);
+      vec3 tar = mix(vec3(.118,.112,.104), vec3(.082,.082,.086), smoothstep(.5,2.5,road.w))*(.74+.52*s1.r)*(.85+.3*s2.a);
+      col = mix(col, tar, min(1.,road.x)); col = mix(col, vec3(.52,.51,.48), min(1.,road.z)*.85);
+      bump *= 1.-road.x;
     }
 
     gWN = mix(normalize(N0 + bump + (1.-crag)*(vec3(s1.g*2.-1.,0.,s1.b*2.-1.)*.30*close+vec3(tuft.g*2.-1.,0.,tuft.b*2.-1.)*.55)), gWN, wet);
