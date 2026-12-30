@@ -128,6 +128,7 @@ const names = [...byId('runs-pick').querySelectorAll('button')];
 on('mission', () => {
   document.title = byId('run-name').textContent = mission.name;
   byId('ranked').lastElementChild.textContent = mission.words.title;
+  document.body.dataset.course = mission.id;
   for (const b of names) b.setAttribute('aria-pressed', b.dataset.run === mission.id);
   byId('credit').textContent = mission.words.credit || '';
   byId('sea').lastChild.textContent = mission.words.restart;
