@@ -1,6 +1,6 @@
 # Sprint 5: real hedges and fields round the loop
 
-29 December 2026. Branch `sprint-5-real-loop`. **Not yet flown on a phone.** The control is `main` with Sprint 4B merged, `bc61069`.
+29 and 30 December 2026. Branch `sprint-5-real-loop`. **Meets every target on Rob's iPhone**, over one full ranked run: 59.3 fps, against 58.6 for the control. The control is `main` with Sprint 4B merged, `bc61069`.
 
 **For the player:** nearly all the farmland you fly over is the real thing, with real hedgerows, riverside trees and field shapes to judge speed and height by.
 
@@ -82,11 +82,27 @@ A stretch of valley east of Machynlleth, from 900 m up. Red outlines are whateve
 | Marker contrast | 3.3 on average, against 3.4 |
 | The single file, opened offline | Loads and flies, no errors |
 
+## On the iPhone
+
+Full ranked Mach Loop runs on Auto, one of each, sent by Rob on 30 December. Both took 3:22, with speed at 1.15× as they finished.
+
+| | Target | Sprint 5 | Control (4B) |
+|---|---|---|---|
+| Average | 57 fps or more | 59.3 | 58.6 |
+| By the minute | | 59.2, 59.3, 59.0 | 58.8, 58.7, 58.3 |
+| Slowest 5% of frames | 23 ms or less | 19.1 ms | 21.1 ms |
+| Frames over 33.4 ms | 0.5% or less | 0% | 0.1% |
+| At 1.28× or sharper | 95% or more | 100% | 100% |
+| Step-downs during the run | | 0 | 0 |
+
+Runs differ by about 1.5 fps, so this shows no measurable cost, not a gain.
+
+- **No flicker** that Rob could see.
+- **Loading is slightly longer.** Rob noticed it, and expected it. It hasn't been timed.
+
 ## Not tested
 
-- **Any phone.** It passes on the same targets as Sprints 4A and 4B, over a full ranked run on Auto: 57 fps or more, slowest 5% of frames 23 ms or less, 0.5% or fewer over 33.4 ms, and 95% or more at 1.28× or sharper.
-- Loading time on a phone, now that there's more to unpack.
-- Flicker in the new hedges while moving.
+- Landscape, faster runs, and any other phone.
 
 ## Going back
 
