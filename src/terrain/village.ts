@@ -163,7 +163,7 @@ export class Village {
       { all } = this;
     homes.forEach((h, i) => {
       const y = region.groundAt(h.x, h.z),
-        own = ((i * 7919) % 997) / 997;
+        own = ((h.id * 7919) % 997) / 997;
       m.compose(
         at.set(h.x, y, h.z),
         q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, h.turn),

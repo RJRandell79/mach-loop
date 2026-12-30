@@ -1,4 +1,4 @@
-/* The surveyed hedges and trees, against the map: every hedge must lie on a drawn field edge, and nothing may stand in water, on a
+/* The surveyed hedges and trees, and the roads, against the map: every hedge must lie on a drawn field edge, and nothing may stand in water, on a
    road, in a building or in a mapped wood. A browser is only needed to read the pictures. node tests/play/survey.mjs */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,6 +39,7 @@ await chrome.close();
 const vite = await createServer({ root, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' }),
   json = (name) => JSON.parse(fs.readFileSync(path.join(data, name), 'utf8')),
   { Survey } = await vite.ssrLoadModule('/src/terrain/survey.ts'),
+  { readLines, Roads, HALF } = await vite.ssrLoadModule('/src/terrain/roads.ts'),
   { Region } = await vite.ssrLoadModule('/src/geography/region.ts'),
   info = json('survey.json'),
   survey = new Survey(info, gunzipSync(fs.readFileSync(path.join(data, 'survey.bin'))), 200),
@@ -48,6 +49,10 @@ const vite = await createServer({ root, server: { middlewareMode: true }, appTyp
     roads: cover[2].bytes,
   });
 await vite.close();
+const roads = new Roads(
+  json('region.json').cover,
+  readLines(new Uint8Array(fs.readFileSync(path.join(data, 'roads.bin')))),
+);
 
 // Buildings at their real size and angle
 const raw = fs.readFileSync(path.join(data, 'buildings.bin')),
@@ -136,6 +141,23 @@ for (let z = from(down, info.north); z < to(down, info.north); z += 200)
       check(!indoors(t.x, t.z), 'tree in a building', t.x, t.z);
     }
   }
+// The ground looks for roads only where the map's rough picture of them isn't black, so that has to take in every road and its verge
+let metres = 0;
+for (const { kind, points: p } of roads.lines)
+  for (let i = 0; i + 3 < p.length; i += 2) {
+    const dx = p[i + 2] - p[i],
+      dz = p[i + 3] - p[i + 1],
+      l = Math.hypot(dx, dz) || 1;
+    metres += l;
+    for (const side of [-1, 1]) {
+      const o = (side * (HALF[kind] + (kind > 1 ? 1 : 0))) / l,
+        x = p[i] + dx / 2 - dz * o,
+        z = p[i + 1] + dz / 2 + dx * o;
+      if (region.mapped(x, z))
+        check(region.inside(region.roads, x, z) > -64, 'road that the map has nothing for', x, z);
+    }
+  }
+console.log(`${(metres / 1000).toFixed(0)} km of road`);
 console.log(`${hedges} pieces of hedge, ${(long / 1000).toFixed(1)} km, and ${trees} trees and bushes`);
 console.log(
   `hedges lie within ${furthest.toFixed(1)} m of a drawn field edge, ${((1 - off / hedges / 3) * 100).toFixed(1)}% within 2.5 m`,

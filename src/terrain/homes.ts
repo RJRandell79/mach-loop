@@ -5,6 +5,8 @@ export const HOUSE = 0,
   OUTBUILDING = 2;
 
 export interface Home {
+  /** Its place in the file. What it's made of goes by this, so leaving one out doesn't change the rest. */
+  id: number;
   x: number;
   z: number;
   /** Along the ridge, and across it. */
@@ -22,6 +24,7 @@ export function readHomes(bytes: Uint8Array<ArrayBuffer>): Home[] {
   return Array.from({ length: Math.floor(bytes.length / RECORD) }, (_, i) => {
     const at = i * RECORD;
     return {
+      id: i,
       x: v.getUint16(at, true) / 2 - 16384,
       z: v.getUint16(at + 2, true) / 2 - 16384,
       long: v.getUint8(at + 4) / 2,
@@ -32,6 +35,21 @@ export function readHomes(bytes: Uint8Array<ArrayBuffer>): Home[] {
       kind: v.getUint8(at + 9),
     };
   });
+}
+
+/** Whether nearly a third of a building or more stands on a road. The survey sees the deck of a bridge as a roof, and a lorry as a shed. */
+export function onRoad({ x, z, long, wide, turn }: Home, clear: (x: number, z: number) => number): boolean {
+  // Most are nowhere near one. This only looks 16 m around, so it can't rule out a big building
+  const reach = Math.hypot(long, wide) / 2;
+  if (reach < 14 && clear(x, z) > reach) return false;
+  const c = Math.cos(turn),
+    s = Math.sin(turn);
+  let on = 0,
+    all = 0;
+  for (let a = -0.45; a < 0.46; a += 0.09)
+    for (let b = -0.45; b < 0.46; b += 0.15, all++)
+      if (clear(x + a * long * c + b * wide * s, z - a * long * s + b * wide * c) < 0) on++;
+  return on > all * 0.3;
 }
 
 const CELL = 20;

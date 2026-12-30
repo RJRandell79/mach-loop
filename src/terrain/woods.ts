@@ -8,6 +8,7 @@ import type { Built } from './homes.ts';
 import type { Land } from './land.ts';
 import { farBroad, farPine, FOOT, hedge, nearBroad, nearPine } from './shapes.ts';
 import type { Survey } from './survey.ts';
+import { B_ROAD, type Roads } from './roads.ts';
 import { tSoil } from './textures.js';
 
 /*
@@ -105,6 +106,7 @@ export class Woods {
     private readonly region: Region,
     private readonly land: Land,
     private readonly built: Built,
+    private readonly roads: Roads,
     private readonly survey?: Survey,
   ) {
     const uniforms = { uEye: this.eye, tSoil },
@@ -193,7 +195,7 @@ export class Woods {
   }
 
   private plant(i: number, j: number): boolean {
-    const { region, built, survey } = this,
+    const { region, built, roads, survey } = this,
       x0 = i * PLOT,
       z0 = j * PLOT,
       plot: Plot = {
@@ -244,6 +246,9 @@ export class Woods {
             turn = r(),
             hue = r();
           if (region.woodsAt(px, pz) < 2 || region.isWater(px, pz) || built.inside(px, pz, 3)) continue;
+          // Branches can reach over a lane, but the bigger roads have a verge
+          const clear = roads.clear(px, pz);
+          if (clear < 1.5 || (clear < 4 && roads.clear(px, pz, B_ROAD) < 4)) continue;
           const y = region.groundAt(px, pz),
             broad = hue < leafy(px, pz, y);
           trees.push(
