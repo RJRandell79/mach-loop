@@ -19,7 +19,8 @@ import { closeFrame, openFrame } from '../ui/stats.js';
 import { sky } from '../weather/sky.js';
 import { followSun } from '../weather/sun.js';
 /* ───────────────────────── Main loop ───────────────────────────────── */
-let last = performance.now();
+let last = performance.now(),
+  building = 0;
 export function tick(rt) {
   const dt = state.playing ? Math.min(rt, 0.05) : 0;
   if (dt) {
@@ -35,7 +36,9 @@ export function tick(rt) {
   stepEffects(dt);
   stepCamera(dt, rt);
   stepSound(dt);
+  const began = performance.now();
   world.place(camera);
+  building = performance.now() - began;
   sky.position.copy(camera.position);
   stepGhost();
   followSun();
@@ -54,7 +57,7 @@ function frame(now) {
   keepUp(rt);
   openFrame();
   tick(rt);
-  closeFrame(rt, performance.now() - began);
+  closeFrame(rt, performance.now() - began, building);
 }
 document.addEventListener('visibilitychange', () => {
   last = performance.now();
