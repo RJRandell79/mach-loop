@@ -72,6 +72,7 @@ export class Bridges {
   private readonly middle = new THREE.Vector2();
   private readonly seenFrom = new THREE.Vector3(Infinity, 0, 0);
   private readonly length: number;
+  private ready = false;
   /** Eleven points along the viaduct itself. */
   private readonly sights: { x: number; z: number }[];
   /** A point every 8 m, from the foot of one bank to the foot of the other. */
@@ -106,14 +107,21 @@ export class Bridges {
     const shadow = new THREE.Mesh(this.shadow(), over);
     shadow.receiveShadow = true;
     this.group.add(mesh, fence, bank, shadow);
-    for (const m of [mesh, fence, bank, shadow]) m.matrixAutoUpdate = false;
+    // Drawn once wherever you are, behind the loading screen. Otherwise the phone would stop to prepare them when they first come in sight
+    for (const m of [mesh, fence, bank, shadow]) {
+      m.matrixAutoUpdate = m.frustumCulled = false;
+      m.onAfterRender = () => {
+        m.frustumCulled = this.ready = true;
+        m.onAfterRender = () => {};
+      };
+    }
     const { x, z } = this.road.at(this.length / 2);
     this.middle.set(x, z);
   }
 
   /** Leave them out when they're too far off, or behind a hill. */
   update(eye: THREE.Vector3): void {
-    if (this.seenFrom.distanceTo(eye) < 40) return;
+    if (!this.ready || this.seenFrom.distanceTo(eye) < 40) return;
     this.seenFrom.copy(eye);
     this.group.visible =
       Math.hypot(eye.x - this.middle.x, eye.z - this.middle.y) < FAR && this.sights.some((p) => this.inSight(eye, p));

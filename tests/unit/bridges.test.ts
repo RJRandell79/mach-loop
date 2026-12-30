@@ -109,6 +109,9 @@ it('is left out behind the hills, and there whenever it could be seen', () => {
     bridges.update(at);
     return bridges.group.visible;
   };
+  // They stay until they've been drawn once, which prepares them before the flight
+  expect(shown(51000)).toBe(true);
+  for (const m of bridges.group.children as THREE.Mesh[]) (m.onAfterRender as () => void)();
   // The forest at Esgairgeiliog is the heaviest place on the loop, so nothing may be added there
   for (let s = 50000; s <= 52500; s += 100) expect(shown(s)).toBe(false);
   for (let s = 7000; s <= 11000; s += 100) expect(shown(s)).toBe(true);
