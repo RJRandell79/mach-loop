@@ -11,6 +11,7 @@ vi.mock('../../src/weather/sun.js', () => ({ SUN: { x: 0.49, y: 0.39, z: -0.78 }
 import * as THREE from 'three';
 import { Region } from '../../src/geography/region.ts';
 import { oldBridge, viaduct } from '../../src/missions/mach-loop/bridges.ts';
+import { route } from '../../src/missions/mach-loop/course.ts';
 import info from '../../src/missions/mach-loop/data/region.json';
 import { Bridges, level, raisedPath } from '../../src/terrain/bridges.ts';
 import type { Land } from '../../src/terrain/land.ts';
@@ -98,4 +99,16 @@ it('leaves the river open under the old bridge', () => {
     };
   expect(hits(6084, -584)).toBe(0);
   expect(hits(6090.3, -583.4)).toBeGreaterThan(0);
+});
+
+it('is left out behind the hills, and there whenever it could be seen', () => {
+  const shown = (s: number) => {
+    const at = route.at(s, new THREE.Vector3());
+    at.y = region.groundAt(at.x, at.z) + 90;
+    bridges.update(at);
+    return bridges.group.visible;
+  };
+  // The forest at Esgairgeiliog is the heaviest place on the loop, so nothing may be added there
+  for (let s = 50000; s <= 52500; s += 100) expect(shown(s)).toBe(false);
+  for (let s = 7000; s <= 11000; s += 100) expect(shown(s)).toBe(true);
 });

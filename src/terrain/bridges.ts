@@ -216,7 +216,10 @@ export class Bridges {
   readonly group = new THREE.Group();
   private readonly road: Path;
   private readonly middle = new THREE.Vector2();
+  private readonly seenFrom = new THREE.Vector3(Infinity, 0, 0);
   private readonly length: number;
+  /** Eleven points along the viaduct itself. */
+  private readonly sights: { x: number; z: number }[];
   /** A point every 8 m, from the foot of one bank to the foot of the other. */
   private readonly along: { x: number; z: number }[] = [];
 
@@ -229,6 +232,7 @@ export class Bridges {
   ) {
     this.road = raisedPath(lines);
     this.length = plan.spans.reduce((a, b) => a + b, 0);
+    this.sights = Array.from({ length: 11 }, (_, i) => this.road.at((this.length * i) / 10));
     for (let t = plan.heights[0][0]; t <= plan.heights[plan.heights.length - 1][0]; t += 8)
       this.along.push(this.road.at(t));
     const solid = new Faces(),
@@ -253,8 +257,23 @@ export class Bridges {
     this.middle.set(x, z);
   }
 
+  /** Leave them out when they're too far off, or behind a hill. */
   update(eye: THREE.Vector3): void {
-    this.group.visible = Math.hypot(eye.x - this.middle.x, eye.z - this.middle.y) < FAR;
+    if (this.seenFrom.distanceTo(eye) < 40) return;
+    this.seenFrom.copy(eye);
+    this.group.visible =
+      Math.hypot(eye.x - this.middle.x, eye.z - this.middle.y) < FAR && this.sights.some((p) => this.inSight(eye, p));
+  }
+
+  /** Whether you can see 15 m above this point, a little over the top of the bridge, so that it's there just before it's needed. */
+  private inSight(eye: THREE.Vector3, { x, z }: { x: number; z: number }): boolean {
+    const top = this.region.rough(x, z) + 15,
+      n = Math.ceil(Math.hypot(x - eye.x, z - eye.z) / 50);
+    for (let i = 1; i < n; i++) {
+      const k = i / n;
+      if (this.region.rough(mix(eye.x, x, k), mix(eye.z, z, k)) > mix(eye.y, top, k)) return false;
+    }
+    return true;
   }
 
   /** Whether the viaduct or its banks take up this spot, with room to work round them. Nothing tall can grow there. */
