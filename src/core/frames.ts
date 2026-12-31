@@ -45,11 +45,11 @@ class Slots {
     this.count++;
     this.most = Math.max(this.most, ms);
   }
-  /** What this share of them came in under. */
+  /** What this share of them came in under. It's the middle of a slot, so it's held to the longest there has been. */
   at(share: number): number {
     let left = this.count * share;
-    for (let i = 0; i < BINS; i++) if ((left -= this.bins[i]) <= 0) return (i + 0.5) * BIN;
-    return BINS * BIN;
+    for (let i = 0; i < BINS; i++) if ((left -= this.bins[i]) <= 0) return Math.min((i + 0.5) * BIN, this.most);
+    return this.most;
   }
 }
 

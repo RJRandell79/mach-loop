@@ -16,6 +16,7 @@ import { handPos } from '../../src/flight/pilot.js';
 import { setCall } from '../../src/career/callsign.js';
 import {
   bestRun,
+  comparison,
   hasReplay,
   openReplay,
   pack,
@@ -115,4 +116,71 @@ it('goes when the leaderboard is cleared', () => {
   emit('board:clear', ['HAVOC']);
   expect(bestRun).toBe(null);
   expect(localStorage.getItem('mach-loop/test/ghost/HAVOC')).toBe(null);
+});
+
+/* A place with markers to compare at. The jet reaches one a second, so the crossings are easy */
+const marked = (at = (i) => i + 1) => ({
+  id: 'marked',
+  world: { guide: { loop: LOOP } },
+  pay: { sweep: 3000, second: 60 },
+  stretches: { names: ['Start', 'a', 'b', 'c'], crossings: () => [0, 1, 2].map(at) },
+});
+it('compares with the best run as it was at the start, even once it has been beaten', () => {
+  setMission(marked());
+  openReplay();
+  fly(3, 60, 1000, 100);
+  expect(comparison(1000)).toBe(null); // nothing to compare the first run with
+  fly(3, 60, 1500, 150);
+  expect(bestRun.score).toBe(1500);
+  const c = comparison(1500);
+  expect(c.against).toBe(1000);
+  expect(c.stretches.map((s) => s.points)).toEqual([50, 50, 50]);
+  expect(c.stretches.map((s) => s.seconds)).toEqual([0, 0, 0]);
+  expect(c.finish).toBe(350);
+  expect(c.total).toBe(500);
+});
+it('compares with racing the ghost switched off', () => {
+  setMission(marked());
+  openReplay();
+  setRaceBest(false);
+  fly(3, 60, 1000, 100);
+  fly(3, 60, 900, 90);
+  expect(comparison(900).total).toBe(-100);
+  expect(comparison().finish).toBe(null); // a crash has no final score
+});
+it('has nothing to say where there are no stretches, or the best run went another way round', () => {
+  fly(3, 60, 1000, 100);
+  fly(3, 60, 900, 90);
+  expect(comparison(900)).toBe(null);
+  setMission(marked());
+  openReplay();
+  fly(2, 60, 1000, 100); // two markers, where there are now three
+  fly(3, 60, 900, 90);
+  expect(comparison(900)).toBe(null);
+});
+it('remembers which markers were missed, and still reads runs that don’t say', () => {
+  setMission(marked());
+  openReplay();
+  Object.assign(run, { on: true, t: 0, lap: 0, score: 0 });
+  emit('run:start');
+  for (const [i, paid] of [true, false, true].entries()) {
+    for (let k = 0; k < 60; k++) {
+      run.t += 1 / 60;
+      record();
+    }
+    emit('run:split', (i + 1) * 100, paid);
+  }
+  run.on = false;
+  emit('run:finish', { total: 300 });
+  expect(bestRun.missed).toEqual([2]);
+  const text = pack(bestRun),
+    { missed, ...old } = JSON.parse(text);
+  expect(old.v).toBe(1);
+  expect(unpack(text).missed).toEqual([2]);
+  expect(unpack(JSON.stringify(old)).missed).toBe(undefined);
+  expect(unpack(JSON.stringify({ ...old, missed: 'x' })).missed).toBe(undefined);
+});
+it('saves nothing new for a run without stretches', () => {
+  fly(5, 60, 3000);
+  expect(Object.keys(JSON.parse(pack(bestRun)))).toEqual(['v', 'score', 'first', 'splits', 'path']);
 });

@@ -104,6 +104,14 @@ it('finishes a clean run with every bonus', () => {
   expect(result).toMatchObject({ place: 1, record: true, rank: rankOf(result.total) });
   expect(run.on).toBe(false);
 });
+it('says at each gate whether it was paid for', () => {
+  const paid = [];
+  on('run:split', (_, ok) => paid.push(ok));
+  pass(gates[0]);
+  pass(gates[0], { under: false });
+  pass(gates[0], { out: true });
+  expect(paid).toEqual([true, false, false]);
+});
 it('holds back the bonuses if too few gates were flown under', () => {
   pass(gates[0]);
   emit('lap');

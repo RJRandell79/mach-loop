@@ -126,7 +126,7 @@ function scoreGate({ gate, under, out, ...pass }) {
     run.sweep = -9;
     emit('pop', 'bridge', `${words.missed(gate)}. No points`, 1800);
   }
-  emit('run:split', run.score);
+  emit('run:split', run.score, under && !out);
   if (rules.isFinish(gate, run.lap)) finishRun();
 }
 on('gate', (g) => {

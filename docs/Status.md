@@ -1,6 +1,6 @@
 # Where things stand
 
-31 December 2026. `main` has everything up to pull request #12, the [stutter measurements](stutter.md). Nothing is waiting to be merged. **Sprint 9, the results screen, is next.**
+31 December 2026. `main` has everything up to pull request #12, the [stutter measurements](stutter.md). **[Sprint 9](sprint-9.md), the results screen, is waiting for Rob to fly it** before it's merged.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -59,7 +59,7 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 ## Known gaps
 
 - Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, several runs in a row, and any phone but Rob's have never been tested.
-- When paused, the game still draws the whole scene 60 times a second, which warms the phone for nothing. Sprint 9 fixes it.
+- Until Sprint 9 is merged, the game draws the whole scene 60 times a second when it's paused, which warms the phone for nothing.
 - Auto sometimes starts a flight below 1.28×, then climbs back within seconds. Nobody knows why yet.
 - Apart from the two bridges at Machynlleth, roads cross rivers flat, on the water.
 - How much Rob's iPhone has to spare isn't known, because the game stops at 60 frames a second. The first try at measuring it, in Sprint 8, was too uneven to use but gave no sign of any. Plan as if there's none.
@@ -69,7 +69,7 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 ## Next
 
-1. **Sprint 9: results that show where to improve.** Agreed on 31 December. Points and time won or lost on each stretch against your best run, and the pause fix above. The brief is `claude/sprint-9-brief.md` in the Project.
+1. **Sprint 9: results that show where to improve.** Built on 31 December, on the branch `sprint-9-results`. Points and time won or lost on each stretch against your best run, and the pause fix above. It needs a full ranked run on Rob's iPhone against the four targets, and his word that the card is clear, before it's merged.
 2. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
 
 Longer-term ideas are in the [foundation design](superpowers/specs/2026-12-28-foundation-design.md): other places, other aircraft, training and landings.

@@ -35,7 +35,7 @@ npm run build:single   # one file that opens on its own, in dist-single/index.ht
 | `weather/`   | Sun, sky, haze and cloud shadows                                                            |
 | `effects/`   | Vapour, spray, dust, glow, motion blur                                                      |
 | `missions/`  | The runs, starting and restarting them, and the demo                                        |
-| `scoring/`   | Points, multiplier, ranks, leaderboard, and your best run (`replay.ts`)                     |
+| `scoring/`   | Points, multiplier, ranks, leaderboard, your best run (`replay.ts`), and how a run compares with it (`stretches.ts`) |
 | `career/`    | Callsign. The logbook will go here                                                          |
 | `audio/`     | Engine and wind sounds, radio voices                                                        |
 | `cameras/`   | Chase, cockpit and fly-by                                                                   |
@@ -53,6 +53,8 @@ Three rules keep them apart. `npm test` checks the imports behind the first two:
 
 1. Make a folder in `missions/` that exports a `Mission`: its world, rules, points, ranks, wording and radio lines.
 2. Add it to `RUNS` in `missions/index.js`, and a button for it to `runs-pick` in `index.html`.
+
+To compare results by stretch, give the run `stretches`: its markers' names, and when a recorded flight reached each. The Mach Loop has it and the canyon doesn't.
 
 A run is flown `'free'` or `'guided'`. A free world needs a `route` for the autopilot. A guided one needs a `guide` line with edges.
 
@@ -77,7 +79,7 @@ Along the valleys of the Mach Loop, the hedges, trees and field shapes are real 
 
 The title screen offers three settings. **Auto** draws less when frames run late and works its way back up when they don't. On a touch screen it goes no higher than 1.28×, which an iPhone can hold. **Performance** starts lower, for a steady frame rate. **Quality** is the sharpest, 1.6× on a phone, and never gives way. The rules are in `core/quality.ts`.
 
-**Stats** on the title, `P` in flight or `?stats` in the address shows the frame rate, drawing size, draw calls and active effects. Pause or finish a run for a summary of the whole flight. [Finding stutters](docs/stutter.md) says how to read it. [Sprint 1](docs/sprint-1.md) explains how to test on a phone.
+**Stats** on the title, `P` in flight or `?stats` in the address shows the frame rate, drawing size, draw calls and active effects. Pause or finish a run for a summary of the whole flight. While paused, the picture is drawn about ten times a second (`core/pace.ts`). [Finding stutters](docs/stutter.md) says how to read it. [Sprint 1](docs/sprint-1.md) explains how to test on a phone.
 
 ## Checks
 
@@ -90,6 +92,7 @@ node tests/play/loop.mjs               # the Mach Loop: the autopilot gets round
 node tests/play/ghost.mjs [out]        # the ghost must follow the recorded run. Give a folder to save pictures
 node tests/play/look.mjs out chase:41500   # take pictures anywhere along the loop
 node tests/play/session.mjs            # every screen, with real taps and keys
+node tests/play/results.mjs [out]      # the Mach Loop's results card, in every case. Give a folder to save pictures
 node tests/play/graphics.mjs           # graphics settings, the read-out, memory after moving between runs, and that every shader is ready before the flight
 node tests/play/places.mjs out         # the same three moments of the Mach Loop, to compare versions
 node tests/play/survey.mjs             # the real hedges, trees and roads against the map: on field edges, and clear of water and buildings
@@ -108,7 +111,7 @@ To use a browser you already have, set `CHROMIUM_PATH`.
 
 ## Saved data
 
-Callsign, settings and scores stay in the player's browser. Each run has its own leaderboard, and keeps each callsign's best run (about 10 KB) to race as a ghost. Scores set before this was added have no recording, so the first run you finish becomes the ghost, even if it scores less. Clearing the scores clears the recordings too. Scores from the single-file version are picked up if the game is opened at the same address.
+Callsign, settings and scores stay in the player's browser. Each run has its own leaderboard, and keeps each callsign's best run (about 10 KB) to race as a ghost. Scores set before this was added have no recording, so the first run you finish becomes the ghost, even if it scores less. The Mach Loop compares each run with that recording on its results card, stretch by stretch, whether or not you race the ghost, and its recordings also note which markers scored nothing. Recordings from before Sprint 9 don't have that note and still work. Clearing the scores clears the recordings too. Scores from the single-file version are picked up if the game is opened at the same address.
 
 ## Credits
 

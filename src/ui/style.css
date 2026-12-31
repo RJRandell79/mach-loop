@@ -1103,7 +1103,7 @@ body:not(.racing) #radio.on ~ #pops:not(.near) {
     grid-template-rows: auto auto auto auto auto 1fr auto;
     column-gap: 26px;
   }
-  #rows {
+  #detail {
     grid-column: 2;
     grid-row: 1/8;
   }

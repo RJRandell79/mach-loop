@@ -60,6 +60,15 @@ it('finds the rare long frames that an average hides', () => {
   expect(r.over).toEqual([56, 6, 1]);
 });
 
+it('never says that frames came in within more than the longest of them', () => {
+  const f = new FlightFrames();
+  for (let i = 0; i < 100; i++) f.push(16, 1.28, '', { script: 2, building: 2, shaders: 0 });
+  const r = f.read()!;
+  expect(r.building).toEqual([2, 2]);
+  expect(r.worst).toEqual([16, 16, 16]);
+  expect(r.slow).toBe(16);
+});
+
 it('says where the worst stutters were and what the script was doing, and counts neighbours as one', () => {
   const f = new FlightFrames(),
     asked: number[] = [];

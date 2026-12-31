@@ -91,31 +91,69 @@ export function aimFrom(s: number): void {
   next = i < 0 ? 0 : i;
 }
 
+type Point = { x: number; y: number; z: number };
+/** How far past a marker's line a point is, in metres. Negative before it. */
+const past = (m: Marker, p: Point) => (p.x - m.x) * Math.sin(m.h) + (p.z - m.z) * Math.cos(m.h);
+/** Where a move from a to b crossed a marker's line, if it did: how far through the move, and how far to the side of the marker. */
+function crossing(m: Marker, a: Point, b: Point): { t: number; x: number; z: number; side: number } | null {
+  const d0 = past(m, a),
+    d1 = past(m, b);
+  if (d0 >= 0 || d1 < 0) return null;
+  const t = d0 / (d0 - d1),
+    x = a.x + (b.x - a.x) * t,
+    z = a.z + (b.z - a.z) * t,
+    side = Math.abs((x - m.x) * Math.cos(m.h) - (z - m.z) * Math.sin(m.h));
+  return side > 700 ? null : { t, x, z, side }; // further out is somewhere else entirely, not flying past
+}
+/** How many markers can be cut past at once and still count as following the course. */
+const AHEAD = 4;
+
 /**
  * Watch the jet go by. Through the square counts, and so does below it; crossing level with it but outside is a miss. Cutting a corner can
  * bypass a marker altogether, so reaching a later one counts those in between as missed.
  */
 export function followCourse(region: Region): void {
-  type Point = { x: number; y: number; z: number };
   on('moved', (a: Point, b: Point) => {
-    for (let i = next; i < Math.min(markers.length, next + 4); i++) {
+    for (let i = next; i < Math.min(markers.length, next + AHEAD); i++) {
       const m = markers[i],
-        sin = Math.sin(m.h),
-        cos = Math.cos(m.h),
-        d0 = (a.x - m.x) * sin + (a.z - m.z) * cos,
-        d1 = (b.x - m.x) * sin + (b.z - m.z) * cos;
-      if (d0 >= 0 || d1 < 0) continue;
-      const t = d0 / (d0 - d1),
-        x = a.x + (b.x - a.x) * t,
-        y = a.y + (b.y - a.y) * t,
-        z = a.z + (b.z - a.z) * t,
-        side = Math.abs((x - m.x) * cos - (z - m.z) * sin);
-      if (side > 700) continue; // somewhere else entirely, not flying past
+        c = crossing(m, a, b);
+      if (!c) continue;
+      const { t, x, z, side } = c,
+        y = a.y + (b.y - a.y) * t;
       while (next < i) advance(markers[next], false, 999, 0);
       const clear = y - region.groundAt(x, z);
       return advance(m, side < m.half && y - region.groundAt(m.x, m.z) < m.top, clear, side);
     }
   });
+}
+
+/**
+ * When a recorded flight reached each marker after the start line, in seconds, by the same rules as above. Null for a marker it cut past.
+ * The recording stops up to one step before the finish, so the last is found by carrying on at the same speed.
+ */
+export function crossings(path: Float32Array, step: number): (number | null)[] {
+  const times: (number | null)[] = markers.slice(1).map(() => null),
+    end = path.length / 4 - 1,
+    at = (k: number): Point => ({ x: path[k * 4], y: path[k * 4 + 1], z: path[k * 4 + 2] });
+  let ahead = 1;
+  for (let k = 0; k < end && ahead < markers.length; k++) {
+    const a = at(k),
+      b = at(k + 1);
+    for (let i = ahead; i < Math.min(markers.length, ahead + AHEAD); i++) {
+      const c = crossing(markers[i], a, b);
+      if (!c) continue;
+      times[i - 1] = (k + c.t) * step;
+      ahead = i + 1;
+      break;
+    }
+  }
+  if (end > 0 && times[times.length - 1] === null) {
+    const m = markers[markers.length - 1],
+      left = -past(m, at(end)),
+      gained = -past(m, at(end - 1)) - left;
+    times[times.length - 1] = (end + (left > 0 && gained > 0 ? Math.min(1, left / gained) : 0)) * step;
+  }
+  return times;
 }
 function advance(m: Marker, under: boolean, clear: number, side: number): void {
   next = m.place + 1 < markers.length ? m.place + 1 : 0;

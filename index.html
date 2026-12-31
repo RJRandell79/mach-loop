@@ -143,7 +143,21 @@
       <button id="place" hidden>
         <span></span><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" /></svg>
       </button>
-      <div id="rows"></div>
+      <div id="detail">
+        <p id="first" hidden></p>
+        <div id="views" role="group" aria-label="Results" hidden>
+          <button data-view="where" aria-pressed="true">Where</button
+          ><button data-view="what" aria-pressed="false">What for</button>
+        </div>
+        <div id="where" hidden>
+          <p id="lead"></p>
+          <div id="strip" role="img"><span>Gained</span><span>Lost</span><div id="bars"></div></div>
+          <div id="stretches"></div>
+          <p id="against"></p>
+          <div id="sums"></div>
+        </div>
+        <div id="rows"></div>
+      </div>
       <div class="acts">
         <button id="again">Fly again</button><button id="onward">Keep flying</button><button id="totitle">Title</button>
       </div>

@@ -4,10 +4,13 @@ import { stepCockpit } from '../aircraft/f15/instruments.js';
 import { stepSound } from '../audio/index.js';
 import { stepRadio } from '../audio/radio.js';
 import { stepCamera } from '../cameras/index.js';
+import { cam } from '../cameras/state.js';
+import { on } from './events.ts';
 import { world } from './mission.ts';
+import { Pace } from './pace.ts';
 import { camera } from './stage.js';
 import { state } from './state.js';
-import { draw, keepUp } from './view.js';
+import { draw, keepUp, rested } from './view.js';
 import { stepDust } from '../effects/dust.js';
 import { stepEffects } from '../effects/index.js';
 import { stepFlight } from '../flight/step.js';
@@ -19,8 +22,8 @@ import { closeFrame, openFrame } from '../ui/stats.js';
 import { sky } from '../weather/sky.js';
 import { followSun } from '../weather/sun.js';
 /* ───────────────────────── Main loop ───────────────────────────────── */
-let last = performance.now(),
-  building = 0;
+const pace = new Pace(performance.now());
+let building = 0;
 export function tick(rt) {
   const dt = state.playing ? Math.min(rt, 0.05) : 0;
   if (dt) {
@@ -50,21 +53,27 @@ export function tick(rt) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  const rt = Math.min((now - last) / 1000, 0.25);
-  last = now;
-  if (rt <= 0) return;
+  const rt = pace.step(now, !state.playing, cam.drag);
+  if (!rt) return;
   const began = performance.now();
-  keepUp(rt);
+  // Frames either side of a rest say nothing about how fast the phone can draw
+  if (pace.even) keepUp(rt);
+  else rested();
   openFrame();
   tick(rt);
-  closeFrame(rt, performance.now() - began, building);
+  closeFrame(rt, performance.now() - began, building, pace.even);
 }
+// While paused, anything that could change the picture has it drawn at the full rate for a moment
+const wake = () => pace.wake(performance.now());
+for (const e of ['resize', 'camera', 'cut', 'playing']) on(e, wake);
+for (const e of ['pointerdown', 'keydown', 'input']) addEventListener(e, wake, true);
 document.addEventListener('visibilitychange', () => {
-  last = performance.now();
+  pace.skip(performance.now());
+  wake();
 });
 export function startLoop() {
   requestAnimationFrame((t) => {
-    last = t;
+    pace.skip(t);
     frame(t);
   });
 }

@@ -111,6 +111,8 @@ export function keepUp(rt) {
     if (governor.frame(rt)) apply();
   } else governor.settle();
 }
+/** Called instead when frames haven't been coming at the full rate, because the game is paused. */
+export const rested = () => governor.settle();
 document.addEventListener('visibilitychange', () => governor.settle());
 on('cut', () => governor.settle());
 on('restarted', () => governor.fresh());

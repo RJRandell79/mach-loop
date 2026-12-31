@@ -186,6 +186,17 @@ export interface RadioScript {
   pieces: Record<string, number[]>[];
 }
 
+/** For a run whose results are compared stretch by stretch, from one marker to the next. */
+export interface Stretches {
+  /** The markers in order, as they read in a sentence. The first is the start line. */
+  names: string[];
+  /**
+   * When a recorded flight reached each marker after the start line, in seconds, or null for one it cut past. The path has
+   * four numbers for each step: x, y, z and bank.
+   */
+  crossings(path: Float32Array, step: number): (number | null)[];
+}
+
 /** One run: a world, how it is flown, and how it is scored. */
 export interface Mission {
   id: string;
@@ -196,6 +207,7 @@ export interface Mission {
   pay: Record<string, number>;
   ranks: [score: number, name: string][];
   words: Words;
+  stretches?: Stretches;
   radio: RadioScript;
 }
 
