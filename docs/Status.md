@@ -1,6 +1,6 @@
 # Where things stand
 
-31 December 2026. `main` has everything up to pull request #12, the [stutter measurements](stutter.md). **[Sprint 9](sprint-9.md), the results screen, is waiting for Rob to fly it** before it's merged.
+31 December 2026. `main` has everything up to pull request #12, the [stutter measurements](stutter.md). **[Sprint 9](sprint-9.md), the results screen, has met every target on his iPhone and is waiting for Rob's go-ahead** to merge.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -28,12 +28,12 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 
 Targets for a full ranked Mach Loop run on Auto, flown beside the last version on the same day at a similar speed. Runs differ by about 1.5 fps.
 
-|                      | Target         | #12, finishing at 1.2× | Sprint 8, finishing at 1.1× | Sprint 6, finishing at 2.0× |
-| -------------------- | -------------- | ---------------------- | --------------------------- | --------------------------- |
-| Average              | 57 fps or more | 58.7                   | 59.3                        | 59.2                        |
-| Slowest 5% of frames | 23 ms or less  | 21.1 ms                | 19.1 ms                     | 19.1 ms                     |
-| Frames over 33.4 ms  | 0.5% or less   | one frame              | 0.1%                        | 0.1%                        |
-| At 1.28× or sharper  | 95% or more    | 100%                   | 100%                        | 100%                        |
+|                      | Target         | Sprint 9, first run, 1.2× | Sprint 9, second run, 1.25× | #12, finishing at 1.2× | Sprint 6, finishing at 2.0× |
+| -------------------- | -------------- | ------------------------- | --------------------------- | ---------------------- | --------------------------- |
+| Average              | 57 fps or more | 59.5                      | 59.3                        | 58.7                   | 59.2                        |
+| Slowest 5% of frames | 23 ms or less  | 18.1 ms                   | 19.1 ms                     | 21.1 ms                | 19.1 ms                     |
+| Frames over 33.4 ms  | 0.5% or less   | 2 frames                  | 0.1%                        | one frame              | 0.1%                        |
+| At 1.28× or sharper  | 95% or more    | 98.6%                     | 96.0%                       | 100%                   | 100%                        |
 
 In #12's run the longest frame was 34 ms, and building the world ahead never took more than 2 ms. So predictive streaming and Web Workers have no case for now.
 
@@ -60,7 +60,8 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 - Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, several runs in a row, and any phone but Rob's have never been tested.
 - Until Sprint 9 is merged, the game draws the whole scene 60 times a second when it's paused, which warms the phone for nothing.
-- Auto sometimes starts a flight below 1.28×, then climbs back within seconds. Nobody knows why yet.
+- Auto sometimes starts a flight below 1.28×, then climbs back within seconds. Nobody knows why yet. In Sprint 9's second run it began at 0.82×, which left it one point above the 95% target.
+- The ghost's two shaders aren't prepared until it first appears in flight. `graphics.mjs` doesn't fly with a ghost, so it doesn't notice.
 - Apart from the two bridges at Machynlleth, roads cross rivers flat, on the water.
 - How much Rob's iPhone has to spare isn't known, because the game stops at 60 frames a second. The first try at measuring it, in Sprint 8, was too uneven to use but gave no sign of any. Plan as if there's none.
 - Trees, hedges, buildings and bridges can't be hit.
@@ -69,7 +70,8 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 ## Next
 
-1. **Sprint 9: results that show where to improve.** Built on 31 December, on the branch `sprint-9-results`. Points and time won or lost on each stretch against your best run, and the pause fix above. It needs a full ranked run on Rob's iPhone against the four targets, and his word that the card is clear, before it's merged.
-2. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
+1. **Sprint 9: results that show where to improve.** Built on 31 December, on the branch `sprint-9-results`. Points and time won or lost on each stretch against your best run, and the pause fix above. It has met the four targets on Rob's iPhone. It still needs his word that the card is clear, and his go-ahead to merge.
+2. Suggested, not agreed: prepare the ghost's shaders behind the loading screen, and find out why Auto starts low.
+3. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
 
 Longer-term ideas are in the [foundation design](superpowers/specs/2026-12-28-foundation-design.md): other places, other aircraft, training and landings.

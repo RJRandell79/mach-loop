@@ -1,6 +1,6 @@
 # Sprint 9: results that show where to improve
 
-31 December 2026. Branch `sprint-9-results`. **Not yet flown on a phone, and not merged.** The control is `main` at `08cdd8a`.
+31 December 2026. Branch `sprint-9-results`. **Meets every target on Rob's iPhone**, over two full ranked runs. Not merged yet. The control is `main` at `08cdd8a`.
 
 **For the player:** after a ranked run round the Mach Loop, the results say which stretch cost the most against your best run, in points and in seconds. The phone also has far less to draw while the game is paused.
 
@@ -86,6 +86,29 @@ The run summary could say "99.9% within 2.1 ms, most 2.0 ms". It can no longer s
 
 **Long freezes were cut short too.** The game never moves on by more than a quarter of a second at once, and the read-out used that figure, so a freeze of any length read as 250 ms. The percentages stopped at 250 ms as well. Both now give the real time, and so do the average and the length of the flight. A page frozen on purpose for 1.5 seconds read 250 ms before and 1,483 ms now. Rob's earlier results aren't affected, as his longest frame was 34 ms. Flight still moves on by the same small step.
 
+## On the iPhone
+
+Two full ranked Mach Loop runs on Auto, flown by Rob on 31 December and sent at 12:37.
+
+| | Target | First run | Second run |
+|---|---|---|---|
+| Time, with the way in | | 3:15 | 3:06 |
+| Speed setting at the end | | 1.2× | 1.25× |
+| Average | 57 fps or more | 59.5 | 59.3 |
+| By the minute | | 59.8, 59.8, 58.9 | 59.3, 59.1, 59.5 |
+| Slowest 5% of frames | 23 ms or less | 18.1 ms | 19.1 ms |
+| Frames over 33.4 ms | 0.5% or less | 2 frames | 0.1%, which was 9 frames |
+| At 1.28× or sharper | 95% or more | 98.6% | 96.0% |
+| Began at | | 1.02× | 0.82× |
+| Falls in sharpness during the run | | 0 | 0 |
+| 99% and 99.9% of frames within | | 23.1 and 30.1 ms | 24.1 and 32.1 ms |
+| Longest frame | | 36 ms | 43 ms |
+| Most time building ahead in one frame | | 3 ms | 3 ms |
+
+- **The start is what cost sharpness.** Both runs began below 1.28× and climbed back, in 2 and 7 seconds. `main` has always done this, and nobody knows why yet. The second run was only a point above the target because of it.
+- **One shader was prepared in flight in the second run.** There should never be any. It's almost certainly the ghost, which only appears once there's a best run to race: here it needs two shaders the first time it's drawn, and `main` does the same. The summary doesn't say which frame it was.
+- The second run was as quick at the end as at the start, so heat hadn't slowed it. The heat check needs a third run.
+
 ## Changed after the first build
 
 Rob asked for four checks on 31 December, and all four turned up something:
@@ -117,7 +140,8 @@ These draw without a graphics chip, so their timings say nothing about a phone.
 
 ## Not tested
 
-- **Anything on an iPhone:** the four targets, whether the card reads at a glance, and whether pausing really keeps the phone cooler.
+- Whether pausing really keeps the phone cooler.
+- Whether the card reads at a glance. That's Rob's to say.
 - Whether a phone's graphics chip takes a moment to speed up again after a pause. Auto ignores the first 0.75 seconds in case it does.
 - The card on phones smaller than Rob's. At 375 × 600 the longest cards scroll, with the buttons held in view.
 
