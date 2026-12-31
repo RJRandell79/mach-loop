@@ -129,19 +129,22 @@ const all = [];
   r = await read(page);
   assert.deepEqual(r.sums[1], [`No points at ${missing}, so no full loop`, '−3,000']);
   assert.equal(r.sum, wide.score - best.score);
-  assert.ok(r.stretches[0][0].includes(missing), JSON.stringify(r.stretches));
+  assert.ok(r.stretches[0][0].includes(missing) && r.lead.endsWith(' and the full loop.'), JSON.stringify(r));
   step(`a missed marker is named: ${r.sums[1][0]}. ${r.lead}`);
   await bothWays(page, 'missed');
 
   // And into the ground, part-way round
+  const crash = () =>
+    page.evaluate(() => {
+      const G = window.__game;
+      G.keyIn.u = 1;
+      for (let i = 0; i < 1200 && !G.S.crashed; i++) G.tick(1 / 60);
+      G.keyIn.u = 0;
+      return G.run.t;
+    });
   await page.locator('#onward').tap();
   await page.evaluate(fly, [1.2, 60, 0, 70, {}]);
-  await page.evaluate(() => {
-    const G = window.__game;
-    G.keyIn.u = 1;
-    for (let i = 0; i < 1200 && !G.S.crashed; i++) G.tick(1 / 60);
-    G.keyIn.u = 0;
-  });
+  await crash();
   await page.waitForTimeout(3200);
   await card(page);
   r = await read(page);
@@ -150,6 +153,20 @@ const all = [];
   assert.equal(r.sums.length, 1);
   step(`a crash is compared up to the last marker, ${r.bars} stretches: ${r.title}`);
   await bothWays(page, 'crash');
+
+  // Over the start line, but down before the first marker. There's a best run, just no stretch to compare with it
+  await page.locator('#onward').tap();
+  await page.evaluate(fly, [1.0, 60, 0, 5, {}]);
+  for (let i = 0; i < 100 && !(await page.evaluate(() => window.__game.run.on)); i++)
+    await page.evaluate(fly, [1.0, 60, 0, 0.5, { again: true }]);
+  assert.ok((await crash()) > 0);
+  await page.waitForTimeout(3200);
+  await card(page);
+  r = await read(page);
+  assert.ok(!r.views && !r.where && r.rows);
+  assert.equal(r.first, 'You didn’t reach the first marker, so there’s no stretch to compare with your best run.');
+  step(`a crash before the first marker: ${r.first}`);
+  await bothWays(page, 'early');
   all.push(...errors);
   await page.close();
 }
@@ -160,8 +177,8 @@ const all = [];
   await card(page);
   let r = await read(page);
   assert.ok(!r.views && !r.where && r.rows);
-  assert.equal(r.first, 'Nothing to compare with yet. This run is now the one to beat.');
-  step('the first run says there’s nothing to compare with');
+  assert.equal(r.first, 'Your best score wasn’t recorded. Later runs will be compared with this one.');
+  step('a best score that was never recorded is explained');
   await bothWays(page, 'first');
   await page.locator('#onward').tap();
   await page.evaluate(fly, [1.1, 62, 0, 500, {}]);

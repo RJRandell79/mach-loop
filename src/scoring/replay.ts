@@ -5,7 +5,7 @@ import { state } from '../core/state.js';
 import { load, remove, save } from '../core/storage.ts';
 import { handPos } from '../flight/pilot.js';
 import { run } from './run.js';
-import { compareRuns, type Comparison } from './stretches.ts';
+import { compareRuns, type Comparison, type Pay } from './stretches.ts';
 
 /*
  * Your best run, kept so that you can race it. The jet's position is noted six times a second from the start line to
@@ -36,6 +36,8 @@ let path: number[] = [],
   splits: number[] = [],
   times: number[] = [],
   missed: number[] = [],
+  blackouts: number[] = [],
+  outs = 0,
   /** The best run as it was at the start. Beating it replaces it before the results are shown. */
   against: Replay | null = null,
   before: number[] | null = null,
@@ -62,6 +64,8 @@ on('run:start', () => {
   splits = [];
   times = [];
   missed = [];
+  blackouts = [];
+  outs = 0;
   against = bestRun;
   before = null;
   beforeT = 0;
@@ -71,6 +75,8 @@ on('run:split', (score: number, paid = true) => {
   splits.push(score);
   times.push(run.t);
   if (!paid) missed.push(splits.length);
+  if (run.outs > outs) blackouts.push(splits.length);
+  outs = run.outs;
   const was = bestRun?.splits[splits.length - 1];
   if (was !== undefined && raceBest) emit('compare', Math.round(score - was));
 });
@@ -85,7 +91,7 @@ on('run:finish', ({ total }: { total: number }) => {
  * Null if there's nothing to compare, or nowhere to compare it.
  */
 export function comparison(total?: number): (Comparison & { against: number }) | null {
-  const { stretches, pay } = mission;
+  const { stretches, pay, rules } = mission;
   if (!stretches || !against || !splits.length || against.splits.length !== stretches.names.length - 1) return null;
   const now = {
     score: total ?? 0,
@@ -93,13 +99,24 @@ export function comparison(total?: number): (Comparison & { against: number }) |
     // Markers that were cut past are all counted at the moment the next one is reached
     times: times.map((t, i) => (t === times[i + 1] ? null : t)),
     missed,
+    blackouts,
     ...(total === undefined && { ended: 'crash' as const }),
   };
   return {
     against: against.score,
-    ...compareRuns(now, { ...against, times: stretches.crossings(against.path, STEP) }, pay),
+    ...compareRuns(
+      now,
+      { ...against, times: stretches.crossings(against.path, STEP) },
+      {
+        ...(pay as Omit<Pay, 'target'>),
+        target: rules.par,
+      },
+    ),
   };
 }
+
+/** The run that comparison() goes by, and how many markers the latest attempt passed. */
+export const attempt = () => ({ against, passed: splits.length });
 
 const name = (c = call) => `${mission.id}/ghost/${c}`;
 export const hasReplay = (c: string): boolean => (c === call ? !!bestRun : load(name(c)) !== null);

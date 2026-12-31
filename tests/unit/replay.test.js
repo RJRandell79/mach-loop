@@ -122,7 +122,8 @@ it('goes when the leaderboard is cleared', () => {
 const marked = (at = (i) => i + 1) => ({
   id: 'marked',
   world: { guide: { loop: LOOP } },
-  pay: { sweep: 3000, second: 60 },
+  pay: { sweep: 3000, clean: 1500, par: 3000, second: 60 },
+  rules: { par: 210 },
   stretches: { names: ['Start', 'a', 'b', 'c'], crossings: () => [0, 1, 2].map(at) },
 });
 it('compares with the best run as it was at the start, even once it has been beaten', () => {
@@ -135,7 +136,7 @@ it('compares with the best run as it was at the start, even once it has been bea
   const c = comparison(1500);
   expect(c.against).toBe(1000);
   expect(c.stretches.map((s) => s.points)).toEqual([50, 50, 50]);
-  expect(c.stretches.map((s) => s.seconds)).toEqual([0, 0, 0]);
+  expect(c.seconds).toBeCloseTo(0, 9);
   expect(c.finish).toBe(350);
   expect(c.total).toBe(500);
 });
@@ -179,6 +180,21 @@ it('remembers which markers were missed, and still reads runs that don’t say',
   expect(unpack(text).missed).toEqual([2]);
   expect(unpack(JSON.stringify(old)).missed).toBe(undefined);
   expect(unpack(JSON.stringify({ ...old, missed: 'x' })).missed).toBe(undefined);
+});
+it('knows on which stretch a blackout began', () => {
+  setMission(marked());
+  openReplay();
+  fly(3, 60, 10500, 3000); // three times 3,000, and 1,500 for no blackouts
+  Object.assign(run, { on: true, t: 0, lap: 0, score: 0, outs: 0 });
+  emit('run:start');
+  for (const outs of [0, 1, 1]) {
+    run.t += 1;
+    run.outs = outs;
+    emit('run:split', (run.score += 3000), true);
+  }
+  run.on = false;
+  run.outs = 0;
+  expect(comparison(9000).stretches.map((s) => s.clean)).toEqual([0, -1500, 0]);
 });
 it('saves nothing new for a run without stretches', () => {
   fly(5, 60, 3000);

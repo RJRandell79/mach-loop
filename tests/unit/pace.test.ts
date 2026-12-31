@@ -75,3 +75,12 @@ it('forgets time spent in the background, and never counts more than a quarter o
   expect(pace.step(70000, false, false)).toBe(0.25);
   expect(pace.step(70000, false, false)).toBe(0);
 });
+it('keeps the real length of a long frame for the read-out, though the game only moves on a little', () => {
+  const pace = new Pace(0);
+  pace.step(16, false, false);
+  expect(pace.step(2016, false, false)).toBe(0.25);
+  expect(pace.took).toBeCloseTo(2, 9);
+  pace.skip(60000); // but not time spent in the background
+  pace.step(60020, false, false);
+  expect(pace.took).toBeCloseTo(0.02, 9);
+});

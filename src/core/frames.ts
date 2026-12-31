@@ -34,14 +34,20 @@ export class RecentFrames {
 
 const BIN = 0.1,
   BINS = 2500;
-/** Any number of times, sorted into slots a tenth of a millisecond wide, so there's no need to keep them all. */
+/**
+ * Any number of times, sorted into slots a tenth of a millisecond wide, so there's no need to keep them all. The few too long for
+ * the slots are kept as they are, so that a freeze reads as long as it was.
+ */
 class Slots {
   private readonly bins = new Uint32Array(BINS);
+  private readonly long: number[] = [];
   count = 0;
   most = 0;
 
   push(ms: number): void {
-    this.bins[Math.min(BINS - 1, Math.max(0, Math.floor(ms / BIN)))]++;
+    const slot = Math.max(0, Math.floor(ms / BIN));
+    if (slot < BINS) this.bins[slot]++;
+    else this.long.push(ms);
     this.count++;
     this.most = Math.max(this.most, ms);
   }
@@ -49,7 +55,7 @@ class Slots {
   at(share: number): number {
     let left = this.count * share;
     for (let i = 0; i < BINS; i++) if ((left -= this.bins[i]) <= 0) return Math.min((i + 0.5) * BIN, this.most);
-    return this.most;
+    return this.long.sort((a, b) => a - b)[Math.max(0, Math.ceil(left) - 1)] ?? this.most;
   }
 }
 

@@ -5,7 +5,7 @@
 const REST = 95, // a little under a tenth of a second, so that it lands on the sixth refresh and not the seventh
   /** The camera takes about this long to settle after a pause, a turn or a change. */
   SETTLE = 1000,
-  /** Seconds. A longer gap than this counts as this much. */
+  /** Seconds. The game never moves on by more than this at once, however long a frame took. */
   MOST = 0.25;
 
 export class Pace {
@@ -15,6 +15,8 @@ export class Pace {
   private last = false;
   /** Whether the refresh before was drawn too. If not, the time since says nothing about how fast frames can come. */
   even = false;
+  /** Seconds the last frame really took. The read-out goes by this, because what step() returns is held to a quarter of a second. */
+  took = 0;
 
   constructor(now: number) {
     this.seen = this.drawn = now;
@@ -44,6 +46,7 @@ export class Pace {
     this.seen = now;
     if (!draw) return 0;
     this.drawn = now;
-    return Math.min(since / 1000, MOST);
+    this.took = since / 1000;
+    return Math.min(this.took, MOST);
   }
 }

@@ -69,6 +69,25 @@ it('never says that frames came in within more than the longest of them', () => 
   expect(r.slow).toBe(16);
 });
 
+it('has no ceiling: a freeze reads as long as it was', () => {
+  const f = new FlightFrames();
+  for (let i = 0; i < 1000; i++)
+    f.push(i === 400 ? 2000 : i % 100 === 7 ? 700 + i / 10 : 16, 1.28, '', {
+      script: 1,
+      building: i === 400 ? 900 : 1,
+      shaders: 0,
+    });
+  const r = f.read()!;
+  expect(r.worst[2]).toBe(2000);
+  expect(r.worst[1]).toBeCloseTo(790.7, 1);
+  expect(r.building[1]).toBe(900);
+  expect(r.over).toEqual([11, 11, 11]);
+  expect(f.stutters[0].ms).toBe(2000);
+  const half = new FlightFrames();
+  for (let i = 0; i < 100; i++) half.push(i < 50 ? 900 : 16, 1.28);
+  expect(half.read()!.slow).toBe(900);
+});
+
 it('says where the worst stutters were and what the script was doing, and counts neighbours as one', () => {
   const f = new FlightFrames(),
     asked: number[] = [];

@@ -5,8 +5,8 @@ import { formatNumber, ordinal } from '../core/format.js';
 import { mission } from '../core/mission.ts';
 import { startRun } from '../missions/session.js';
 import { rankName } from '../scoring/ranks.js';
-import { bestRun, comparison } from '../scoring/replay.ts';
-import { drawWhere } from './where.js';
+import { attempt, comparison } from '../scoring/replay.ts';
+import { drawWhere, nothing } from './where.js';
 /* The results card */
 export function showCard(on) {
   byId('card').classList.toggle('on', on);
@@ -29,10 +29,7 @@ function compare(total, old) {
   byId('views').hidden = !c;
   byId('first').hidden = !first;
   if (c) drawWhere(c, mission.stretches.names, old);
-  if (first)
-    byId('first').textContent =
-      'Nothing to compare with yet. ' +
-      (total && bestRun?.score === total ? 'This run is now the one to beat.' : 'Finish a run to have one to beat.');
+  if (first) byId('first').textContent = nothing({ total, best: old, ...attempt() });
   showView(c ? 'where' : 'what');
 }
 function showResults({ rows, total, old, record, best, place, rank }) {

@@ -10,9 +10,9 @@
 
 ## The results card
 
-| Portrait | A marker missed | A crash | First run |
+| Portrait | A marker missed | A crash | A crash before the first marker |
 |---|---|---|---|
-| ![](sprint-9/best.jpg) | ![](sprint-9/missed.jpg) | ![](sprint-9/crash.jpg) | ![](sprint-9/first.jpg) |
+| ![](sprint-9/best.jpg) | ![](sprint-9/missed.jpg) | ![](sprint-9/crash.jpg) | ![](sprint-9/early.jpg) |
 
 ![](sprint-9/landscape.jpg)
 
@@ -29,16 +29,33 @@ The card has two views, with a switch between them. **What for** is the list the
 | New best | The comparison with the best it replaced |
 | Crash | The comparison up to the last marker passed |
 | No callsign | The usual list only |
-| Best score set before runs were recorded | The comparison with your best *recorded* run, and it says so |
+| Crash before the first marker | The usual list, and that no stretch was finished to compare |
+| Best score set before runs were recorded | The comparison with your best *recorded* run, and it says so. If there's no recorded run yet, it says that |
 
 ## How it works
 
-- **Ranking.** A second counts as the 60 points it's worth under the target time. The two figures are always shown separately.
+- **Ranking** goes by what a stretch really cost in points. [Which stretch comes first](#which-stretch-comes-first) has the rules. Points and seconds are always shown separately.
+- **Nothing is rounded until it's shown.** Overall time is the difference between the two runs' times at the finish, or at the last marker before a crash. It isn't added up from the stretches, and nor are the overall points. The one exception is older than this sprint: a saved best run keeps its running totals in whole points, so a stretch can be out by a point at most, and that can't build up.
 - **The sums** are in `scoring/stretches.ts`, which knows nothing of the screen or the place.
 - **Times for the best run** come from its saved path: `crossings` in the course finds where it crossed each marker's line, by the same rules that count markers in flight. On two runs saved by `main`, all 22 came within 0.02 s of the real times.
 - **The recording stops up to a sixth of a second before the finish.** The brief said to use the end of the path. Carrying on at the same speed to the line is closer, so it does that.
 - **A marker that was cut past** has no time of its own, so its stretch is joined to the next one, points and all.
 - **The full loop's 3,000 points** are taken out of the last stretch and put on a line that names the marker where nothing was scored.
+
+### Which stretch comes first
+
+| What was lost | How it counts |
+|---|---|
+| Points | As they are |
+| Time, when both runs beat the target | 60 points a second, which is what the game pays |
+| Time, when neither run did | Nothing, because it paid nothing. It only settles ties. The seconds are still shown |
+| Time, when only one run did | The whole time bonus, 3,000 and up, shared out among the seconds that decided it |
+| The full loop | 3,000, charged to the marker where nothing was scored, or shared if there were several |
+| The bonus for no blackouts | 1,500, charged to the stretch where the blackout began |
+
+After a crash there are no bonuses, so none are charged. A second then counts as 60 points if the run was on course to beat the target, or if the best run did.
+
+A stretch is level if neither its points nor its seconds would show a difference. Time under 0.05 s doesn't affect the order, because it's hardly more than the error in timing a crossing. A stretch that lost a bonus gets a full bar, and the other bars keep their own scale, or they'd be too small to see.
 
 ### What's saved
 
@@ -67,11 +84,24 @@ After pausing and resuming four times, the summary said the longest frame was 17
 
 The run summary could say "99.9% within 2.1 ms, most 2.0 ms". It can no longer say more than the longest time it has seen.
 
+**Long freezes were cut short too.** The game never moves on by more than a quarter of a second at once, and the read-out used that figure, so a freeze of any length read as 250 ms. The percentages stopped at 250 ms as well. Both now give the real time, and so do the average and the length of the flight. A page frozen on purpose for 1.5 seconds read 250 ms before and 1,483 ms now. Rob's earlier results aren't affected, as his longest frame was 34 ms. Flight still moves on by the same small step.
+
+## Changed after the first build
+
+Rob asked for four checks on 31 December, and all four turned up something:
+
+| What was wrong | Example |
+|---|---|
+| Seconds were rounded on every stretch, then added up | 0.06 s lost on each of 22 stretches read as 2.2 s, not 1.3 s |
+| Stutters stopped at 250 ms | See above |
+| The advice left out lost bonuses, and always counted a second as 60 points | A missed marker that cost 3,400 points came second to a stretch that cost 600 |
+| Crashing before the first marker said there was no run to beat, when there was | |
+
 ## Tests
 
 | Check | Result |
 |---|---|
-| Unit tests | 117 pass, 34 of them new |
+| Unit tests | 133 pass, 50 of them new |
 | The brief's two runs: 1,306 from stretches, 5,820 from bonuses, 7,126 in all | Exact |
 | 2,000 made-up pairs of runs, with missed and cut markers, blackouts, and over the target time | Every one adds up |
 | Runs saved by `main` | Load, and compare correctly |
@@ -79,7 +109,7 @@ The run summary could say "99.9% within 2.1 ms, most 2.0 ms". It can no longer s
 | `session.mjs`, with the Mach Loop's card added | Pass. Everything else prints what the control does |
 | `loop`, `run`, `pictures`, `ghost`, `graphics`, `messages`, `survey`, `weight` | Output identical to the control |
 | Pictures at three places round the loop | Identical |
-| Marker contrast | Identical, but for one pixel at one marker |
+| Marker contrast | Identical, but for one pixel at two markers |
 | The Canyon Run's card, in three sizes | Same. The blur behind it varies by 2 levels in 255 at most, as the control's does from one run to the next |
 | The single file, opened offline | Loads and flies, no errors |
 

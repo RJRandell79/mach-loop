@@ -61,7 +61,7 @@ function frame(now) {
   else rested();
   openFrame();
   tick(rt);
-  closeFrame(rt, performance.now() - began, building, pace.even);
+  closeFrame(pace.took, performance.now() - began, building, pace.even);
 }
 // While paused, anything that could change the picture has it drawn at the full rate for a moment
 const wake = () => pace.wake(performance.now());

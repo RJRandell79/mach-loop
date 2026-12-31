@@ -23,19 +23,22 @@ it('loads a run saved before Sprint 9, and works out when it reached every marke
     found.times.forEach((t, i) => expect(Math.abs(t! - r.times[i])).toBeLessThan(0.02));
   }
 });
+const pay = { sweep: 3000, clean: 1500, par: 3000, second: 60, target: 210 };
 it('compares with it, whichever is the older', () => {
-  const pay = { sweep: 3000, second: 60 },
-    c = compareRuns(flown(b, true), flown(a, false), pay),
+  const c = compareRuns(flown(b, true), flown(a, false), pay),
     back = compareRuns(flown(a, true), flown(b, false), pay);
   expect(c.stretches).toHaveLength(22);
   expect([c.loop.points, c.finish, c.total]).toEqual([0, 5820, b.run.score - a.run.score]);
+  expect(c.seconds).toBeCloseTo(b.times[21] - a.times[21], 1);
   expect(back.total).toBe(-c.total);
   c.stretches.forEach((s, i) => {
     expect(back.stretches[i].points + s.points).toBe(0);
-    expect(Math.abs(back.stretches[i].seconds! + s.seconds!)).toBeLessThan(0.11);
+    expect(Math.abs(back.stretches[i].seconds! + s.seconds!)).toBeLessThan(0.05);
   });
 });
 it('calls a run level with itself', () => {
-  const c = compareRuns(flown(a, true), flown(a, false), { sweep: 3000, second: 60 });
-  expect(c.stretches.filter((s) => s.worth)).toEqual([]);
+  const c = compareRuns(flown(a, true), flown(a, false), pay);
+  expect(c.points).toBe(0);
+  expect(Math.abs(c.seconds!)).toBeLessThan(0.02);
+  expect(c.stretches.every((s) => Math.abs(s.worth) < 2.4)).toBe(true); // 0.02 s at each end
 });
