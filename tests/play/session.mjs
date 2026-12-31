@@ -1,6 +1,7 @@
 /* Play through the screens with real taps and keys: title, callsign, radio, pause, results, leaderboard, old scores */
 import assert from 'node:assert/strict';
 import { browser, buildForTest, open } from './pages.mjs';
+import { fly } from './steady.js';
 
 if (!process.env.NO_BUILD) buildForTest();
 const chrome = await browser();
@@ -176,6 +177,35 @@ await page.waitForTimeout(3200);
 await run(page, 0.5);
 assert.equal(await page.evaluate(() => window.__game.S.crashed), false);
 step('flying into the ground ends the run, and the jet comes back');
+// Two runs round the loop: nothing to compare the first with, then where the second was won and lost
+const land = async (how) => {
+  const { score } = await page.evaluate(fly, how);
+  await run(page, 25);
+  assert.equal(await page.locator('#card.on').count(), 1);
+  assert.equal(await text(page, 'total'), score.toLocaleString('en-GB'));
+  return score;
+};
+const slow = await land([1.0, 62, 0, 500, {}]);
+assert.equal(await shown(page, 'views'), false);
+assert.equal(await shown(page, 'rows'), true);
+assert.match(await text(page, 'first'), /Nothing to compare with yet. This run is now the one to beat/);
+step('the first Mach Loop run has nothing to compare with');
+await page.locator('#onward').tap();
+const quick = await land([1.3, 52, 0, 500, {}]);
+assert.equal(await shown(page, 'where'), true);
+assert.equal(await shown(page, 'rows'), false);
+assert.match(await text(page, 'lead'), /^Most to win back: .+ to .+, /);
+assert.equal(await text(page, 'against'), `${(quick - slow).toLocaleString('en-GB')} ahead of your best run`);
+assert.equal(await page.locator('#bars i').count(), 22);
+step('the second shows where it was won and lost');
+await page.locator('[data-view=what]').tap();
+assert.equal(await shown(page, 'where'), false);
+assert.match(await text(page, 'rows'), /Markers, 22 of 22/);
+await page.locator('[data-view=where]').tap();
+assert.equal(await shown(page, 'where'), true);
+step('and what for, at a tap');
+await page.locator('#onward').tap();
+await run(page, 0.3);
 await page.keyboard.press('Escape');
 await page.locator('[data-run="canyon"]').tap();
 await page.waitForFunction(() => window.__game.mission.id === 'canyon' && !document.body.classList.contains('moving'));

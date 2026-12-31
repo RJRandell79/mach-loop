@@ -5,11 +5,32 @@ import { formatNumber, ordinal } from '../core/format.js';
 import { mission } from '../core/mission.ts';
 import { startRun } from '../missions/session.js';
 import { rankName } from '../scoring/ranks.js';
+import { attempt, comparison } from '../scoring/replay.ts';
+import { drawWhere, nothing } from './where.js';
 /* The results card */
 export function showCard(on) {
   byId('card').classList.toggle('on', on);
   byId('card').inert = !on;
   if (on) setTimeout(() => byId('again').focus({ preventScroll: true }), 60);
+}
+// Where the points came from, or what they were for
+const views = [...document.querySelectorAll('[data-view]')];
+function showView(name) {
+  for (const b of views) b.setAttribute('aria-pressed', b.dataset.view === name);
+  byId('where').hidden = name !== 'where';
+  byId('rows').hidden = name !== 'what';
+}
+for (const b of views) b.onclick = () => showView(b.dataset.view);
+/** Compare with the best run there was before this one, where the course has stretches to compare. "Old" is the best score until now. */
+function compare(total, old) {
+  const c = comparison(total),
+    first = !c && call && mission.stretches;
+  byId('card').classList.toggle('compared', !!c);
+  byId('views').hidden = !c;
+  byId('first').hidden = !first;
+  if (c) drawWhere(c, mission.stretches.names, old);
+  if (first) byId('first').textContent = nothing({ total, best: old, ...attempt() });
+  showView(c ? 'where' : 'what');
 }
 function showResults({ rows, total, old, record, best, place, rank }) {
   byId('place').hidden = !place;
@@ -38,12 +59,16 @@ function showResults({ rows, total, old, record, best, place, rank }) {
     }),
   );
 }
-on('run:finish', showResults);
+on('run:finish', (result) => {
+  showResults(result);
+  compare(result.total, result.old);
+});
 on('run:crash', ({ rows, total, best }) => {
   showResults({ rows, total, best, old: best, record: false, place: 0, rank: 0 });
   byId('done').textContent = call ? `${call}, you hit the ground` : 'You hit the ground';
   byId('verdict').textContent = 'Crashed. Only finished runs go on the leaderboard';
   byId('next').textContent = best ? `Your best is ${formatNumber(best)}` : '';
+  compare(undefined, best);
 });
 on('run:debrief', (said) => {
   byId('call').textContent = said;

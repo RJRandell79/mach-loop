@@ -19,7 +19,7 @@ import { PLOT, Woods } from '../../terrain/woods.ts';
 import { showEvening } from '../../weather/valley.ts';
 import { buildBrackets } from './brackets.ts';
 import { oldBridge, viaduct } from './bridges.ts';
-import { aimFrom, followCourse, markers, next, resetCourse, route } from './course.ts';
+import { aimFrom, crossings, followCourse, markers, next, resetCourse, route } from './course.ts';
 import buildingsUrl from './data/buildings.bin?url';
 import coverUrl from './data/cover.webp?url';
 import heightUrl from './data/height.bin?url';
@@ -160,5 +160,6 @@ export const machLoop: Mission = {
   pay: PAY,
   ranks: RANKS,
   words: WORDS,
+  stretches: { names: markers.map((m) => m.label), crossings },
   radio: script,
 };

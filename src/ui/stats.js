@@ -62,9 +62,10 @@ function where() {
 
 /**
  * After it. "Rt" is seconds since the last frame, "spent" the milliseconds of work this one took, not counting the graphics chip, and
- * "building" how much of that went on the world ahead.
+ * "building" how much of that went on the world ahead. "Counts" is false for the few frames drawn while paused, which come slowly on
+ * purpose.
  */
-export function closeFrame(rt, spent, building) {
+export function closeFrame(rt, spent, building, counts = true) {
   const did = before,
     { length } = renderer.info.programs;
   before = { script: spent, building, shaders: length - shaders };
@@ -72,9 +73,11 @@ export function closeFrame(rt, spent, building) {
   if (jumped) jumped--;
   if (!shown) return;
   const g = graphics();
-  recent.push(rt * 1000);
-  work.push(spent);
-  if (state.playing && state.flying && !over && !jumped) flight.push(rt * 1000, g.scale, g.look, did, where);
+  if (counts) {
+    recent.push(rt * 1000);
+    work.push(spent);
+  }
+  if (counts && state.playing && state.flying && !over && !jumped) flight.push(rt * 1000, g.scale, g.look, did, where);
   if ((wait -= rt) > 0) return;
   wait = 0.25;
   const now = recent.read(),
