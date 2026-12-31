@@ -32,7 +32,7 @@ British National Grid, 250–300 km east and 290–330 km north. In the game x i
 | Lakes, tidal water, rivers, woods, main roads | OS VectorMap District | Distance maps, one value every 20 m |
 | Buildings | OS VectorMap District | Position, size and direction |
 
-Between the 50 m heights the ground is a smooth curve, with invented crags a few metres high on steep slopes only. The hills, lakes and valley floors are where they really are. Small rocks, fields and single trees are not.
+Between the 50 m heights the ground is a smooth curve, with invented crags a few metres high on steep slopes only. The hills, lakes and valley floors are where they really are. Small rocks, fields and single trees are not. (That was true when this was written. Since then the hedges, trees, fields and buildings along the valleys have come from a laser survey, and the roads from the map. [Status](../../Status.md) has the latest.)
 
 The ground is drawn in squares that halve in size as you get closer, blending between sizes so nothing pops. What you see is what you hit.
 

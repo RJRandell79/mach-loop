@@ -24,22 +24,22 @@ npm run build:single   # one file that opens on its own, in dist-single/index.ht
 
 ## How it fits together
 
-| Folder       | What's in it                                                                       |
-| ------------ | ---------------------------------------------------------------------------------- |
-| `core/`      | Main loop, drawing, shared state, saved data, messages between systems             |
-| `input/`     | Touch stick and keyboard                                                           |
-| `aircraft/`  | One folder per aircraft: model, paint, moving parts, cockpit, ghost                |
-| `flight/`    | Free flight (`free.ts`), guided flight (`guided.js`), G-force                      |
-| `geography/` | Real places: height and land cover from map data                                   |
-| `terrain/`   | Ground that sharpens as you approach (`land.ts`), woods, villages, roads, textures |
-| `weather/`   | Sun, sky, haze and cloud shadows                                                   |
-| `effects/`   | Vapour, spray, dust, glow, motion blur                                             |
-| `missions/`  | The runs, starting and restarting them, and the demo                               |
-| `scoring/`   | Points, multiplier, ranks, leaderboard, and your best run (`replay.ts`)            |
-| `career/`    | Callsign. The logbook will go here                                                 |
-| `audio/`     | Engine and wind sounds, radio voices                                               |
-| `cameras/`   | Chase, cockpit and fly-by                                                          |
-| `ui/`        | Title, racing screen, results                                                      |
+| Folder       | What's in it                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------- |
+| `core/`      | Main loop, drawing, shared state, saved data, messages between systems                      |
+| `input/`     | Touch stick and keyboard                                                                    |
+| `aircraft/`  | One folder per aircraft: model, paint, moving parts, cockpit, ghost                         |
+| `flight/`    | Free flight (`free.ts`), guided flight (`guided.js`), G-force                               |
+| `geography/` | Real places: height and land cover from map data                                            |
+| `terrain/`   | Ground that sharpens as you approach (`land.ts`), woods, villages, roads, bridges, textures |
+| `weather/`   | Sun, sky, haze and cloud shadows                                                            |
+| `effects/`   | Vapour, spray, dust, glow, motion blur                                                      |
+| `missions/`  | The runs, starting and restarting them, and the demo                                        |
+| `scoring/`   | Points, multiplier, ranks, leaderboard, and your best run (`replay.ts`)                     |
+| `career/`    | Callsign. The logbook will go here                                                          |
+| `audio/`     | Engine and wind sounds, radio voices                                                        |
+| `cameras/`   | Chase, cockpit and fly-by                                                                   |
+| `ui/`        | Title, racing screen, results                                                               |
 
 Three rules keep them apart. `npm test` checks the imports behind the first two:
 
@@ -82,7 +82,7 @@ The title screen offers three settings. **Auto** draws less when frames run late
 ## Checks
 
 ```
-npm test                               # scoring, saved scores, real heights, houses and roads, and the rules above, in a few seconds
+npm test                               # scoring, saved scores, real heights, houses, roads, bridges and trees, frame timing, and the rules above, in a few seconds
 npx playwright install chromium        # once, before the slower checks
 npm run test:play                      # the canyon: simulated pilots must score exactly as they did in the original
 node tests/play/pictures.mjs           # the canyon: 30 pictures, compared with the original pixel by pixel
