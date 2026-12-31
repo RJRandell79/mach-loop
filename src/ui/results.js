@@ -1,6 +1,6 @@
 import { call } from '../career/callsign.js';
 import { byId } from '../core/dom.js';
-import { on } from '../core/events.ts';
+import { emit, on } from '../core/events.ts';
 import { formatNumber, ordinal } from '../core/format.js';
 import { mission } from '../core/mission.ts';
 import { startRun } from '../missions/session.js';
@@ -11,6 +11,7 @@ import { drawWhere, nothing } from './where.js';
 export function showCard(on) {
   byId('card').classList.toggle('on', on);
   byId('card').inert = !on;
+  if (on) emit('covered', 'results');
   if (on) setTimeout(() => byId('again').focus({ preventScroll: true }), 60);
 }
 // Where the points came from, or what they were for
@@ -79,5 +80,6 @@ for (const e of ['restart', 'run:reset', 'run:prepare']) on(e, () => showCard(fa
 byId('again').onclick = startRun;
 byId('onward').onclick = () => {
   showCard(false);
+  emit('uncovered');
   byId('onward').blur();
 };

@@ -151,4 +151,69 @@ describe('the governor', () => {
     let n = 0;
     expect(fly(auto(), () => (++n % 400 ? 1 / 60 : 0.12), 60).visits).toHaveLength(1);
   });
+
+  // The title and the results put screens of their own over the scene, and those can be slow when the flight isn't
+  const phone = () => new Governor(levelsFor('auto', 1.6, 1.28));
+  it('starts a flight where the last one left off, however slow the screens in between', () => {
+    const g = phone();
+    g.aside('title');
+    fly(g, device(4, 14), 20);
+    expect(g.index).toBeGreaterThan(1); // it still gives way on the title itself
+    expect(g.back()).toBe(true);
+    expect(g.index).toBe(0);
+    expect(fly(g, device(4, 7), 60).visits).toHaveLength(1);
+  });
+  it('doesn’t bring back sharpness that a flight couldn’t hold', () => {
+    const g = phone(),
+      slow = device(4, 10.5); // manages 1.02 and no more
+    fly(g, slow, 120);
+    const was = g.index;
+    expect(was).toBeGreaterThan(0);
+    g.aside('results');
+    fly(g, device(6, 45), 20);
+    g.back();
+    expect(g.index).toBe(was);
+  });
+  it('forgets a frame rate it settled for on the title', () => {
+    const g = phone();
+    g.aside('title');
+    fly(g, () => 1 / 40, 30); // nothing it can do makes any difference, so it stops trying
+    expect(g.note).toMatch(/held to 40 fps/);
+    g.back();
+    expect(g.before).toMatchObject({ where: 'title', from: 1.28, to: 0.8192 }); // as far down as it went
+    expect(g.note).not.toMatch(/held/);
+    expect(fly(g, () => 1 / 40, 4).visits.length).toBeGreaterThan(1); // but in flight it tries again
+  });
+  it('but remembers Low Power Mode, so the first flight doesn’t have to find it out again', () => {
+    const g = phone();
+    g.aside('title');
+    fly(g, device(3, 3, 1, 30), 30);
+    g.back();
+    expect(g.note).toMatch(/held to 30 fps/);
+    expect(fly(g, device(3, 3, 1, 30), 60).visits).toHaveLength(1);
+  });
+  it('still steps down within three seconds in flight', () => {
+    const g = phone();
+    g.aside('title');
+    fly(g, device(3, 3), 10);
+    expect(g.back()).toBe(false); // nothing to put back
+    expect(fly(g, device(6, 20), 10).visits[1][0]).toBeLessThan(3);
+  });
+  it('remembers the flight through one screen after another, and says where things got slow', () => {
+    const g = phone();
+    g.aside('results');
+    fly(g, device(3, 3), 5);
+    g.aside('title');
+    fly(g, device(4, 14), 20);
+    const low = g.level.scale;
+    g.back();
+    expect(g.index).toBe(0);
+    expect(g.before).toMatchObject({ where: 'title', from: 1.28, to: low });
+    expect(g.before!.fps).toBeLessThan(52);
+    // a flight that follows a smooth screen has nothing to say
+    g.aside('title');
+    fly(g, device(3, 3), 5);
+    g.back();
+    expect(g.before).toBe(null);
+  });
 });

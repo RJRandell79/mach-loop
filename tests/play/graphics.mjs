@@ -135,4 +135,98 @@ assert.deepEqual(prepared.late, []);
 step(`all ${prepared.before} shaders are ready before the flight, right round the Mach Loop`);
 assert.deepEqual(errors, []);
 await chrome.close();
+// And everything that only shows itself once you're flying: the marker squares, a ghost to race, the cockpit and a crash. First with
+// each course chosen by the address, then on moving to the other one
+const ghost = JSON.stringify(
+  JSON.parse(fs.readFileSync(new URL('../unit/runs/run-a.json', import.meta.url), 'utf8')).run,
+);
+for (const [first, second] of [
+  ['mach-loop', 'canyon'],
+  ['canyon', 'mach-loop'],
+]) {
+  const own = await browser(), // the last one still has a queue of frames to draw
+    { page, errors: wrong } = await open(own, 'new', {
+      run: first,
+      width: 160,
+      height: 280,
+      phone: true,
+      saved: {
+        'mach-loop/callsign': 'HAVOC',
+        'mach-loop/mach-loop/ghost/HAVOC': ghost,
+        'mach-loop/canyon/ghost/HAVOC': ghost,
+      },
+    });
+  for (const id of [first, second]) {
+    if (id === second) {
+      await page.evaluate((i) => document.querySelector(`[data-run="${i}"]`).click(), id);
+      await page.waitForFunction(
+        (i) => window.__game.mission.id === i && !document.body.classList.contains('moving'),
+        id,
+        { timeout: 90000 },
+      );
+      await page.evaluate(() => window.__game.tick(1 / 60));
+    }
+    const late = await page.evaluate((last) => {
+      const G = window.__game,
+        { S, run } = G,
+        { programs } = G.renderer.info,
+        real = G.composer.render.bind(G.composer),
+        known = new Set(programs),
+        late = [],
+        fly = (n) => {
+          G.composer.render = () => {};
+          for (let i = 1; i < n; i++) G.tick(1 / 60);
+          G.composer.render = real;
+          G.tick(1 / 60);
+        },
+        look = (what) => {
+          // The canyon's scenery has shadow shaders that come after the start. Preparing them early changes its first few
+          // pictures very slightly, so they're left as they've always been
+          const later = (p) => G.mission.id === 'canyon' && p.cacheKey.startsWith('depth,'),
+            n = programs.filter((p) => !known.has(p) && !later(p)).length;
+          if (n) late.push(`${n} for ${what}`);
+          programs.forEach((p) => known.add(p));
+        };
+      G.showTitle(false);
+      G.setManual(false, true);
+      G.world.reset();
+      G.resetRun();
+      run.ready = true;
+      G.setSpeed(1);
+      G.startLine();
+      G.emit('cut');
+      G.tick(1 / 60);
+      G.setCam('chase');
+      G.setManual(true);
+      fly(2);
+      look('taking the stick');
+      for (let i = 0; i < 40 && !run.on; i++) fly(60);
+      if (!run.on) late.push('the run never started');
+      for (let i = 0; i < 4; i++) fly(20);
+      if (!G.ghost().on) late.push('no ghost');
+      look('the ghost');
+      G.setCam('cockpit');
+      fly(2);
+      S.shake = 0.9;
+      fly(2);
+      look('the cockpit');
+      G.setCam('chase');
+      // You can't crash in the canyon, and picking the jet up again takes a while, so this comes last
+      if (last && G.mission.id === 'mach-loop') {
+        G.emit('crash');
+        fly(4);
+        fly(60);
+        look('a crash');
+        return late;
+      }
+      G.showTitle(true);
+      fly(2);
+      return late;
+    }, id === second);
+    assert.deepEqual(late, [], `${id}, ${id === first ? 'opened first' : `after ${first}`}`);
+  }
+  assert.deepEqual(wrong, []);
+  await own.close();
+}
+step('and so are the ones for the marker squares, the ghost, the cockpit and a crash, on both courses');
 console.log('Graphics settings work');

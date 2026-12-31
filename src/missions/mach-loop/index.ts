@@ -43,6 +43,7 @@ let region: Region,
   bridges: Bridges,
   brackets: ReturnType<typeof buildBrackets>;
 const root = new THREE.Group();
+root.userData.world = true;
 let settled = false;
 
 const ahead = () => markers[Math.min(next, markers.length - 1)];

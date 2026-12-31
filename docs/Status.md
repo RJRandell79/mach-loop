@@ -1,6 +1,6 @@
 # Where things stand
 
-31 December 2026. `main` has everything up to pull request #14, [Sprint 9](sprint-9.md), the results screen. Nothing is waiting to be merged, and the next sprint hasn't been agreed.
+31 December 2026. `main` has everything up to pull request #14, [Sprint 9](sprint-9.md), the results screen. **[Sprint 10](sprint-10.md), a small tidy-up, is waiting for Rob to fly it** before it's merged.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -23,7 +23,7 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 | [7](sprint-7.md)       | The A470, A487 and A489, and every smaller road                            | #9           | `21fbdaa` |
 | [8](sprint-8.md)       | The A487 viaduct and the old stone bridge at Machynlleth                   | #11          | `d500e63` |
 | [Stutters](stutter.md) | A run summary that shows rare long frames, and steadier tree building      | #12          | `396eca4` |
-| [9](sprint-9.md)       | Results that show where to improve, and less drawing while paused          | #14          | see #14   |
+| [9](sprint-9.md)       | Results that show where to improve, and less drawing while paused          | #14          | `9758dc3` |
 
 ## On Rob's iPhone
 
@@ -60,8 +60,8 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 ## Known gaps
 
 - Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, several runs in a row, and any phone but Rob's have never been tested.
-- Auto sometimes starts a flight below 1.28×, then climbs back within seconds. Nobody knows why yet. In Sprint 9's second run it began at 0.82×, which left it one point above the 95% target.
-- The ghost's two shaders aren't prepared until it first appears in flight. `graphics.mjs` doesn't fly with a ghost, so it doesn't notice.
+- Until Sprint 10 is merged, Auto can start a flight below 1.28× and the ghost's shaders are prepared in flight.
+- Two to four small shadow shaders for the canyon's scenery are still prepared in flight there. See [Sprint 10](sprint-10.md).
 - Apart from the two bridges at Machynlleth, roads cross rivers flat, on the water.
 - How much Rob's iPhone has to spare isn't known, because the game stops at 60 frames a second. The first try at measuring it, in Sprint 8, was too uneven to use but gave no sign of any. Plan as if there's none.
 - Trees, hedges, buildings and bridges can't be hit.
@@ -70,7 +70,7 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 ## Next
 
-1. Suggested, not agreed: prepare the ghost's shaders behind the loading screen, and find out why Auto starts low.
+1. **Sprint 10: ready before the flight.** Built on 31 December, on the branch `sprint-10-tidy-up`. It needs two ranked runs on Rob's iPhone, both starting at 1.28× with nothing prepared in flight.
 2. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
 
 Longer-term ideas are in the [foundation design](superpowers/specs/2026-12-28-foundation-design.md): other places, other aircraft, training and landings.

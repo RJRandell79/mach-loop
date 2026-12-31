@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { exterior, hinge } from './model.js';
+import { on } from '../../core/events.ts';
 import { smoothstep } from '../../core/math.js';
 import { _a, _m, _q, _s, _u, UP, Zax } from '../../core/scratch.js';
 import { camera, scene } from '../../core/stage.js';
@@ -30,6 +31,7 @@ ghost.renderOrder = 3;
 scene.add(ghost, light);
 let made = false;
 function make() {
+  if (made) return;
   made = true;
   // with the tail and ailerons straight
   const hinged = [1, -1].flatMap((side) => hinge[side]),
@@ -49,13 +51,14 @@ function make() {
   hinged.forEach((h, i) => h.quaternion.copy(was[i]));
   exterior.updateMatrixWorld(true);
 }
+on('prepare', make);
 export const ghostAt = () => ({ on: light.visible, close: !ghost.visible, at: ghost.position.toArray() });
 export function stepGhost() {
-  const on = raceBest && run.on && state.flying && !state.crashed && whereWas(run.t, at);
-  ghost.visible = light.visible = on;
+  const racing = raceBest && run.on && state.flying && !state.crashed && whereWas(run.t, at);
+  ghost.visible = light.visible = racing;
   moving.w = 0;
-  if (!on) return;
-  if (!made) make();
+  if (!racing) return;
+  make();
   ghost.position.set(at.x, at.y, at.z);
   _a.set(Math.sin(at.h) * Math.cos(at.climb), Math.sin(at.climb), Math.cos(at.h) * Math.cos(at.climb));
   _s.crossVectors(UP, _a).normalize();
