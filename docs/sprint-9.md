@@ -1,6 +1,6 @@
 # Sprint 9: results that show where to improve
 
-31 December 2026. Branch `sprint-9-results`. **Meets every target on Rob's iPhone**, over two full ranked runs. Not merged yet. The control is `main` at `08cdd8a`.
+31 December 2026. Branch `sprint-9-results`. **Meets every target on Rob's iPhone**, over two full ranked runs, and **merged** on 31 December as pull request #14. The control is `main` at `08cdd8a`.
 
 **For the player:** after a ranked run round the Mach Loop, the results say which stretch cost the most against your best run, in points and in seconds. The phone also has far less to draw while the game is paused.
 
@@ -52,6 +52,8 @@ The card has two views, with a switch between them. **What for** is the list the
 | Time, when only one run did | The whole time bonus, 3,000 and up, shared out among the seconds that decided it |
 | The full loop | 3,000, charged to the marker where nothing was scored, or shared if there were several |
 | The bonus for no blackouts | 1,500, charged to the stretch where the blackout began |
+
+Rob agreed on 31 December that time counts for nothing when both runs are over the target.
 
 After a crash there are no bonuses, so none are charged. A second then counts as 60 points if the run was on course to beat the target, or if the best run did.
 
@@ -109,6 +111,8 @@ Two full ranked Mach Loop runs on Auto, flown by Rob on 31 December and sent at 
 - **One shader was prepared in flight in the second run.** There should never be any. It's almost certainly the ghost, which only appears once there's a best run to race: here it needs two shaders the first time it's drawn, and `main` does the same. The summary doesn't say which frame it was.
 - The second run was as quick at the end as at the start, so heat hadn't slowed it. The heat check needs a third run.
 
+**The card did its job.** After the second run, Rob could name the stretch with the most to win back, Minffordd to Corris Corner, without being told how to read it.
+
 ## Changed after the first build
 
 Rob asked for four checks on 31 December, and all four turned up something:
@@ -141,7 +145,6 @@ These draw without a graphics chip, so their timings say nothing about a phone.
 ## Not tested
 
 - Whether pausing really keeps the phone cooler.
-- Whether the card reads at a glance. That's Rob's to say.
 - Whether a phone's graphics chip takes a moment to speed up again after a pause. Auto ignores the first 0.75 seconds in case it does.
 - The card on phones smaller than Rob's. At 375 × 600 the longest cards scroll, with the buttons held in view.
 

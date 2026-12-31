@@ -1,6 +1,6 @@
 # Where things stand
 
-31 December 2026. `main` has everything up to pull request #12, the [stutter measurements](stutter.md). **[Sprint 9](sprint-9.md), the results screen, has met every target on his iPhone and is waiting for Rob's go-ahead** to merge.
+31 December 2026. `main` has everything up to pull request #14, [Sprint 9](sprint-9.md), the results screen. Nothing is waiting to be merged, and the next sprint hasn't been agreed.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -23,6 +23,7 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 | [7](sprint-7.md)       | The A470, A487 and A489, and every smaller road                            | #9           | `21fbdaa` |
 | [8](sprint-8.md)       | The A487 viaduct and the old stone bridge at Machynlleth                   | #11          | `d500e63` |
 | [Stutters](stutter.md) | A run summary that shows rare long frames, and steadier tree building      | #12          | `396eca4` |
+| [9](sprint-9.md)       | Results that show where to improve, and less drawing while paused          | #14          | see #14   |
 
 ## On Rob's iPhone
 
@@ -44,7 +45,7 @@ The heaviest place is the forest near Esgairgeiliog: about 670k triangles, and 2
 Rob noticed the phone had warmed up by the end of one run. That run didn't slow down, but nobody has flown several in a row and measured it.
 
 - **What to do:** three ranked Mach Loop runs back to back on Auto, from a cool phone, unplugged and with Low Power Mode off. Turn on Stats, and take a picture of the summary after each run. If that's a nuisance, the last one matters most.
-- **Which build:** `mach-loop-stutter.html`, which is the same game as `main` now.
+- **Which build:** `mach-loop-sprint-9.html`, which is the same game as `main` now.
 - **What it means:** if the third run still meets the four targets, heat isn't a problem worth sprint time. If it misses, the difference between the first and third runs says how much has to come off.
 - Don't run the spare test first. It heats the phone, and spoiled Sprint 8's first run.
 
@@ -59,7 +60,6 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 ## Known gaps
 
 - Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, several runs in a row, and any phone but Rob's have never been tested.
-- Until Sprint 9 is merged, the game draws the whole scene 60 times a second when it's paused, which warms the phone for nothing.
 - Auto sometimes starts a flight below 1.28×, then climbs back within seconds. Nobody knows why yet. In Sprint 9's second run it began at 0.82×, which left it one point above the 95% target.
 - The ghost's two shaders aren't prepared until it first appears in flight. `graphics.mjs` doesn't fly with a ghost, so it doesn't notice.
 - Apart from the two bridges at Machynlleth, roads cross rivers flat, on the water.
@@ -70,8 +70,7 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 ## Next
 
-1. **Sprint 9: results that show where to improve.** Built on 31 December, on the branch `sprint-9-results`. Points and time won or lost on each stretch against your best run, and the pause fix above. It has met the four targets on Rob's iPhone. It still needs his word that the card is clear, and his go-ahead to merge.
-2. Suggested, not agreed: prepare the ghost's shaders behind the loading screen, and find out why Auto starts low.
-3. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
+1. Suggested, not agreed: prepare the ghost's shaders behind the loading screen, and find out why Auto starts low.
+2. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
 
 Longer-term ideas are in the [foundation design](superpowers/specs/2026-12-28-foundation-design.md): other places, other aircraft, training and landings.
