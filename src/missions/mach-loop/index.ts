@@ -128,16 +128,14 @@ const world: World = {
   animate() {},
   place(view) {
     const eye = (view as THREE.Camera).position;
-    if (!settled) {
-      land.settle(eye, state.t);
-      for (let i = 0; i < 40 && woods.update(eye, 40) > 0; i++);
-      settled = true;
-    } else {
-      const left = land.update(eye, state.t, TOUCH ? 1 : 2);
-      woods.update(eye, left > 2 ? 0.5 : 1);
-    }
+    const began = performance.now();
+    if (settled) land.update(eye, state.t, TOUCH ? 1 : 2);
+    else land.settle(eye, state.t);
     village.update(eye);
     bridges.update(eye);
+    // The trees can stop anywhere, so they come last and get what's left of a millisecond
+    woods.update(eye, settled ? Math.max(0.3, 1 - (performance.now() - began)) : Infinity);
+    settled = true;
     brackets.step(pose.pos);
     state.open = 1;
   },

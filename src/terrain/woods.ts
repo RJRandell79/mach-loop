@@ -28,7 +28,9 @@ const GAP = TOUCH ? 13 : 12,
   // Shadows are drawn up to 190 m from the jet, and the low sun stretches a tall tree's to about 150 m
   SHADED = 500,
   // How far to fly before looking again at what's needed. Every distance here has more than this to spare
-  STRIDE = 20;
+  STRIDE = 20,
+  // With less than this many metres to spare, building starts to hurry
+  HURRY = 120;
 
 const PINE = 0,
   BROAD = 1,
@@ -44,6 +46,18 @@ interface Plot {
   far: THREE.InstancedMesh[];
   near: THREE.InstancedMesh[] | null;
   row: THREE.InstancedMesh | null;
+}
+type Steps<T = void> = Generator<undefined, T>;
+/** Plots go by one number, which is quicker to look up than a pair, and so do their three jobs: planting, leafy trees and hedges. */
+const named = (i: number, j: number) => ((i + 2048) * 4096 + j + 2048) * 4;
+/** Something to build. It's done in small steps, so that it can stop when a frame has no more time for it and carry on in the next. */
+interface Job {
+  what: number;
+  x: number;
+  z: number;
+  /** How much further the jet can fly before it would be missed. */
+  spare: number;
+  steps: () => Steps;
 }
 
 const SPREAD = 0.16, // how much the changeover distance varies from tree to tree, as a share of NEAR
@@ -80,9 +94,11 @@ const CORNER = PLOT * 0.72;
 
 export class Woods {
   readonly group = new THREE.Group();
-  private readonly plots = new Map<string, Plot>();
+  private readonly plots = new Map<number, Plot>();
   private readonly looked = new THREE.Vector2(Infinity, Infinity);
-  private left = 0;
+  /** What there is to build, with the most urgent last. */
+  private jobs: Job[] = [];
+  private busy: { job: Job; steps: Steps } | null = null;
   private readonly eye = { value: new THREE.Vector2() };
   private readonly solid: THREE.Material;
   private readonly leaves: THREE.Material;
@@ -140,66 +156,96 @@ export class Woods {
     );
   }
 
-  /** Plant up to "budget" plots and grow as many near ones. Returns how many are still to do. */
+  /**
+   * Build whatever is most urgent, for up to this many milliseconds. A slow phone, or a fast jet, can fall behind at that, so it takes up to
+   * five times as long as something comes close to being missed. Returns how many things are still to do.
+   */
   update(eye: THREE.Vector3, budget: number): number {
+    const began = performance.now();
     this.eye.value.set(eye.x, eye.z);
-    if (!this.left && this.looked.distanceTo(this.eye.value) < STRIDE) return 0;
-    this.looked.copy(this.eye.value);
-    const ci = Math.floor(eye.x / PLOT),
-      cj = Math.floor(eye.z / PLOT),
-      reach = Math.ceil(FAR / PLOT),
-      todo: [number, number, number][] = [];
-    for (let j = -reach; j <= reach; j++)
-      for (let i = -reach; i <= reach; i++) {
-        const d = Math.hypot((ci + i + 0.5) * PLOT - eye.x, (cj + j + 0.5) * PLOT - eye.z);
-        if (d < FAR + 60 && !this.plots.has(`${ci + i},${cj + j}`)) todo.push([d, ci + i, cj + j]);
+    if (this.looked.distanceTo(this.eye.value) >= STRIDE) this.look();
+    const spare = Math.min(this.busy?.job.spare ?? Infinity, this.jobs.at(-1)?.spare ?? Infinity),
+      end = began + budget * Math.min(5, Math.max(1, 1 + (HURRY - spare) / 30));
+    while (this.busy || this.jobs.length) {
+      if (!this.busy) {
+        const job = this.jobs.pop()!;
+        this.busy = { job, steps: job.steps() };
       }
-    todo.sort((a, b) => a[0] - b[0]);
-    let used = 0,
-      n = 0,
-      grown = 0,
-      waiting = 0;
-    for (const [, i, j] of todo) {
-      if (used >= budget) break;
-      used += this.plant(i, j) ? 1 : 0.1;
-      n++;
+      if (this.busy.steps.next().done) this.busy = null;
+      if (performance.now() >= end) break;
     }
-    for (const [key, p] of this.plots) {
-      const d = Math.hypot(p.x - eye.x, p.z - eye.z);
-      if (d > FAR + 400) {
-        this.clear(p);
-        this.plots.delete(key);
-        continue;
-      }
-      // There are 150 m to spare before either is needed, so a few frames' wait can't be seen
-      if (!p.near && p.trees.length && d < NEAR + 150) {
-        if (grown < budget) {
-          this.grow(p);
-          grown++;
-        } else waiting++;
-      } else if (p.near && d > NEAR + 350) p.near = this.drop(p.near);
-      if (!p.row && p.hedges.length && d < HEDGES + 150) {
-        if (grown < budget) {
-          p.row = this.lay(p);
-          grown++;
-        } else waiting++;
-      } else if (p.row && d > HEDGES + 350) p.row = this.drop([p.row]);
-      const shaded = d < SHADED;
-      if (p.row) p.row.castShadow = shaded;
-      for (const m of p.far) {
-        m.castShadow = shaded;
-        const seen = d + CORNER + STRIDE > FAR_GONE - SPREAD * NEAR;
-        m.visible = shaded || seen;
-        m.userData.seen = seen;
-      }
-    }
-    return (this.left = todo.length - n + waiting);
+    return this.jobs.length + (this.busy ? 1 : 0);
   }
 
-  private plant(i: number, j: number): boolean {
+  private away(p: { x: number; z: number }): number {
+    return Math.hypot(p.x - this.eye.value.x, p.z - this.eye.value.y);
+  }
+
+  /** See what's needed from here, and clear what's been left behind. */
+  private look(): void {
+    const { plots, eye } = this,
+      ci = Math.floor(eye.value.x / PLOT),
+      cj = Math.floor(eye.value.y / PLOT),
+      reach = Math.ceil(FAR / PLOT);
+    this.looked.copy(eye.value);
+    this.jobs = [];
+    if (this.busy && this.away(this.busy.job) > FAR + 400) this.busy = null; // nothing is on show until it's finished
+    for (const [key, p] of plots) {
+      const d = this.away(p);
+      if (d > FAR + 400) {
+        this.clear(p);
+        plots.delete(key);
+        continue;
+      }
+      if (p.near && d > NEAR + 350) p.near = this.drop(p.near);
+      if (p.row && d > HEDGES + 350) p.row = this.drop([p.row]);
+      this.dress(p);
+      this.detail(key, p);
+    }
+    for (let j = cj - reach; j <= cj + reach; j++)
+      for (let i = ci - reach; i <= ci + reach; i++) {
+        const key = named(i, j);
+        if (plots.has(key)) continue;
+        const at = { x: (i + 0.5) * PLOT, z: (j + 0.5) * PLOT },
+          d = this.away(at);
+        // The solid trees grow from nothing at FAR to full size at 0.8 of it, so a late one wouldn't show much until about halfway
+        if (d < FAR + 60) this.want({ what: key, ...at, spare: d - FAR * 0.92, steps: () => this.plant(i, j) });
+      }
+    this.jobs.sort((a, b) => b.spare - a.spare);
+  }
+
+  private want(job: Job): void {
+    if (this.busy?.job.what !== job.what) this.jobs.push(job);
+  }
+
+  /** The leafy trees and hedges of a plot that's near enough to need them. There are 150 m to spare before either could be missed. */
+  private detail(key: number, p: Plot): void {
+    const d = this.away(p),
+      { x, z } = p;
+    if (!p.near && p.trees.length && d < NEAR + 150)
+      this.want({ what: key + 1, x, z, spare: d - NEAR, steps: () => this.grow(p) });
+    if (!p.row && p.hedges.length && d < HEDGES + 150)
+      this.want({ what: key + 2, x, z, spare: d - HEDGES, steps: () => this.lay(p) });
+  }
+
+  /** Close to the jet the solid trees only cast shadows, and far from it nothing here does. */
+  private dress(p: Plot): void {
+    const d = this.away(p),
+      shaded = d < SHADED,
+      seen = d + CORNER + STRIDE > FAR_GONE - SPREAD * NEAR;
+    if (p.row) p.row.castShadow = shaded;
+    for (const m of p.far) {
+      m.castShadow = shaded;
+      m.visible = shaded || seen;
+      m.userData.seen = seen;
+    }
+  }
+
+  private *plant(i: number, j: number): Steps {
     const { region, built, roads, survey } = this,
       x0 = i * PLOT,
       z0 = j * PLOT,
+      key = named(i, j),
       plot: Plot = {
         x: x0 + PLOT / 2,
         z: z0 + PLOT / 2,
@@ -209,7 +255,6 @@ export class Woods {
         near: null,
         row: null,
       };
-    this.plots.set(`${i},${j}`, plot);
     // most plots have no wood at all, and many no fields either, so look before planting
     let wood = false,
       low = 1e9,
@@ -224,7 +269,8 @@ export class Woods {
       }
     const fields = low < 230;
     const here = survey?.touches(x0, z0) ? survey : null;
-    if (!wood && !fields && !here) return false;
+    if (!wood && !fields && !here) return void this.plots.set(key, plot);
+    yield;
     let seed = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) >>> 0 || 1;
     const r = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
       trees: number[] = [],
@@ -240,7 +286,7 @@ export class Woods {
         return light[k] < 0 ? (light[k] = this.land.sunlit(cx, region.rough(cx, cz) + 10, cz)) : light[k];
       };
     if (wood)
-      for (let z = 0; z < PLOT; z += GAP)
+      for (let z = 0; z < PLOT; z += GAP, yield)
         for (let x = 0; x < PLOT; x += GAP) {
           const px = x0 + x + r() * GAP * 0.9,
             pz = z0 + z + r() * GAP * 0.9,
@@ -268,7 +314,9 @@ export class Woods {
     if (fields) {
       const clear = (x: number, z: number) =>
         region.woodsAt(x, z) < -3 && region.waterAt(x, z) < -4 && !region.onRoad(x, z) && !built.block(x, z);
+      let n = 0;
       for (const e of edges(x0, z0, PLOT)) {
+        if (++n % 8 === 0) yield;
         const gap = r(),
           single = r(),
           size = r(),
@@ -292,7 +340,7 @@ export class Woods {
       }
       // Bushes and small trees lean over the water in places
       if (water > -45)
-        for (let z = 0; z < PLOT; z += 9)
+        for (let z = 0; z < PLOT; z += 9, yield)
           for (let x = 0; x < PLOT; x += 9) {
             const px = x0 + x + r() * 8,
               pz = z0 + z + r() * 8,
@@ -319,8 +367,11 @@ export class Woods {
     }
     if (here) {
       const real = here.standing(x0, z0);
+      let n = 0;
+      yield;
       // The survey tool only knew the map's blocks, so it took some houses outside them for trees or hedges
       for (const { x0: ax, z0: az, x1: bx, z1: bz, tall } of real.hedges) {
+        if (++n % 16 === 0) yield;
         if (built.inside((ax + bx) / 2, (az + bz) / 2)) continue;
         hedges.push(
           ax,
@@ -334,6 +385,7 @@ export class Woods {
         );
       }
       for (const { x, z, tall, wide, full } of real.trees) {
+        if (++n % 16 === 0) yield;
         if (built.inside(x, z)) continue;
         // The survey gives the height and spread. It can't tell an oak from a spruce, so that's a guess: open ones are
         // broadleaved, and close-packed ones are like the woods nearby
@@ -359,42 +411,48 @@ export class Woods {
         );
       }
     }
-    if (!trees.length && !hedges.length) return true;
     plot.trees = Float32Array.from(trees);
     plot.hedges = Float32Array.from(hedges);
-    plot.far = this.stand(plot, farPine, farBroad, this.solid);
+    if (trees.length) plot.far = yield* this.stand(plot, farPine, farBroad, this.solid);
     for (const m of plot.far) {
       const { count } = m;
       m.customDepthMaterial = this.shade;
       // Close to the jet these only cast shadows, so leave them out of the picture itself
       m.onBeforeRender = () => void (m.count = m.userData.seen === false ? 0 : count);
       m.onAfterRender = () => void (m.count = count);
+      this.group.add(m);
     }
-    return true;
+    this.plots.set(key, plot);
+    this.dress(plot);
+    this.detail(key, plot);
   }
 
-  private grow(plot: Plot): void {
-    plot.near = this.stand(plot, nearPine, nearBroad, this.leaves);
-    for (const m of plot.near) {
+  private *grow(plot: Plot): Steps {
+    const near = yield* this.stand(plot, nearPine, nearBroad, this.leaves);
+    for (const m of near) {
       m.receiveShadow = true;
       m.renderOrder = 1; // after everything solid, so that hidden leaves are never worked out
+      this.group.add(m);
     }
+    plot.near = near;
   }
 
   /** One lot of conifers and one of broadleaves and bushes. */
-  private stand(
+  private *stand(
     plot: Plot,
     pine: THREE.BufferGeometry,
     broad: THREE.BufferGeometry,
     material: THREE.Material,
-  ): THREE.InstancedMesh[] {
+  ): Steps<THREE.InstancedMesh[]> {
     const { trees } = plot,
-      pick: number[][] = [[], []];
+      pick: number[][] = [[], []],
+      meshes: THREE.InstancedMesh[] = [];
     for (let t = 0; t < trees.length; t += TREE) pick[trees[t + 5] === PINE ? 0 : 1].push(t);
-    return pick.flatMap((list, n) => {
-      if (!list.length) return [];
+    for (const [n, list] of pick.entries()) {
+      if (!list.length) continue;
       const mesh = this.instances(n ? broad : pine, material, list.length, (i) => trees[list[i] + 6]);
-      list.forEach((t, i) => {
+      for (const [i, t] of list.entries()) {
+        if (i % 32 === 31) yield;
         const s = trees[t + 3],
           turn = trees[t + 4] % 1,
           kind = trees[t + 5],
@@ -415,9 +473,11 @@ export class Woods {
         );
         mesh.setMatrixAt(i, this.m);
         mesh.setColorAt(i, this.tint(kind, trees[t], trees[t + 2], (turn * 13) % 1, material === this.solid));
-      });
-      return [this.place(mesh, plot)];
-    });
+      }
+      meshes.push(this.place(mesh, plot));
+      yield;
+    }
+    return meshes;
   }
 
   /** Late autumn: dark spruce, stands of larch turning gold, and broadleaves from green to russet. */
@@ -436,7 +496,7 @@ export class Woods {
   }
 
   /** A row of hedge, each piece laid along the ground from end to end. */
-  private lay(plot: Plot): THREE.InstancedMesh {
+  private *lay(plot: Plot): Steps {
     const { hedges } = plot,
       n = hedges.length / PIECE,
       mesh = this.instances(hedge, this.hedging, n, (i) => hedges[i * PIECE + 6]),
@@ -444,6 +504,7 @@ export class Woods {
       y = new THREE.Vector3(0, 1, 0),
       z = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
+      if (i % 32 === 31) yield;
       const [x0, y0, z0, x1, y1, z1, , known] = hedges.subarray(i * PIECE, i * PIECE + PIECE),
         long = Math.max(1, Math.hypot(x1 - x0, z1 - z0)),
         // Height, width and colour drift along the row, so that no piece stands out from the next
@@ -458,8 +519,10 @@ export class Woods {
       mesh.setMatrixAt(i, this.m);
       mesh.setColorAt(i, this.c.setRGB(0.055 + w * w * 0.075, 0.084 + w * 0.02, 0.026));
     }
-    mesh.castShadow = mesh.receiveShadow = true;
-    return this.place(mesh, plot);
+    mesh.receiveShadow = true;
+    plot.row = this.place(mesh, plot);
+    this.group.add(mesh);
+    this.dress(plot);
   }
 
   private instances(
@@ -489,7 +552,6 @@ export class Woods {
     mesh.updateMatrix();
     mesh.computeBoundingSphere();
     mesh.matrixAutoUpdate = false;
-    this.group.add(mesh);
     return mesh;
   }
 

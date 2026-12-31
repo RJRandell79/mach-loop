@@ -34,6 +34,46 @@ export class RecentFrames {
 
 const BIN = 0.1,
   BINS = 2500;
+/** Any number of times, sorted into slots a tenth of a millisecond wide, so there's no need to keep them all. */
+class Slots {
+  private readonly bins = new Uint32Array(BINS);
+  count = 0;
+  most = 0;
+
+  push(ms: number): void {
+    this.bins[Math.min(BINS - 1, Math.max(0, Math.floor(ms / BIN)))]++;
+    this.count++;
+    this.most = Math.max(this.most, ms);
+  }
+  /** What this share of them came in under. */
+  at(share: number): number {
+    let left = this.count * share;
+    for (let i = 0; i < BINS; i++) if ((left -= this.bins[i]) <= 0) return (i + 0.5) * BIN;
+    return BINS * BIN;
+  }
+}
+
+/** What a frame spent its time on, not counting the graphics chip, which a phone won't tell us about. */
+export interface Work {
+  /** All of the script, in milliseconds. */
+  script: number;
+  /** How much of that went on building the world ahead. */
+  building: number;
+  /** Shaders prepared. There should never be any in flight. */
+  shaders: number;
+}
+/** A frame that was slow to come, and where the jet was. */
+export interface Stutter extends Work {
+  at: number;
+  ms: number;
+  where: string;
+}
+const IDLE: Work = { script: 0, building: 0, shaders: 0 },
+  /** Anything longer than this has missed a turn at 60 a second. */
+  SLOW = 25,
+  /** Slow frames within this many seconds of each other are one stutter. */
+  SAME = 2,
+  WORST = 3;
 
 /** The moment the picture changed quality, and how things were going just before. */
 export interface Move {
@@ -45,13 +85,15 @@ export interface Move {
   work: number;
 }
 
-/** A whole flight, however long, without keeping every frame. Times are sorted into slots a tenth of a millisecond wide. */
+/** A whole flight, however long, without keeping every frame. */
 export class FlightFrames {
-  private readonly bins = new Uint32Array(BINS);
-  private frames = 0;
+  private readonly times = new Slots();
+  private readonly building = new Slots();
+  private shaders = 0;
   private seconds = 0;
   private sharp = 0;
-  private late = 0;
+  /** Frames that took longer than two screen refreshes, than 50 ms and than 100 ms. */
+  private readonly over = [0, 0, 0];
   private least = Infinity;
   private changes = 0;
   private last = 0;
@@ -60,48 +102,64 @@ export class FlightFrames {
   private readonly worked = new RecentFrames();
   private readonly minutes: { frames: number; seconds: number }[] = [];
   readonly moves: Move[] = [];
+  /** The worst few, worst first. */
+  readonly stutters: Stutter[] = [];
 
   /** "Enough" is the drawing scale worth holding on to. */
   constructor(readonly enough = 1.28) {}
 
-  /** "Look" names the quality the frame was drawn at, and "work" is how long the script took over it. */
-  push(ms: number, scale: number, look = '', work = 0): void {
+  /** "Look" names the quality the frame was drawn at. "Where" is only asked for when the frame was slow. */
+  push(ms: number, scale: number, look = '', work = IDLE, where = () => ''): void {
     if (this.look && look !== this.look) {
       const { fps } = this.before.read();
       this.moves.push({ at: this.seconds, from: this.look, to: look, fps, work: this.worked.most() });
     }
     this.look = look;
     this.before.push(ms);
-    this.worked.push(work);
+    this.worked.push(work.script);
+    this.building.push(work.building);
+    this.shaders += Math.max(0, work.shaders);
     const minute = (this.minutes[Math.floor(this.seconds / 60)] ??= { frames: 0, seconds: 0 });
     minute.frames++;
     minute.seconds += ms / 1000;
-    this.bins[Math.min(BINS - 1, Math.floor(ms / BIN))]++;
-    this.frames++;
+    this.times.push(ms);
     this.seconds += ms / 1000;
+    [33.4, 50, 100].forEach((limit, i) => (this.over[i] += +(ms > limit)));
+    if (ms > SLOW) this.stutter({ ...work, ms, at: this.seconds, where: where() });
     if (scale >= this.enough - 0.001) this.sharp += ms / 1000;
-    if (ms > 33.4) this.late++;
     if (this.last && this.last !== scale) this.changes++;
     this.last = scale;
     this.least = Math.min(this.least, scale);
   }
 
-  private at(share: number): number {
-    let left = this.frames * share;
-    for (let i = 0; i < BINS; i++) if ((left -= this.bins[i]) <= 0) return (i + 0.5) * BIN;
-    return BINS * BIN;
+  private stutter(s: Stutter): void {
+    const { stutters } = this,
+      same = stutters.findIndex((v) => s.at - v.at < SAME);
+    if (same >= 0) {
+      if (stutters[same].ms >= s.ms) return;
+      stutters.splice(same, 1);
+    }
+    stutters.push(s);
+    stutters.sort((a, b) => b.ms - a.ms);
+    if (stutters.length > WORST) stutters.pop();
   }
 
   read() {
-    const { frames, seconds } = this;
+    const { times, seconds, building } = this,
+      frames = times.count;
     if (!frames) return null;
     return {
       seconds,
       fps: frames / seconds,
-      typical: this.at(0.5),
-      slow: this.at(0.95),
+      typical: times.at(0.5),
+      slow: times.at(0.95),
+      /** What 99 in 100 frames came in under, then 999 in 1,000, and the longest of all. */
+      worst: [times.at(0.99), times.at(0.999), times.most],
+      over: [...this.over],
+      building: [building.at(0.999), building.most],
+      shaders: this.shaders,
       /** Share of frames that took longer than two screen refreshes. */
-      late: this.late / frames,
+      late: this.over[0] / frames,
       /** Share of the time spent at the wanted scale or sharper. */
       sharp: this.sharp / seconds,
       least: this.least,

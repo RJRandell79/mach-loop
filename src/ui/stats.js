@@ -4,6 +4,7 @@ import { FlightFrames, RecentFrames } from '../core/frames.ts';
 import { formatClock } from '../core/format.js';
 import { renderer } from '../core/stage.js';
 import { state } from '../core/state.js';
+import { world } from '../core/mission.ts';
 import { load, save } from '../core/storage.ts';
 import { graphics } from '../core/view.js';
 /* Performance read-out, off unless you ask for it: the Stats button on the title, P in flight, or ?stats in the address.
@@ -14,7 +15,11 @@ let shown = asked || load('stats') === 'on',
   work = new RecentFrames(),
   flight = new FlightFrames(),
   over = false,
-  wait = 0;
+  wait = 0,
+  // What the last frame did. The time since it began is only known once the next one starts
+  before = { script: 0, building: 0, shaders: 0 },
+  shaders = 0,
+  jumped = 0;
 const box = byId('stats');
 
 export const statsShown = () => shown;
@@ -38,6 +43,8 @@ const fresh = () => {
 on('restarted', fresh);
 on('mission', fresh);
 on('run:finish', () => (over = true));
+// A jump to somewhere new builds everything there at once, behind a fade. That isn't a stutter
+on('cut', () => (jumped = 3));
 byId('stats-on').onclick = () => showStats(!shown);
 
 const ms = (v) => v.toFixed(1) + ' ms',
@@ -47,13 +54,27 @@ const ms = (v) => v.toFixed(1) + ' ms',
 export function openFrame() {
   if (shown) renderer.info.reset();
 }
-/** After it. "Rt" is seconds since the last frame, "spent" the milliseconds of work this one took, not counting the graphics chip. */
-export function closeFrame(rt, spent) {
+const kilometres = (d) => (d < 950 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`);
+function where() {
+  const { distance, text } = world.target(false);
+  return `${kilometres(distance)} ${text}`;
+}
+
+/**
+ * After it. "Rt" is seconds since the last frame, "spent" the milliseconds of work this one took, not counting the graphics chip, and
+ * "building" how much of that went on the world ahead.
+ */
+export function closeFrame(rt, spent, building) {
+  const did = before,
+    { length } = renderer.info.programs;
+  before = { script: spent, building, shaders: length - shaders };
+  shaders = length;
+  if (jumped) jumped--;
   if (!shown) return;
   const g = graphics();
   recent.push(rt * 1000);
   work.push(spent);
-  if (state.playing && state.flying && !over) flight.push(rt * 1000, g.scale, g.look, spent);
+  if (state.playing && state.flying && !over && !jumped) flight.push(rt * 1000, g.scale, g.look, did, where);
   if ((wait -= rt) > 0) return;
   wait = 0.25;
   const now = recent.read(),
@@ -73,9 +94,18 @@ export function closeFrame(rt, spent) {
       `${ms(all.typical)}, slowest 5% ${ms(all.slow)}, late ${percent(all.late)}`,
       `${flight.enough}× or sharper ${percent(all.sharp)}   lowest ${all.least.toFixed(2)}×   changes ${all.changes}`,
       `By the minute: ${all.minutes.map((v) => v.toFixed(1)).join(', ') || 'too short'} fps`,
-      // The first few and the last few say enough about why it moved
+      `99% within ${ms(all.worst[0])}, 99.9% within ${ms(all.worst[1])}`,
+      `Worst ${all.worst[2].toFixed(0)} ms   over 33: ${all.over[0]}, 50: ${all.over[1]}, 100: ${all.over[2]}`,
+      `Building ahead: 99.9% within ${ms(all.building[0])}, most ${ms(all.building[1])}`,
+      ...(all.shaders ? [`Shaders prepared in flight: ${all.shaders}`] : []),
+      ...(flight.stutters.length ? ['Stutters      script  building'] : []),
+      ...flight.stutters.map(
+        (s) =>
+          `${formatClock(s.at)} ${s.ms.toFixed(0).padStart(4)} ms ${s.script.toFixed(0).padStart(6)} ${s.building.toFixed(0).padStart(7)}   ${s.where}`,
+      ),
+      // The first two and the last two say enough about why it moved
       ...flight.moves
-        .filter((_, i, a) => i < 3 || i >= a.length - 3)
+        .filter((_, i, a) => i < 2 || i >= a.length - 2)
         .map((m) => `${formatClock(m.at)}  ${m.from} > ${m.to}  ${m.fps.toFixed(0)} fps  script ${m.work.toFixed(0)}`),
     );
   box.textContent = lines.join('\n');

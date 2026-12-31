@@ -29,7 +29,8 @@
   #stats,
   .racing #stats {
     bottom: calc(env(safe-area-inset-bottom) + 84px);
-    font-size: 9.5px;
+    font-size: 8.5px;
+    line-height: 1.35;
   }
 }
 /* Frosted glass has to be redone over every new frame, so it goes when frames are short of time */

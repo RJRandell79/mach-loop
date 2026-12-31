@@ -35,9 +35,10 @@ it('has nothing to say before the first frame', () => {
 });
 
 it('notes when the quality changed, and how it was going just before', () => {
-  const f = new FlightFrames();
-  for (let i = 0; i < 3000; i++) f.push(20, 1.6, '1.60×', i === 2990 ? 9 : 2);
-  for (let i = 0; i < 2000; i++) f.push(10, 1.28, '1.28×', 2);
+  const f = new FlightFrames(),
+    did = (script: number) => ({ script, building: 0, shaders: 0 });
+  for (let i = 0; i < 3000; i++) f.push(20, 1.6, '1.60×', did(i === 2990 ? 9 : 2));
+  for (let i = 0; i < 2000; i++) f.push(10, 1.28, '1.28×', did(2));
   expect(f.moves).toHaveLength(1);
   expect(f.moves[0]).toMatchObject({ from: '1.60×', to: '1.28×', work: 9 });
   expect(f.moves[0].at).toBeCloseTo(60, 1);
@@ -45,4 +46,40 @@ it('notes when the quality changed, and how it was going just before', () => {
   const { minutes } = f.read()!;
   expect(minutes).toHaveLength(1); // the second minute is too short to count
   expect(minutes[0]).toBeCloseTo(50, 0);
+});
+
+it('finds the rare long frames that an average hides', () => {
+  const f = new FlightFrames();
+  for (let i = 0; i < 10000; i++) f.push(i === 4000 ? 120 : i % 2000 === 7 ? 60 : i % 200 === 5 ? 34 : 16.7, 1.28);
+  const r = f.read()!;
+  expect(r.fps).toBeGreaterThan(59);
+  expect(r.slow).toBeLessThan(17);
+  expect(r.worst[0]).toBeLessThan(17);
+  expect(r.worst[1]).toBeCloseTo(34, 0);
+  expect(r.worst[2]).toBe(120);
+  expect(r.over).toEqual([56, 6, 1]);
+});
+
+it('says where the worst stutters were and what the script was doing, and counts neighbours as one', () => {
+  const f = new FlightFrames(),
+    asked: number[] = [];
+  let second = 0;
+  for (let i = 0; i < 6000; i++) {
+    const s = i / 60,
+      ms = { 600: 40, 610: 70, 615: 45, 1800: 50, 3000: 90, 4200: 30 }[i] ?? 1000 / 60;
+    second = Math.floor(s);
+    f.push(ms, 1.28, '', { script: ms / 10, building: ms / 20, shaders: i === 3000 ? 2 : 0 }, () => {
+      asked.push(i);
+      return `${second} s in`;
+    });
+  }
+  expect(f.stutters.map((s) => [s.ms, s.where])).toEqual([
+    [90, '50 s in'],
+    [70, '10 s in'],
+    [50, '30 s in'],
+  ]);
+  expect(f.stutters[0]).toMatchObject({ script: 9, building: 4.5, shaders: 2 });
+  expect(asked).toEqual([600, 610, 615, 1800, 3000, 4200]);
+  expect(f.read()!.building[1]).toBe(4.5);
+  expect(f.read()!.shaders).toBe(2);
 });
