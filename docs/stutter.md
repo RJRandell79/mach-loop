@@ -1,6 +1,6 @@
 # Finding stutters
 
-30 December 2026. Branch `stutter`. **Flown on Rob's iPhone, and it meets every target.** Waiting for his go-ahead to merge. Pull request #12. The control is `main` with Sprint 8 merged, `d500e63`.
+30 December 2026. Branch `stutter`. **Meets every target on Rob's iPhone, and merged** on 31 December as pull request #12, `396eca4`. The control is `main` with Sprint 8 merged, `d500e63`.
 
 **For the player:** nothing to see. It's groundwork: a run summary that shows the rare long frames an average hides, and tree building that a slow or hot phone can keep up with.
 
@@ -106,7 +106,9 @@ A first try at this gave trees a flat 1 ms. On a slow processor at 2.0× they fe
 
 Nothing more on building ahead. Predicting the route, uploading things early or moving work to another thread would all speed up something that takes 2 ms at most. Look at it again if the summary ever shows a long frame with a high "building" number.
 
-Drawing far less often while paused would be a small, safe way to keep the phone cooler.
+Drawing far less often while paused would be a small, safe way to keep the phone cooler. It's part of Sprint 9. The heat check is on the [status page](Status.md).
+
+One small oddity to fix: "99.9% within 2.1 ms, most 2.0 ms". The first number is rounded to a tenth, so it can come out above the longest time there was.
 
 ## Going back
 

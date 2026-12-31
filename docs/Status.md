@@ -1,6 +1,6 @@
 # Where things stand
 
-30 December 2026. `main` has everything up to [Sprint 8](sprint-8.md), the bridges at Machynlleth. [Stutter measurements and steadier tree building](stutter.md) meet every target on Rob's iPhone and are waiting in pull request #12 for his go-ahead.
+31 December 2026. `main` has everything up to pull request #12, the [stutter measurements](stutter.md). Nothing is waiting to be merged. **Sprint 9, the results screen, is next.**
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -10,31 +10,43 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 
 ## Sprints
 
-| Sprint             | What it did                                                                | Pull request | Merged as |
-| ------------------ | -------------------------------------------------------------------------- | ------------ | --------- |
-| [1](sprint-1.md)   | Sharper picture on a phone, quality that recovers, light for the Mach Loop | #1           | `9f83914` |
-| Ghost              | Race your best run                                                         | #2           | `8daebd3` |
-| [2](sprint-2.md)   | River and ground, cheaper motion blur                                      | #3           | `642ae41` |
-| [3](sprint-3.md)   | Trees and hedges                                                           | #4           | `8670b16` |
-| [4A](sprint-4a.md) | Real hedges, trees and fields round Machynlleth, photographic ground       | #5           | `a0b8974` |
-| [4B](sprint-4b.md) | Sky and light                                                              | #6           | `bc61069` |
-| [5](sprint-5.md)   | Real hedges and fields round the rest of the loop                          | #7           | `c101611` |
-| [6](sprint-6.md)   | Real houses, better trees                                                  | #8           | `342ddf2` |
-| [7](sprint-7.md)   | The A470, A487 and A489, and every smaller road                            | #9           | `21fbdaa` |
-| [8](sprint-8.md)   | The A487 viaduct and the old stone bridge at Machynlleth                   | #11          | `d500e63` |
+| Sprint                 | What it did                                                                | Pull request | Merged as |
+| ---------------------- | -------------------------------------------------------------------------- | ------------ | --------- |
+| [1](sprint-1.md)       | Sharper picture on a phone, quality that recovers, light for the Mach Loop | #1           | `9f83914` |
+| Ghost                  | Race your best run                                                         | #2           | `8daebd3` |
+| [2](sprint-2.md)       | River and ground, cheaper motion blur                                      | #3           | `642ae41` |
+| [3](sprint-3.md)       | Trees and hedges                                                           | #4           | `8670b16` |
+| [4A](sprint-4a.md)     | Real hedges, trees and fields round Machynlleth, photographic ground       | #5           | `a0b8974` |
+| [4B](sprint-4b.md)     | Sky and light                                                              | #6           | `bc61069` |
+| [5](sprint-5.md)       | Real hedges and fields round the rest of the loop                          | #7           | `c101611` |
+| [6](sprint-6.md)       | Real houses, better trees                                                  | #8           | `342ddf2` |
+| [7](sprint-7.md)       | The A470, A487 and A489, and every smaller road                            | #9           | `21fbdaa` |
+| [8](sprint-8.md)       | The A487 viaduct and the old stone bridge at Machynlleth                   | #11          | `d500e63` |
+| [Stutters](stutter.md) | A run summary that shows rare long frames, and steadier tree building      | #12          | `396eca4` |
 
 ## On Rob's iPhone
 
 Targets for a full ranked Mach Loop run on Auto, flown beside the last version on the same day at a similar speed. Runs differ by about 1.5 fps.
 
-|                      | Target         | Sprint 8, at 1.1× | Sprint 7, at 1.0× | Sprint 6, finishing at 2.0× |
-| -------------------- | -------------- | ----------------- | ----------------- | --------------------------- |
-| Average              | 57 fps or more | 59.3              | 59.6              | 59.2                        |
-| Slowest 5% of frames | 23 ms or less  | 19.1 ms           | 18.1 ms           | 19.1 ms                     |
-| Frames over 33.4 ms  | 0.5% or less   | 0.1%              | 0%                | 0.1%                        |
-| At 1.28× or sharper  | 95% or more    | 100%              | 100%              | 100%                        |
+|                      | Target         | #12, finishing at 1.2× | Sprint 8, finishing at 1.1× | Sprint 6, finishing at 2.0× |
+| -------------------- | -------------- | ---------------------- | --------------------------- | --------------------------- |
+| Average              | 57 fps or more | 58.7                   | 59.3                        | 59.2                        |
+| Slowest 5% of frames | 23 ms or less  | 21.1 ms                | 19.1 ms                     | 19.1 ms                     |
+| Frames over 33.4 ms  | 0.5% or less   | one frame              | 0.1%                        | 0.1%                        |
+| At 1.28× or sharper  | 95% or more    | 100%                   | 100%                        | 100%                        |
+
+In #12's run the longest frame was 34 ms, and building the world ahead never took more than 2 ms. So predictive streaming and Web Workers have no case for now.
 
 The heaviest place is the forest near Esgairgeiliog: about 670k triangles, and 257 draw calls at most round the loop. Treat those as the ceiling. The ground's shader uses 14 of the 16 textures an iPhone allows.
+
+### Heat check, waiting for Rob
+
+Rob noticed the phone had warmed up by the end of one run. That run didn't slow down, but nobody has flown several in a row and measured it.
+
+- **What to do:** three ranked Mach Loop runs back to back on Auto, from a cool phone, unplugged and with Low Power Mode off. Turn on Stats, and take a picture of the summary after each run. If that's a nuisance, the last one matters most.
+- **Which build:** `mach-loop-stutter.html`, which is the same game as `main` now.
+- **What it means:** if the third run still meets the four targets, heat isn't a problem worth sprint time. If it misses, the difference between the first and third runs says how much has to come off.
+- Don't run the spare test first. It heats the phone, and spoiled Sprint 8's first run.
 
 ## Keep as it is
 
@@ -46,7 +58,8 @@ The heaviest place is the forest near Esgairgeiliog: about 670k triangles, and 2
 
 ## Known gaps
 
-- Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, sessions longer than one run, and any phone but Rob's have never been tested.
+- Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, several runs in a row, and any phone but Rob's have never been tested.
+- When paused, the game still draws the whole scene 60 times a second, which warms the phone for nothing. Sprint 9 fixes it.
 - Auto sometimes starts a flight below 1.28×, then climbs back within seconds. Nobody knows why yet.
 - Apart from the two bridges at Machynlleth, roads cross rivers flat, on the water.
 - How much Rob's iPhone has to spare isn't known, because the game stops at 60 frames a second. The first try at measuring it, in Sprint 8, was too uneven to use but gave no sign of any. Plan as if there's none.
@@ -56,9 +69,7 @@ The heaviest place is the forest near Esgairgeiliog: about 670k triangles, and 2
 
 ## Next
 
-Suggested, not agreed:
-
-1. **Results that show where to improve.** Points won or lost on each stretch against your best run. The game already saves the score at every marker, but the results screen doesn't use it.
-2. A few lorries on the A roads, and simple bridges where they cross other rivers.
+1. **Sprint 9: results that show where to improve.** Agreed on 31 December. Points and time won or lost on each stretch against your best run, and the pause fix above. The brief is `claude/sprint-9-brief.md` in the Project.
+2. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
 
 Longer-term ideas are in the [foundation design](superpowers/specs/2026-12-28-foundation-design.md): other places, other aircraft, training and landings.
