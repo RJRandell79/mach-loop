@@ -1,6 +1,6 @@
 # Where things stand
 
-30 December 2026. `main` has everything up to [Sprint 8](sprint-8.md), the bridges at Machynlleth. [Stutter measurements and steadier tree building](stutter.md) are waiting in pull request #12.
+30 December 2026. `main` has everything up to [Sprint 8](sprint-8.md), the bridges at Machynlleth. [Stutter measurements and steadier tree building](stutter.md) meet every target on Rob's iPhone and are waiting in pull request #12 for his go-ahead.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 

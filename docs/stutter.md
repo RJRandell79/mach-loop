@@ -1,10 +1,34 @@
 # Finding stutters
 
-30 December 2026. Branch `stutter`. **Not yet flown on a phone.** Pull request #12. The control is `main` with Sprint 8 merged, `d500e63`.
+30 December 2026. Branch `stutter`. **Flown on Rob's iPhone, and it meets every target.** Waiting for his go-ahead to merge. Pull request #12. The control is `main` with Sprint 8 merged, `d500e63`.
 
 **For the player:** nothing to see. It's groundwork: a run summary that shows the rare long frames an average hides, and tree building that a slow or hot phone can keep up with.
 
 **Left alone:** everything you see, flight, scoring, controls, camera and saved scores. Every tree and hedge stands exactly where it did.
+
+## On the iPhone
+
+**There are no real stutters to fix, and building ahead isn't what makes the odd frame late.** A full ranked Mach Loop run on Auto, flown by Rob on 31 December from a cool phone.
+
+| | Target | This build, finishing at 1.2× | Sprint 8, finishing at 1.1× |
+|---|---|---|---|
+| Time | | 3:14 | 3:31 |
+| Average | 57 fps or more | 58.7 | 59.3 |
+| By the minute | | 58.9, 58.4, 58.8 | 59.5, 59.5, 58.8, 59.5 |
+| Slowest 5% of frames | 23 ms or less | 21.1 ms | 19.1 ms |
+| Frames over 33.4 ms | 0.5% or less | 0%, which was one frame | 0.1% |
+| At 1.28× or sharper | 95% or more | 100% | 100% |
+| 99% and 99.9% of frames within | | 25.1 and 30.1 ms | not measured |
+| Longest frame | | 34 ms | not measured |
+| Most time building ahead in one frame | | 2 ms | not measured |
+
+- The longest frame of about 11,400 took 34 ms, which is one missed screen refresh.
+- Its three slowest frames had 3 or 4 ms of script, and 0 or 1 ms of that was building. So the rest was the graphics chip or the phone.
+- No shader was prepared in flight.
+- It was the faster run and wasn't flown beside Sprint 8, so the small differences between the two don't say which build is quicker.
+- This can't say whether the tree change helped, because Sprint 8 didn't measure building.
+
+**Heat.** Rob noticed the phone had warmed up a bit by the end. It didn't slow this run down, but one run doesn't show what several in a row would do. The game also draws the whole scene 60 times a second when it's paused, though nothing is moving, and that warms the phone for nothing.
 
 ## What the summary now shows
 
@@ -74,12 +98,15 @@ A first try at this gave trees a flat 1 ms. On a slow processor at 2.0× they fe
 
 ## Not tested
 
-- **Any phone.** One full ranked run on Auto will do. The summary is the thing to send.
+- Several runs in a row on a phone, to see what heat does.
+- 2.0× on a phone.
 - Whether the summary fits other phones' screens. It fits 393 × 739 and 740 × 360.
 
 ## Next
 
-If the summary shows long frames with a high "building" number, the ground is the likeliest cause. It's still built a whole square at a time. If it doesn't, nothing more is needed here, and building ahead by predicting the route, or moving work to another thread, wouldn't help.
+Nothing more on building ahead. Predicting the route, uploading things early or moving work to another thread would all speed up something that takes 2 ms at most. Look at it again if the summary ever shows a long frame with a high "building" number.
+
+Drawing far less often while paused would be a small, safe way to keep the phone cooler.
 
 ## Going back
 
