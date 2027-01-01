@@ -20,15 +20,16 @@ const read = (name: string) =>
   middle = (list: number[], at = 0.5) => list.sort((a, b) => a - b)[Math.floor(list.length * at)];
 const dry = Array.from({ length: rows }, (_, r) => r).filter((r) => use[r] === 1);
 
-/** Up and down against a smooth line, as a standard deviation in metres. */
+/** Up and down against a smooth line, as a standard deviation in metres. Leaves out river crossings, where the road isn't changed. */
 function waves(height: (row: number) => number): number {
   const off: number[] = [];
   for (const [from, to] of roads)
-    for (let r = from + 12; r < to - 12; r++) {
+    for (let r = from + 6; r < to - 6; r++) {
+      if (use.subarray(r - 6, r + 7).some((u) => u < 1)) continue;
       let sum = 0,
         all = 0;
-      for (let d = -12; d <= 12; d++) {
-        const w = Math.exp(-(d * d) / 72);
+      for (let d = -6; d <= 6; d++) {
+        const w = Math.exp(-(d * d) / 18);
         sum += w * height(r + d);
         all += w;
       }
@@ -39,8 +40,8 @@ function waves(height: (row: number) => number): number {
 
 it('covers the A roads near the route', () => {
   expect(WIDE).toBe(ACROSS.length);
-  expect(rows * 8).toBeGreaterThan(60000);
-  expect(dry.length / rows).toBeGreaterThan(0.97);
+  expect(rows * 16).toBeGreaterThan(60000);
+  expect(dry.length / rows).toBeGreaterThan(0.95);
 });
 
 it('lays the roads level and smooth', () => {
@@ -49,7 +50,7 @@ it('lays the roads level and smooth', () => {
     tilt = dry.map((r) => Math.abs(at(r, 4)! - at(r, -4)!) / 8);
   expect(middle(tilt)).toBeLessThan(0.03);
   expect(middle(tilt, 0.9)).toBeLessThan(0.06);
-  expect(waves((r) => at(r, 0) ?? ground(r, 0))).toBeLessThan(0.4);
+  expect(waves((r) => at(r, 0) ?? ground(r, 0))).toBeLessThan(0.35);
   // as they'd be without this
   expect(middle(dry.map((r) => Math.abs(ground(r, 4) - ground(r, -4)) / 8))).toBeGreaterThan(0.12);
   expect(waves((r) => ground(r, 0))).toBeGreaterThan(0.7);
@@ -73,10 +74,10 @@ it('stays near what the jet hits', () => {
       dry.map((r) => Math.abs(cuttings.heightAt(...cuttings.point(r, 0))! - region.groundAt(...cuttings.point(r, 0)))),
       0.999,
     ),
-  ).toBeLessThan(3.2);
+  ).toBeLessThan(3.7);
   for (const list of [off([6, 7]), off([2, 3, 4, 5, 8, 9, 10, 11])]) {
     expect(middle(list)).toBeLessThan(1);
-    expect(middle(list, 0.99)).toBeLessThan(5);
+    expect(middle(list, 0.99)).toBeLessThan(5.5);
     expect(middle(list, 0.99999)).toBeLessThan(8);
   }
 });
@@ -122,7 +123,8 @@ it('keeps the land out of sight under the strips', () => {
   const through: number[] = [],
     gaps: number[] = [],
     rims: number[] = [];
-  let looked = 0;
+  let looked = 0,
+    floats = 0;
   for (const [from, to] of roads)
     for (let r = from; r < to - 1; r++) {
       if (!(use[r] + use[r + 1])) continue;
@@ -140,7 +142,10 @@ it('keeps the land out of sight under the strips', () => {
             const c = off < 0 ? 0 : WIDE - 1,
               rim = cuttings.drawn(r, c) * (1 - t) + cuttings.drawn(r + 1, c) * t;
             if (rim > land) rims.push(rim - land);
-          } else if (Math.max(top, land) < wanted - 0.4) gaps.push(wanted - Math.max(top, land));
+          } else if (land > top && land < wanted - 0.4) gaps.push(wanted - land);
+          // What stands here is put at heightAt
+          else if (Math.abs(off) < 22 && Math.abs(Math.max(top, land) - (cuttings.heightAt(x, z) ?? top)) > 0.5)
+            floats++;
         }
     }
   // A few are left where one road joins another, all of them under a metre
@@ -149,4 +154,5 @@ it('keeps the land out of sight under the strips', () => {
   expect(gaps.length).toBeLessThan(60);
   expect(Math.max(0, ...gaps)).toBeLessThan(0.8);
   expect(rims).toEqual([]);
+  expect(floats / looked).toBeLessThan(0.004);
 });

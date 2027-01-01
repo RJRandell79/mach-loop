@@ -23,12 +23,12 @@ const AT = [-15, -11, -8.5, -6.5, -5, 5, 6.5, 8.5, 11, 15],
   ACROSS = [-30, -EDGE, ...AT, EDGE, 30],
   WIDE = ACROSS.length,
   /** The furthest the middle of a road, and then its banks, can be from what the jet hits. */
-  HOLD = 3,
+  HOLD = 3.5,
   HOLD_BANKS = 4,
   /** The longest side of the land's triangles there, and how far below a strip to keep them. */
   SPAN = FINE * Math.SQRT2,
   DEEP = 1.2,
-  PART = 48, // rows in each mesh, 8 m apart
+  PART = 24, // rows in each mesh, 16 m apart. Any closer, and far off there'd be more triangles than pixels
   CELL = 32,
   UNIT = 16;
 const ease = (t: number) => t * t * (3 - 2 * t),
@@ -142,7 +142,7 @@ export class Cuttings {
     );
     // The least that will do, evened out along the road by a little at a time without ever letting it get too far away
     let drop = above.map(() => 0);
-    for (let n = 0; n < 40; n++)
+    for (let n = 0; n < 10; n++)
       drop = drop.map((v, i) => {
         const even = (drop[Math.max(0, i - 1)] + v * 2 + drop[Math.min(drop.length - 1, i + 1)]) / 4;
         return Math.min(above[i] + HOLD, Math.max(above[i] - HOLD, even));
@@ -190,14 +190,20 @@ export class Cuttings {
     return { row, next, t, off: across(row) * (1 - t) + across(next) * t };
   }
 
-  /** A strip's height at a place on it, straight lines between its points. */
+  /** A strip's height at a place on it, on the same triangles as it's drawn with. */
   private read(heights: Float32Array, { row, next, t, off }: Place): number {
     const o = hold(off, EDGE);
     let c = 2;
     while (c < WIDE - 2 && ACROSS[c] < o) c++;
     const f = (o - ACROSS[c - 1]) / (ACROSS[c] - ACROSS[c - 1]),
-      at = (r: number) => heights[r * WIDE + c - 1] * (1 - f) + heights[r * WIDE + c] * f;
-    return at(row) * (1 - t) + at(next) * t;
+      // rows in order, and how far on from the first
+      u = next < row ? 1 - t : t,
+      a = Math.min(row, next) * WIDE + c,
+      b = Math.max(row, next) * WIDE + c,
+      [p, q] = [heights[a], heights[b - 1]]; // the two corners that both triangles share
+    return f + u <= 1
+      ? heights[a - 1] + (p - heights[a - 1]) * f + (q - heights[a - 1]) * u
+      : heights[b] + (q - heights[b]) * (1 - f) + (p - heights[b]) * (1 - u);
   }
 
   /** The height of the ground as it's drawn, on a strip or just beside one, or null if there isn't one here. */

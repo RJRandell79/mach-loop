@@ -5,7 +5,7 @@
 
 The game's ground is 50 m from one height to the next, so a road drawn on it tilts and rolls with the hill. This measures the real ones in the
 LiDAR (1 m, Open Government Licence), with trees and buildings taken out: every 8 m along each A road within 900 m of the route, the level of the
-road and the ground at five places each side. It needs roads.bin and the course, and only downloads the parts of the survey with a road in.
+road and the ground at five places each side, of which every second is kept. It needs roads.bin and the course, and only downloads the parts of the survey with a road in.
 
 It writes cuttings.bin beside the region's files, gzipped. First, how many roads there are (uint32). Then how many places there are along each
 (uint32), and where each begins, east and south, in sixteenths of a metre (int32, all the easts first). Then, for every place on every road, a
@@ -25,7 +25,7 @@ root = pathlib.Path(sys.argv[1]).resolve().parents[2]; data = root / config['reg
 ox, oy = config['origin']; TILE, A_ROAD = 1000, 3
 STEP, REACH, START = 8, 900, 3000                                           # metres along, metres from the route, and how far along that flights begin
 SIDES = [-15, -11, -8.5, -6.5, -5, 5, 6.5, 8.5, 11, 15]                     # the same as AT in src/terrain/cuttings.ts
-LEVEL, EASE = .25, 25                                                       # the most that the road's edges differ from its middle, and metres to fade in
+LEVEL, EASE, KEEP = .25, 32, 2                                                       # the most that the road's edges differ from its middle, metres to fade in, and how many places for each one kept. Any closer together costs too much to draw
 BASE = '/vsicurl/https://dmwproductionblob.blob.core.windows.net/cogs/lidar/wales_dtm_32bit_cog.tif'
 tiles = {}
 
@@ -68,9 +68,10 @@ info = json.load(open(data / 'region.json'))['cover']; cover = cv2.imread(str(da
 water = lambda x, z: (cv2.remap(cover, ((x - info['west']) / info['texel'] - .5).astype(np.float32), ((z - info['north']) / info['texel'] - .5).astype(np.float32), cv2.INTER_LINEAR) - 128) / 2
 route = np.array(json.load(open(data / 'route.json'))['points'])[START // 100:, [0, 2]]; roads, bridges = lines(); kept = []
 for p in roads:
-    p = p[np.r_[True, np.hypot(*np.diff(p, axis=0).T) > 1e-6]]; s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; n = max(2, round(s[-1] / STEP) + 1)
+    p = p[np.r_[True, np.hypot(*np.diff(p, axis=0).T) > 1e-6]]; s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; n = max(1, round(s[-1] / STEP / KEEP)) * KEEP + 1
     q = np.c_[[np.interp(np.linspace(0, s[-1], n), s, p[:, k]) for k in (0, 1)]].T; near = np.nonzero(((q[:, None] - route[None]) ** 2).sum(2).min(1) < REACH ** 2)[0]
-    if len(near) and near[-1] - near[0] >= 3: kept.append((q[near[0]:near[-1] + 1], near[0] > 0, near[-1] < n - 1))
+    if len(near) < 4: continue
+    a, b = near[0] // KEEP * KEEP, -(-near[-1] // KEEP) * KEEP; kept.append((q[a:b + 1], a > 0, b < n - 1))
 
 result = []
 for k, (q, cut0, cut1) in enumerate(kept):
@@ -89,15 +90,15 @@ for k, (q, cut0, cut1) in enumerate(kept):
     blocked = water(*place(np.broadcast_to([-5., 0, 5], (n, 3)))).max(1) > -1
     others = np.vstack([o for m, (o, *_) in enumerate(kept) if m != k] or [np.empty((0, 2))])
     gone = lambda end, to, near: len(to) and np.hypot(*(to - q[end]).T).min() < near
-    for end, rows, cut in ((0, slice(3), cut0), (-1, slice(-3, None), cut1)): blocked[rows] |= bool(cut or gone(end, bridges, 20) or not gone(end, others, 12))
-    use = np.minimum(1, nd.distance_transform_edt(~blocked) * STEP / EASE) if blocked.any() else np.ones(n); use = use * use * (3 - 2 * use)
-    result.append((q, level, sides, use, off[:, 0])); print(f'road {k + 1} of {len(kept)}: {(n - 1) * STEP / 1000:.1f} km, {gap.sum()} places filled, {(use < 1).sum()} eased out, map off by {np.abs(off).mean():.1f} m on average', flush=True)
+    for end, rows, cut in ((0, slice(KEEP * 2 + 1), cut0), (-1, slice(-KEEP * 2 - 1, None), cut1)): blocked[rows] |= bool(cut or gone(end, bridges, 20) or not gone(end, others, 12))
+    use = np.minimum(1, nd.distance_transform_edt(~blocked) * STEP / EASE) if blocked.any() else np.ones(n); use = nd.minimum_filter1d(use * use * (3 - 2 * use), KEEP * 2 - 1)
+    result.append([v[::KEEP] for v in (q, level, sides, use)]); print(f'road {k + 1} of {len(kept)}: {(n - 1) * STEP / 1000:.1f} km, {gap.sum()} places filled, {(use < 1).sum()} eased out, map off by {np.abs(off).mean():.1f} m on average', flush=True)
 
 at = [np.round(q * 16).astype(int) for q, *_ in result]; join = lambda k: np.concatenate([r[k] for r in result]); steps = np.concatenate([np.diff(a, axis=0, prepend=a[:1]) for a in at]); starts = np.array([a[0] for a in at])
 body = struct.pack('<I', len(result)) + np.array([len(a) for a in at], '<u4').tobytes() + starts.T.astype('<i4').tobytes() + steps.T.astype('<i2').tobytes() + np.round(join(1) * 100).astype('<u2').tobytes()
 body += np.clip(np.round(join(2) * 16), -127, 127).T.astype('i1').tobytes() + np.round(join(3) * 255).astype('u1').tobytes(); (out / 'cuttings.bin').write_bytes(gzip.compress(body, 9, mtime=0))
-tilt = np.abs(join(2)[:, 5] - join(2)[:, 4]) / 10 * 100; wave = np.concatenate([r[1] - nd.gaussian_filter1d(r[1], 6, mode='nearest') for r in result]); banks = join(2)
-print(f'{len(steps)} places on {len(steps) * STEP / 1000:.0f} km. cuttings.bin', (out / 'cuttings.bin').stat().st_size // 1024, 'KB'); print(f'sideways tilt {np.median(tilt):.1f}%, nine tenths under {np.quantile(tilt, .9):.1f}%. Waves of {wave.std():.2f} m. A bank of over 1 m within 11 m at {(banks[:, 1:-1].max(1) > 1).mean():.0%}, a drop at {(banks[:, 1:-1].min(1) < -1).mean():.0%}')
+tilt = np.abs(join(2)[:, 5] - join(2)[:, 4]) / 10 * 100; wave = np.concatenate([r[1] - nd.gaussian_filter1d(r[1], 48 / STEP / KEEP, mode='nearest') for r in result]); banks = join(2)
+print(f'{len(steps)} places on {len(steps) * STEP * KEEP / 1000:.0f} km. cuttings.bin', (out / 'cuttings.bin').stat().st_size // 1024, 'KB'); print(f'sideways tilt {np.median(tilt):.1f}%, nine tenths under {np.quantile(tilt, .9):.1f}%. Waves of {wave.std():.2f} m. A bank of over 1 m within 11 m at {(banks[:, 1:-1].max(1) > 1).mean():.0%}, a drop at {(banks[:, 1:-1].min(1) < -1).mean():.0%}')
 if pictures:
     pictures.mkdir(parents=True, exist_ok=True); rows = [np.clip(128 + np.c_[r[2][:, :5], np.zeros(len(r[1])), r[2][:, 5:]] * 20, 0, 255).astype(np.uint8) for r in result]
     for k, r in enumerate(rows): cv2.imwrite(str(pictures / f'road{k + 1}.png'), cv2.resize(r, None, fx=12, fy=1, interpolation=cv2.INTER_NEAREST))
