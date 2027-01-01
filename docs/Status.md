@@ -25,7 +25,7 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 | [Stutters](stutter.md) | A run summary that shows rare long frames, and steadier tree building      | #12          | `396eca4` |
 | [9](sprint-9.md)       | Results that show where to improve, and less drawing while paused          | #14          | `9758dc3` |
 | [10](sprint-10.md)     | Flights that start sharp, and nothing left to prepare in flight            | #15          | `3040cad` |
-| [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | PRNUM          | not yet   |
+| [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | #16          | not yet   |
 
 ## On Rob's iPhone
 
