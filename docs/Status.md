@@ -1,6 +1,6 @@
 # Where things stand
 
-1 January 2027. `main` has everything up to pull request #14, [Sprint 9](sprint-9.md), the results screen. **[Sprint 10](sprint-10.md), a small tidy-up, has met every target on Rob's iPhone and is waiting for his go-ahead** to merge.
+1 January 2027. `main` has everything up to pull request #15, [Sprint 10](sprint-10.md), a small tidy-up. Nothing is waiting to be merged. **Sprint 11, real woodland, is next.**
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -24,6 +24,7 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 | [8](sprint-8.md)       | The A487 viaduct and the old stone bridge at Machynlleth                   | #11          | `d500e63` |
 | [Stutters](stutter.md) | A run summary that shows rare long frames, and steadier tree building      | #12          | `396eca4` |
 | [9](sprint-9.md)       | Results that show where to improve, and less drawing while paused          | #14          | `9758dc3` |
+| [10](sprint-10.md)     | Flights that start sharp, and nothing left to prepare in flight            | #15          | see #15   |
 
 ## On Rob's iPhone
 
@@ -45,7 +46,7 @@ The heaviest place is the forest near Esgairgeiliog: about 670k triangles, and 2
 Rob noticed the phone had warmed up by the end of one run. That run didn't slow down, but nobody has flown several in a row and measured it.
 
 - **What to do:** three ranked Mach Loop runs back to back on Auto, from a cool phone, unplugged and with Low Power Mode off. Turn on Stats, and take a picture of the summary after each run. If that's a nuisance, the last one matters most.
-- **Which build:** `mach-loop-sprint-9.html`, which is the same game as `main` now.
+- **Which build:** `mach-loop-sprint-10.html`, which is the same game as `main` now.
 - **What it means:** if the third run still meets the four targets, heat isn't a problem worth sprint time. If it misses, the difference between the first and third runs says how much has to come off.
 - Don't run the spare test first. It heats the phone, and spoiled Sprint 8's first run.
 
@@ -61,7 +62,6 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 - Sprint 10's second run had one frame of 65 ms, 390 m before Minllyn, and nobody knows why. Look for it in the next runs.
 - Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, several runs in a row, and any phone but Rob's have never been tested.
-- Until Sprint 10 is merged, Auto can start a flight below 1.28× and the ghost's shaders are prepared in flight.
 - Two to four small shadow shaders for the canyon's scenery are still prepared in flight there. See [Sprint 10](sprint-10.md).
 - Apart from the two bridges at Machynlleth, roads cross rivers flat, on the water.
 - How much Rob's iPhone has to spare isn't known, because the game stops at 60 frames a second. The first try at measuring it, in Sprint 8, was too uneven to use but gave no sign of any. Plan as if there's none.
@@ -71,8 +71,7 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 ## Next
 
-1. **Sprint 10: ready before the flight.** Built on 31 December, on the branch `sprint-10-tidy-up`. It has had its two ranked runs on Rob's iPhone, both at 1.28× throughout with nothing prepared in flight. It needs his go-ahead to merge.
-2. **Sprint 11: real woodland.** Agreed on 31 December, and starts once Sprint 10 is merged. The brief is `claude/sprint-11-brief.md` in the Project. Sprint 10's two runs are its comparison.
-3. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
+1. **Sprint 11: real woodland.** Agreed on 31 December. The brief is `claude/sprint-11-brief.md` in the Project. Sprint 10's two runs are its comparison.
+2. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
 
 Longer-term ideas are in the [foundation design](superpowers/specs/2026-12-28-foundation-design.md): other places, other aircraft, training and landings.

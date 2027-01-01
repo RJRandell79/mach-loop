@@ -1,6 +1,6 @@
 # Sprint 10: ready before the flight
 
-31 December 2026. Branch `sprint-10-tidy-up`. **Meets every target on Rob's iPhone**, over two full ranked runs. Not merged yet. The control is `main` with Sprint 9 merged, `9758dc3`.
+31 December 2026. Branch `sprint-10-tidy-up`. **Meets every target on Rob's iPhone**, over two full ranked runs, and **merged** on 1 January 2027 as pull request #15. The control is `main` with Sprint 9 merged, `9758dc3`.
 
 **For the player:** the picture is at full sharpness from the first moment of a flight, and the first look at the ghost, the marker squares or the cockpit can't cause a hitch.
 
