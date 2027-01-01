@@ -162,7 +162,7 @@ export class Village {
       c = new THREE.Color(),
       { all } = this;
     homes.forEach((h, i) => {
-      const y = region.groundAt(h.x, h.z),
+      const y = land.drawnAt(h.x, h.z),
         own = ((h.id * 7919) % 997) / 997;
       m.compose(
         at.set(h.x, y, h.z),

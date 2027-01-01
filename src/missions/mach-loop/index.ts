@@ -9,6 +9,7 @@ import { run } from '../../scoring/run.js';
 import { TOUCH } from '../../core/device.js';
 import { Region } from '../../geography/region.ts';
 import { Bridges } from '../../terrain/bridges.ts';
+import { Cuttings } from '../../terrain/cuttings.ts';
 import { Land } from '../../terrain/land.ts';
 import { builtUp, onRoad, readHomes } from '../../terrain/homes.ts';
 import { readLines, Roads } from '../../terrain/roads.ts';
@@ -24,6 +25,7 @@ import banksUrl from './data/banks.bin?url';
 import buildingsUrl from './data/buildings.bin?url';
 import clearingsUrl from './data/clearings.webp?url';
 import coverUrl from './data/cover.webp?url';
+import cuttingsUrl from './data/cuttings.bin?url';
 import heightUrl from './data/height.bin?url';
 import homesUrl from './data/homes.bin?url';
 import fieldsUrl from './data/fields.webp?url';
@@ -44,6 +46,7 @@ let region: Region,
   woods: Woods,
   village: Village,
   bridges: Bridges,
+  cuttings: Cuttings,
   brackets: ReturnType<typeof buildBrackets>;
 const root = new THREE.Group();
 root.userData.world = true;
@@ -74,8 +77,10 @@ const world: World = {
       loadPhotos(),
     ]);
     const roads = new Roads(info.cover, readLines(await readBytes(roadsUrl)));
-    land = new Land(region, survey, photos, roads);
-    root.add(land.group);
+    cuttings = await Cuttings.load(region, cuttingsUrl);
+    land = new Land(region, survey, photos, roads, cuttings);
+    cuttings.build(land);
+    root.add(land.group, cuttings.group);
     const homes = readHomes(await readBytes(homesUrl)).filter((h) => !onRoad(h, (x, z) => roads.clear(x, z)));
     village = new Village(region, land, homes);
     bridges = new Bridges(region, land, roads.lines, viaduct, oldBridge);
@@ -141,6 +146,7 @@ const world: World = {
     const began = performance.now();
     if (settled) land.update(eye, state.t, TOUCH ? 1 : 2);
     else land.settle(eye, state.t);
+    cuttings.update(eye);
     village.update(eye);
     bridges.update(eye);
     // The trees can stop anywhere, so they come last and get what's left of a millisecond
