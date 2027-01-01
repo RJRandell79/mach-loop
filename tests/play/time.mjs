@@ -64,7 +64,9 @@ function draw() {
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
   return performance.now() - t;
 }
-console.log('place, draw calls, triangles, then milliseconds to draw it, each before and after');
+console.log(
+  'place, draw calls, triangles, then milliseconds to draw it, each before and after, and the change in that',
+);
 for (const spot of spots) {
   const seen = [];
   for (const [name, { page }] of [
@@ -78,11 +80,12 @@ for (const spot of spots) {
   const times = [[], []];
   for (let i = 0; i < turns; i++)
     for (const k of i % 2 ? [1, 0] : [0, 1]) times[k].push(await [before, after][k].page.evaluate(draw));
-  const [a, b] = times.map((t) => t.sort((x, y) => x - y)),
-    middle = (t) => t[t.length >> 1],
-    change = (x, y) => `${y >= x ? '+' : ''}${((y / x - 1) * 100).toFixed(1)}%`;
+  // Each pair was drawn one straight after the other, so compare those, and take the middle one
+  const middle = (list) => [...list].sort((x, y) => x - y)[list.length >> 1],
+    [a, b] = times.map(middle),
+    change = (middle(times[1].map((t, i) => t / times[0][i])) - 1) * 100;
   console.log(
-    `${spot}\t${seen.map((v) => v.calls).join(' ')}\t${seen.map((v) => v.triangles).join(' ')}\t${middle(a).toFixed(0)} ${middle(b).toFixed(0)}\t${change(middle(a), middle(b))}, and by the quickest ${change(a[0], b[0])}`,
+    `${spot}\t${seen.map((v) => v.calls).join(' ')}\t${seen.map((v) => v.triangles).join(' ')}\t${a.toFixed(0)} ${b.toFixed(0)}\t${change >= 0 ? '+' : ''}${change.toFixed(1)}%`,
   );
 }
 const errors = [...before.errors, ...after.errors];

@@ -470,13 +470,25 @@ function landMaterial(
     // Bars of bare gravel, where the satellite saw them. Their edges are ragged because the map of them is coarse
     float stones = smoothstep(.905,.965,real.a+(s1.r-.48)*.05)*(1.-wood);
     if (stones > 0.) col = mix(col, GRIT, stones);
-    // Where there's no survey, shingle on some banks and grass to the edge on others. Everywhere, a dark wet line where the land stops
+    // Banks. Where there's no survey, some have shingle
     float shore = smoothstep(-7.-soft,-1.,inside);
     if (shore > 0.) {
       // but not along ditches, which are too narrow to show any water
       if (known > 0.) shore *= smoothstep(-20.,-9.,(textureLod(tCover,cuv,2.).g*255.-128.)*.5);
       if (rim < 60.) col = mix(col, GRIT, shore*smoothstep(.44,.58,s2.g*.6+s2.r*.4)*.9*(1.-rim/60.));
-      col *= 1.-.6*smoothstep(-1.8-soft,0.,inside)*(1.-smoothstep(300.,1500.,far));
+      // On the Dyfi the land stops about a metre above the water. That's too little to build, so it's drawn: rough grass along the top, then a
+      // step, which is bare earth wherever it has broken away, then stones. It's lit by which way it faces: is there more water towards the sun?
+      float ledge = shore*(1.-stones)*known*(1.-smoothstep(350.,800.,far));
+      if (ledge > 0.) {
+        float lip = ledge*smoothstep(-1.7-soft,-.9,inside)*(1.-smoothstep(.5,1.+soft,inside)), broken = smoothstep(.38,.66,s2.a*.55+s1.a*.45+(tuft.r-.48)*.6),
+          facing = clamp((textureLod(tCover,cuv+${along(SUN)}*${(14 / span).toFixed(7)},0.).g-cov.g)*${(255 / 2 / 14).toFixed(3)}, -1., 1.);
+        col = mix(col, mix(vec3(.088,.112,.032), vec3(.225,.200,.088), smoothstep(.44,.66,tuft.r))*(.55+.8*tone), ledge*.75*smoothstep(-6.5,-2.,inside+(s1.g-.5)*5.));
+        col = mix(col, mix(col*.8, vec3(.118,.096,.070)*(.15+1.75*tuft.r), broken), lip);
+        col = mix(col, vec3(.235,.228,.205)*(.2+1.2*tuft.r), ledge*smoothstep(-1.5,.4,inside)*smoothstep(.57,.66,s1.r)*.85);
+        bump += lip*facing*.8*vec3(${along(SUN)}, 0.).xzy;
+      }
+      // and everywhere, a dark wet line where the land stops
+      col *= 1.-.6*smoothstep(mix(-1.8,.4,ledge)-soft,mix(0.,1.4,ledge),inside)*(1.-smoothstep(300.,1500.,far));
     }
 
     if (away > 0.) {
