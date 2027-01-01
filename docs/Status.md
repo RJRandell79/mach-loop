@@ -1,6 +1,6 @@
 # Where things stand
 
-31 December 2026. `main` has everything up to pull request #14, [Sprint 9](sprint-9.md), the results screen. **[Sprint 10](sprint-10.md), a small tidy-up, is waiting for Rob to fly it** before it's merged.
+1 January 2027. `main` has everything up to pull request #14, [Sprint 9](sprint-9.md), the results screen. **[Sprint 10](sprint-10.md), a small tidy-up, has met every target on Rob's iPhone and is waiting for his go-ahead** to merge.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -29,12 +29,12 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 
 Targets for a full ranked Mach Loop run on Auto, flown beside the last version on the same day at a similar speed. Runs differ by about 1.5 fps.
 
-|                      | Target         | Sprint 9, first run, 1.2× | Sprint 9, second run, 1.25× | #12, finishing at 1.2× | Sprint 6, finishing at 2.0× |
-| -------------------- | -------------- | ------------------------- | --------------------------- | ---------------------- | --------------------------- |
-| Average              | 57 fps or more | 59.5                      | 59.3                        | 58.7                   | 59.2                        |
-| Slowest 5% of frames | 23 ms or less  | 18.1 ms                   | 19.1 ms                     | 21.1 ms                | 19.1 ms                     |
-| Frames over 33.4 ms  | 0.5% or less   | 2 frames                  | 0.1%                        | one frame              | 0.1%                        |
-| At 1.28× or sharper  | 95% or more    | 98.6%                     | 96.0%                       | 100%                   | 100%                        |
+|                      | Target         | Sprint 10, first run, 1.15× | Sprint 10, second run, 1.15× | Sprint 9, second run, 1.25× | Sprint 6, finishing at 2.0× |
+| -------------------- | -------------- | --------------------------- | ---------------------------- | --------------------------- | --------------------------- |
+| Average              | 57 fps or more | 59.5                        | 59.4                         | 59.3                        | 59.2                        |
+| Slowest 5% of frames | 23 ms or less  | 18.1 ms                     | 18.1 ms                      | 19.1 ms                     | 19.1 ms                     |
+| Frames over 33.4 ms  | 0.5% or less   | 1 frame                     | 0.1%                         | 0.1%                        | 0.1%                        |
+| At 1.28× or sharper  | 95% or more    | 100%                        | 100%                         | 96.0%                       | 100%                        |
 
 In #12's run the longest frame was 34 ms, and building the world ahead never took more than 2 ms. So predictive streaming and Web Workers have no case for now.
 
@@ -59,6 +59,7 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 ## Known gaps
 
+- Sprint 10's second run had one frame of 65 ms, 390 m before Minllyn, and nobody knows why. Look for it in the next runs.
 - Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, several runs in a row, and any phone but Rob's have never been tested.
 - Until Sprint 10 is merged, Auto can start a flight below 1.28× and the ghost's shaders are prepared in flight.
 - Two to four small shadow shaders for the canyon's scenery are still prepared in flight there. See [Sprint 10](sprint-10.md).
@@ -70,7 +71,8 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 ## Next
 
-1. **Sprint 10: ready before the flight.** Built on 31 December, on the branch `sprint-10-tidy-up`. It needs two ranked runs on Rob's iPhone, both starting at 1.28× with nothing prepared in flight.
-2. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
+1. **Sprint 10: ready before the flight.** Built on 31 December, on the branch `sprint-10-tidy-up`. It has had its two ranked runs on Rob's iPhone, both at 1.28× throughout with nothing prepared in flight. It needs his go-ahead to merge.
+2. **Sprint 11: real woodland.** Agreed on 31 December, and starts once Sprint 10 is merged. The brief is `claude/sprint-11-brief.md` in the Project. Sprint 10's two runs are its comparison.
+3. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
 
 Longer-term ideas are in the [foundation design](superpowers/specs/2026-12-28-foundation-design.md): other places, other aircraft, training and landings.

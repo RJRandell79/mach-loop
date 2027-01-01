@@ -1,6 +1,6 @@
 # Sprint 10: ready before the flight
 
-31 December 2026. Branch `sprint-10-tidy-up`. **Not yet flown on a phone, and not merged.** The control is `main` with Sprint 9 merged, `9758dc3`.
+31 December 2026. Branch `sprint-10-tidy-up`. **Meets every target on Rob's iPhone**, over two full ranked runs. Not merged yet. The control is `main` with Sprint 9 merged, `9758dc3`.
 
 **For the player:** the picture is at full sharpness from the first moment of a flight, and the first look at the ghost, the marker squares or the cockpit can't cause a hitch.
 
@@ -20,13 +20,14 @@ There was a second fault, not seen on Rob's phone. If nothing Auto did helped a 
 - It remembers Low Power Mode, which holds every screen to 30 frames a second.
 - **The cost:** a phone too slow for the flight used to find that out on the title. Now its first flight may be rough for about three seconds, on the way to the start line.
 
-**What isn't known:** which screen is slow on the iPhone, or by how much. The summary now says, when it happens:
+**Both screens turned out to be slow on the iPhone.** The summary now says so when it happens, with the frame rate when Auto first gave way, and how far down it took the scale. From Rob's two runs:
 
 ```
-Before this, on the title: 1.28× > 1.02×  41 fps
+Before this, on the title: 1.28× > 1.28×  41 fps
+Before this, on the results: 1.28× > 1.02×  51 fps
 ```
 
-That's the course it took before the flight, and the frame rate when it first gave way. The numbers above are made up to show the layout.
+In the first, only motion blur was turned off, so the scale reads the same twice. The line could say that better.
 
 ## What wasn't ready
 
@@ -58,11 +59,30 @@ The game now draws one of everything that's hidden, behind the loading screen (`
 | Marker contrast | Identical, but for one pixel at one marker, as before |
 | The single file, opened offline | Loads and flies, no errors |
 
+## On the iPhone
+
+Two full ranked Mach Loop runs on Auto, sent by Rob on 1 January 2027. The ghost appeared in the second.
+
+| | Target | First run | Second run, with the ghost |
+|---|---|---|---|
+| Time, with the way in | | 3:22 | 3:22 |
+| Speed setting at the end | | 1.15× | 1.15× |
+| Average | 57 fps or more | 59.5 | 59.4 |
+| By the minute | | 59.9, 59.7, 58.9 | 59.8, 58.8, 59.3 |
+| Slowest 5% of frames | 23 ms or less | 18.1 ms | 18.1 ms |
+| Frames over 33.4 ms | 0.5% or less | 1 frame | 0.1%, which was 8 frames |
+| At 1.28× or sharper | 95% or more | 100% | 100% |
+| Changes of sharpness during the run | | 0 | 0 |
+| Shaders prepared in flight | none | none | none |
+| 99% and 99.9% of frames within | | 22.1 and 30.1 ms | 24.1 and 32.1 ms |
+| Longest frame | | 37 ms | 65 ms |
+| Most time building ahead in one frame | | 3 ms | 2 ms |
+
+**One frame isn't explained.** The second run had a single frame of 65 ms, 390 m before Minllyn. It's the longest in any run since long frames were first listed, where the most before was 43 ms. The game's own code took 3 ms of it, with nothing spent building ahead and no shader prepared, so the wait was somewhere else. One frame isn't enough to say where. If it comes back in the same place, it's worth looking into.
+
 ## Not tested
 
-- **Anything on an iPhone.** Two ranked runs are needed, because the ghost only appears in the second. Both should start at 1.28×, with no "Shaders prepared in flight" line.
 - How much longer the loading screen lasts on a phone. It's one more frame, with about a dozen more shaders to prepare.
-
 - Memory on a phone. The cockpit's eight textures and its shapes are now loaded from the start. On `main` they load the first time you see the cockpit, which includes the demo, and then stay.
 
 ## Going back
