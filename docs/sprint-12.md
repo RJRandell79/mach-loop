@@ -1,6 +1,6 @@
 # Sprint 12: river banks and fields
 
-1 January 2027. Branch `sprint-12-banks-and-fields`, pull request #17. **Flown on Rob's iPhone, where it met all four targets. Not merged.** The control is `main` with Sprint 11 merged, `92d753d`.
+1 January 2027. Branch `sprint-12-banks-and-fields`, pull request #17. **Flown on Rob's iPhone, where it met all four targets. He thought everything looked pretty good, and approved merging it.** The control is `main` with Sprint 11 merged, `92d753d`.
 
 **For the player:** each field has its own shade, taken from the real one, so the valley floor is a patchwork and each bend looks different from the last. The Dyfi has its real gravel bars, and banks with an edge to them.
 
@@ -120,11 +120,11 @@ One full ranked Mach Loop run on Auto, sent at 20:22 on 1 January 2027, flown wi
 | Most time building ahead in one frame | | 3 ms | 3 ms | 3 ms |
 
 - An earlier run, at 18:41, doesn't count. Low Power Mode was on, which holds the phone to 30 fps.
+- Rob was asked about shimmer on the gravel and the bank edges, a join where the survey stops, and fields that look like sand. He named no problem with any of them.
 - The title ran at 28 fps at some point before the flight. Before Sprint 10's run it was 41 fps. The flight still began at 1.28× and stayed there. One reading can't say whether this sprint slowed the title.
 
 ## Not tested
 
-- **Rob's eye on three things:** shimmer on the gravel or the bank edges, a join where the survey stops, and any field that looks like sand.
 - Landscape, and memory on a phone.
 - `prepare_survey.py` from start to finish since its last line of output changed. It now leaves the made-up field numbers in the cache for `prepare_fields.py`, and that part was tried on its own. A full run was started before the change and ran out of memory beside the other checks.
 

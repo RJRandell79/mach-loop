@@ -1,6 +1,6 @@
 # Where things stand
 
-1 January 2027. `main` has everything up to pull request #16, [Sprint 11](sprint-11.md), real woodland. [Sprint 12](sprint-12.md), river banks and fields, is pull request #17. It met all four targets on Rob's iPhone. It's **waiting for him to say how it looks, and isn't merged.** Nothing is agreed for after that.
+1 January 2027. `main` has everything up to pull request #17, [Sprint 12](sprint-12.md), river banks and fields. Nothing is waiting to be merged, and nothing is agreed for next.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -26,7 +26,7 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 | [9](sprint-9.md)       | Results that show where to improve, and less drawing while paused          | #14          | `9758dc3` |
 | [10](sprint-10.md)     | Flights that start sharp, and nothing left to prepare in flight            | #15          | `3040cad` |
 | [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | #16          | `92d753d` |
-| [12](sprint-12.md)     | Real field shades and gravel bars, and banks with an edge                  | #17          | not yet   |
+| [12](sprint-12.md)     | Real field shades and gravel bars, and banks with an edge                  | #17          | see #17   |
 
 ## On Rob's iPhone
 
@@ -43,14 +43,14 @@ Turn Low Power Mode off first. It holds the phone to 30 fps, and the summary the
 
 In #12's run the longest frame was 34 ms, and building the world ahead never took more than 2 ms. So predictive streaming and Web Workers have no case for now.
 
-The heaviest place is near Corris: about 557k triangles, and 236 draw calls at most round the loop. Sprint 12 makes that 559k and 236. Before Sprint 11 it was 670k and 257, in the forest near Esgairgeiliog, and the iPhone held its targets there too. Treat those older figures as the ceiling. The ground's shader uses 14 of the 16 textures an iPhone allows.
+The heaviest place is near Corris: about 559k triangles, and 236 draw calls at most round the loop. Before Sprint 11 it was 670k and 257, in the forest near Esgairgeiliog, and the iPhone held its targets there too. Treat those older figures as the ceiling. The ground's shader uses 14 of the 16 textures an iPhone allows.
 
 ### Heat check, waiting for Rob
 
 Rob noticed the phone had warmed up by the end of one run. That run didn't slow down, but nobody has flown several in a row and measured it.
 
 - **What to do:** three ranked Mach Loop runs back to back on Auto, from a cool phone, unplugged and with Low Power Mode off. Turn on Stats, and take a picture of the summary after each run. If that's a nuisance, the last one matters most.
-- **Which build:** `mach-loop-sprint-11.html`, which is the same game as `main` now.
+- **Which build:** `mach-loop-sprint-12.html`, which is the same game as `main` now.
 - **What it means:** if the third run still meets the four targets, heat isn't a problem worth sprint time. If it misses, the difference between the first and third runs says how much has to come off.
 - Don't run the spare test first. It heats the phone, and spoiled Sprint 8's first run.
 
@@ -66,13 +66,14 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 - Sprint 10's second run had one frame of 65 ms, 390 m before Minllyn, and nobody knows why. It didn't come back in Sprint 11's run.
 - Just after the finish, Sprint 11's run read 42 fps for a moment and Auto turned the motion blur off. It isn't part of the scored run. The frosted panels coming back are the likeliest cause, not proven.
-- Sprint 11 has only been flown at about 1.05×.
+- Nothing since Sprint 9 has been flown faster than 1.15×.
+- The title ran at 28 fps at some point before Sprint 12's run, and 41 fps before Sprint 10's. It didn't affect either flight. Look at it again next time.
 - Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, several runs in a row, and any phone but Rob's have never been tested.
 - Two to four small shadow shaders for the canyon's scenery are still prepared in flight there. See [Sprint 10](sprint-10.md).
 - Apart from the two bridges at Machynlleth, roads cross rivers flat, on the water.
 - How much Rob's iPhone has to spare isn't known, because the game stops at 60 frames a second. The first try at measuring it, in Sprint 8, was too uneven to use but gave no sign of any. Plan as if there's none.
 - Trees, hedges, buildings and bridges can't be hit.
-- On `main`, field colours are made up. With Sprint 12, how pale each field is comes from a satellite picture of one day, 4 September 2023, and the colours themselves are still made up. So is everything about a building except its shape, size and place.
+- How pale each field is comes from a satellite picture of one day, 4 September 2023. The colours themselves are made up, and so is everything about a building except its shape, size and place.
 - **Before any public release:** the F-15 model was AI-generated from a reference whose source isn't known, and the pilot's voice was built on one with its own terms. See Credits in the [README](../README.md).
 
 ## Next
