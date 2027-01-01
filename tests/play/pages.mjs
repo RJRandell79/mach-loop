@@ -31,7 +31,7 @@ export async function browser() {
 export async function open(
   chrome,
   which,
-  { width = 400, height = 300, phone = false, saved = {}, run = 'canyon', density = 1 } = {},
+  { width = 400, height = 300, phone = false, saved = {}, run = 'canyon', density = 1, from = dist } = {},
 ) {
   const context = await chrome.newContext({
       viewport: { width, height },
@@ -61,7 +61,7 @@ export async function open(
         return url.pathname === '/'
           ? route.fulfill({ body: old, contentType: 'text/html' })
           : route.fulfill({ status: 404 });
-      const file = path.join(dist, url.pathname === '/' ? 'index.html' : url.pathname);
+      const file = path.join(from, url.pathname === '/' ? 'index.html' : url.pathname);
       return fs.existsSync(file)
         ? route.fulfill({ body: fs.readFileSync(file), contentType: TYPES[path.extname(file)] })
         : route.fulfill({ status: 404 });

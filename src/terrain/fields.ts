@@ -19,6 +19,20 @@ export const PATTERN = `
       float d=max(abs(o.x),abs(o.y))*.6+length(o)*.4; if(d<a){ b=a; a=d; id=h21(c+7.3); } else if(d<b) b=d; }
     return vec2(b-a,id); }`;
 
+/**
+ * How pale a field is, from 0 for lush to 1 for freshly cut, for an invented field's made-up number. Most real fields here are green
+ * and a few are very pale (see tools/prepare_fields.py, which has the same sum), so the invented ones are spread like that too.
+ */
+export const SPREAD = 'float spread(float u){ return .46*pow(u,.65)+.54*pow(u,7.); }';
+export const spread = (u: number): number => 0.46 * u ** 0.65 + 0.54 * u ** 7;
+/** Shades take up this much of a byte in the map of fields. Full is bare gravel. */
+export const MOST = 225 / 255;
+/** How pale the invented field at a place is, from 0 to 1. */
+export function paleAt(x: number, z: number): number {
+  const k = owner(x, z);
+  return spread(h21((k % FIELDS) + 7.3, Math.floor(k / FIELDS) + 7.3));
+}
+
 const fract = (v: number) => v - Math.floor(v);
 function h21(x: number, y: number): number {
   let a = fract(x * 0.1031),

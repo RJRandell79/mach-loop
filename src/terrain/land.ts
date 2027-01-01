@@ -5,7 +5,7 @@ import { VALLEY_HAZE } from '../weather/haze.js';
 import { cloudShade } from '../weather/shade.ts';
 import { DISC, SUN } from '../weather/sun.js';
 import { ACROSS, along, LARCH, TREES_TO } from './canopy.ts';
-import { FIELDS, TURN } from './fields.ts';
+import { FIELDS, MOST, TURN } from './fields.ts';
 import { litMaterial } from './material.js';
 import type { Photos } from './photos.ts';
 import type { Roads } from './roads.ts';
@@ -313,6 +313,7 @@ function landMaterial(
       #define ORIGIN vec2(${(west + survey.first[0] * tile).toFixed(1)},${(north + survey.first[1] * tile).toFixed(1)})
       uniform float uTime; uniform vec2 uEye; varying vec3 vW,vNw; vec3 gWN; float gWet,gDeep;
       #define DASH_BLUR 3.
+      #define GRIT (vec3(.250,.240,.212)*(.30+1.05*tuft.r+.5*(tone-.48)))
       ${roads.glsl}
       // Metres inside the water, along a smooth curve through the map's points (Mitchell and Netravali's) instead of straight
       // lines between them. It takes the corners off the banks and leaves the river where it is: 99% of the bank moves by less than 1.4 m
@@ -403,8 +404,10 @@ function landMaterial(
     if (lowland > 0. && wood < 1. && crag < 1.) {
       vec4 field = real; if (rim <= 0.) field = texture2D(tFields, (P.xz*${TURN}+(s2.gb-.5)*.012)/${FIELDS}.);
       float line = 1.-smoothstep(.0,mix(.088,.062,smoothstep(0.,60.,rim))+mix(.00024,.00015,smoothstep(0.,60.,rim))*far,field.r); // about 3.7 m each side, and 2.6 m for a real one
-      vec3 grass = mix(vec3(.098,.142,.030), vec3(.184,.188,.050), field.a*.75+s2.r*.25)*(.62+.72*tone);
-      grass = mix(grass, vec3(.300,.275,.110), smoothstep(.56,.78,tuft.r)*.45); // dry tips catch the light
+      // Each field's own shade, from lush through grazed to freshly cut. The shades are real, and the colours are made up
+      float pale = min(1.,field.a*${(1 / MOST).toFixed(4)}), cut = pale+(s2.r-.48)*.30;
+      vec3 grass = mix(mix(vec3(.074,.128,.027), vec3(.130,.172,.038), clamp(cut*2.2,0.,1.)), vec3(.242,.226,.077), smoothstep(.38,1.,cut)*(.45+.55*smoothstep(.38,.60,tuft.r)))*(.62+.72*tone);
+      grass = mix(grass, vec3(.300,.275,.110), smoothstep(.56,.78,tuft.r)*(.18+.2*pale)); // dry tips catch the light
       if (photo > 0.) {
         // twice over, for the clumps it grows in and, close to, for the blades
         #define GRASS(m) (texture2DGradEXT(tGrass, m*P.xz, m*Px.xz, m*Py.xz).rgb*2.)
@@ -464,14 +467,28 @@ function landMaterial(
       }
       col = mix(col, trees, wood);
     }
-    // Shingle on some banks and grass to the edge on others, with a dark wet line where the land stops
+    // Bars of bare gravel, where the satellite saw them. Their edges are ragged because the map of them is coarse
+    float stones = 0.;
+    if (real.a > .88) { stones = smoothstep(.905,.965,real.a+(s1.r-.48)*.05)*(1.-wood); col = mix(col, GRIT, stones); }
+    // Banks. Where there's no survey, some have shingle
     float shore = smoothstep(-7.-soft,-1.,inside);
     if (shore > 0.) {
       // but not along ditches, which are too narrow to show any water
       if (known > 0.) shore *= smoothstep(-20.,-9.,(textureLod(tCover,cuv,2.).g*255.-128.)*.5);
-      vec3 shingle = vec3(.185,.165,.135)*(.45+1.1*tuft.r);
-      col = mix(col, shingle, shore*smoothstep(.44,.58,s2.g*.6+s2.r*.4)*.9);
-      col *= 1.-.6*smoothstep(-1.8-soft,0.,inside)*(1.-smoothstep(300.,1500.,far));
+      if (rim < 60.) col = mix(col, GRIT, shore*smoothstep(.44,.58,s2.g*.6+s2.r*.4)*.9*(1.-rim/60.));
+      // On the Dyfi the land stops about a metre above the water. That's too little to build, so it's drawn: rough grass along the top, then a
+      // step, which is bare earth wherever it has broken away, then stones. It's lit by which way it faces: is there more water towards the sun?
+      float ledge = shore*(1.-stones)*known*(1.-smoothstep(350.,800.,far));
+      if (ledge > 0.) {
+        float lip = ledge*smoothstep(-1.7-soft,-.9,inside)*(1.-smoothstep(.5,1.+soft,inside)), broken = smoothstep(.38,.66,s2.a*.55+s1.a*.45+(tuft.r-.48)*.6),
+          facing = clamp((textureLod(tCover,cuv+${along(SUN)}*${(14 / span).toFixed(7)},0.).g-cov.g)*${(255 / 2 / 14).toFixed(3)}, -1., 1.);
+        col = mix(col, mix(vec3(.088,.112,.032), vec3(.225,.200,.088), smoothstep(.44,.66,tuft.r))*(.55+.8*tone), ledge*.75*smoothstep(-6.5,-2.,inside+(s1.g-.5)*5.));
+        col = mix(col, mix(col*.8, vec3(.118,.096,.070)*(.15+1.75*tuft.r), broken), lip);
+        col = mix(col, vec3(.235,.228,.205)*(.2+1.2*tuft.r), ledge*smoothstep(-1.5,.4,inside)*smoothstep(.57,.66,s1.r)*.85);
+        bump += lip*facing*.8*vec3(${along(SUN)}, 0.).xzy;
+      }
+      // and everywhere, a dark wet line where the land stops
+      col *= 1.-.6*smoothstep(mix(-1.8,.4,ledge)-soft,mix(0.,1.4,ledge),inside)*(1.-smoothstep(300.,1500.,far));
     }
 
     if (away > 0.) {

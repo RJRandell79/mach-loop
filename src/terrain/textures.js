@@ -3,7 +3,7 @@ import { TOUCH } from '../core/device.js';
 import { renderer } from '../core/stage.js';
 import { SUN } from '../weather/sun.js';
 import { crownPattern } from './canopy.ts';
-import { FIELDS, PATTERN } from './fields.ts';
+import { FIELDS, MOST, PATTERN, SPREAD } from './fields.ts';
 import { NOISE } from './material.js';
 /* ───────────────────────── Rock and soil textures ──────────────────────
    Drawn once on the graphics chip at load: R = tone, G/B = surface slope, A = crevices. Both tile.     */
@@ -62,7 +62,7 @@ export const tWave = {
     512,
   ),
 };
-/* Fields: R = distance from the edge, up to a quarter of a field, A = a number of its own for each field. Working this out
+/* Fields: R = distance from the edge, up to a quarter of a field, A = how pale each field is, as in the real ones' map. Working this out
    for every pixel cost more than everything else about the ground, and a drawn one also blurs properly in the distance
    instead of breaking into dashes. Fields have no slope, so G and B are free for something else: the crowns of distant
    woods, which have a scale of their own. See canopy.ts. */
@@ -71,8 +71,9 @@ export const tFields = {
     `
   #define SLOPE 0.
   ${PATTERN}
+  ${SPREAD}
   ${crownPattern(SUN)}
-  vec2 ht(vec2 u){ vec2 f=fieldAt(u*${FIELDS}.); return vec2(f.x*4.,f.y); }`,
+  vec2 ht(vec2 u){ vec2 f=fieldAt(u*${FIELDS}.); return vec2(f.x*4.,spread(f.y)*${MOST.toFixed(4)}); }`,
     1024,
     'crowns(vU)',
   ),

@@ -35,7 +35,8 @@ const GAP = TOUCH ? 13 : 12,
 
 const PINE = 0,
   BROAD = 1,
-  BUSH = 2;
+  BUSH = 2,
+  LOW = 3; // a bush too small to see from far off, so it has no solid one to take over from, and no shadow
 const TREE = 9, // x, y, z, size, turn, kind, light, and for a surveyed one its real height and half its width, or 0
   PIECE = 8; // x, y, z of one end, x, y, z of the other, light, and the height if it's known, or 0
 
@@ -431,6 +432,10 @@ export class Woods {
         );
       }
     }
+    if (here)
+      for (const { x, z, tall, wide } of here.standing(x0, z0).low)
+        if (!built.inside(x, z))
+          trees.push(x, region.groundAt(x, z), z, 1, fraction(x * 0.37 + z * 0.73), LOW, sun(x, z), tall, wide);
     plot.trees = Float32Array.from(trees);
     plot.hedges = Float32Array.from(hedges);
     if (trees.length) plot.far = yield* this.stand(plot, farPine, farBroad, this.solid);
@@ -467,7 +472,8 @@ export class Woods {
     const { trees } = plot,
       pick: number[][] = [[], []],
       meshes: THREE.InstancedMesh[] = [];
-    for (let t = 0; t < trees.length; t += TREE) pick[trees[t + 5] === PINE ? 0 : 1].push(t);
+    for (let t = 0; t < trees.length; t += TREE)
+      if (trees[t + 5] !== LOW || material === this.leaves) pick[trees[t + 5] === PINE ? 0 : 1].push(t);
     for (const [n, list] of pick.entries()) {
       if (!list.length) continue;
       const mesh = this.instances(n ? broad : pine, material, list.length, (i) => trees[list[i] + 6]);
@@ -479,7 +485,8 @@ export class Woods {
           known = trees[t + 7],
           // The shapes are 10 m tall for a conifer, and 6.65 m for a broadleaf or its crown alone
           tall = known
-            ? (known * (kind === BROAD ? 1.06 : 1) + 0.4) / [10, 6.65, 6.65 - FOOT][kind]
+            ? (known * (kind === BROAD ? 1.06 : 1) + (kind === LOW ? 0.1 : 0.4)) /
+              [10, 6.65, 6.65 - FOOT, 6.65 - FOOT][kind]
             : kind === BUSH
               ? 0.7
               : 0.9 + ((turn * 7) % 1) * 0.35,
@@ -487,7 +494,7 @@ export class Woods {
         this.q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, turn * 6.283);
         this.m.compose(
           // a bush is a broadleaf's crown, with the trunk below ground
-          new THREE.Vector3(trees[t], trees[t + 1] - (kind === BUSH ? FOOT * s * tall : 0), trees[t + 2]),
+          new THREE.Vector3(trees[t], trees[t + 1] - (kind >= BUSH ? FOOT * s * tall : 0), trees[t + 2]),
           this.q,
           new THREE.Vector3(s * wide, s * tall, s * wide),
         );
@@ -508,6 +515,8 @@ export class Woods {
       stand > 0.62 + v * 0.35 || v > 0.97
         ? c.setRGB(0.21 + v * 0.05, 0.15 + v * 0.03, 0.035)
         : c.setRGB(0.03 + v * 0.022, 0.062 + v * 0.026, 0.024 + v * 0.008);
+    else if (kind === LOW)
+      c.setRGB(0.062 + v * 0.1, 0.085 + v * 0.06, 0.03); // from bramble to dry rushes
     else if (v > 0.86) c.setRGB(0.17, 0.1 + (v - 0.86) * 0.35, 0.03);
     else c.setRGB(0.05 + v * 0.075, 0.09 + v * 0.045, 0.026);
     // The leafy ones are multiplied by the colour of the foliage sheet, dark and rather green, so they start out lighter and less so

@@ -11,12 +11,13 @@ and each row, counted southwards, has the first and last tile of each run. "quie
 trees are planted because the game already has all it can draw there. Up to 4 by 4 tiles are worked on at a time, with 500 m
 round them, so a field on the edge of a block looks the same from both sides.
 
-It writes five files beside the region's:
+It writes four files beside the region's:
     survey.json    where the tiles are
     survey.bin     hedges and trees, gzipped. src/terrain/survey.ts describes what's in it
     fields.webp    grey. Distance from the field edge, 256 by 256 for each tile, 16 tiles to a row
-    owners.webp    grey, the same way. A number for each field
     wild.webp      grey, 68 by 68 for each tile. How wild the ground is
+and owners-numbers.webp in the cache: a made-up number for each field, the same way as fields.webp. tools/prepare_fields.py needs it next, to put
+each field's real shade in owners.webp.
 
 Heights above the ground come from the survey, but nothing here changes the ground itself: the game stands all this on its own.
 Positions are game metres, x east and z south of the region's origin.
@@ -343,7 +344,7 @@ def atlas(name, parts, quality):
     cv2.imwrite(str(out / name), np.dstack([sheet] * 3), [cv2.IMWRITE_WEBP_QUALITY, quality])
 
 
-atlas('fields.webp', sheets, 70); atlas('owners.webp', numbers, 101); atlas('wild.webp', wilds, 70)
+atlas('fields.webp', sheets, 70); atlas((cache / 'owners-numbers.webp').resolve(), numbers, 101); atlas('wild.webp', wilds, 70)
 
 # ── Pack: counts, the tiles, the kept fields, then each hedge as a start and a run of short steps, then the trees, tile by tile ──
 place = {t: k for k, t in enumerate(tiles)}; rows, plants = [[] for _ in tiles], [[] for _ in tiles]
@@ -367,4 +368,4 @@ assert np.abs(steps[:, :2]).max() < 128 and heads.min() >= 0 and trees.min() >= 
 body = struct.pack('<5I', len(tiles), len(cells), len(heads), len(steps), len(trees)) + b''.join(v.astype(t).tobytes() for v, t in (
     (table_.T, '<i2'), (cells.T, '<i2'), (heads.T, '<u2'), (trees[:, :2].T, '<u2'), (steps[:, :2].T, 'i1'), (steps[:, 2], 'u1'), (trees[:, 2:].T, 'u1')))
 (out / 'survey.bin').write_bytes(gzip.compress(body, 9, mtime=0)); open(out / 'survey.json', 'w').write(json.dumps({'west': WEST, 'north': NORTH, 'tile': TILE}, indent=2) + '\n')
-print(f'{np.hypot(*steps[:, :2].T).sum() / 10000:.0f} km of hedge, {len(trees)} trees and bushes'); [print(n, (out / n).stat().st_size) for n in ('survey.bin', 'fields.webp', 'owners.webp', 'wild.webp')]
+print(f'{np.hypot(*steps[:, :2].T).sum() / 10000:.0f} km of hedge, {len(trees)} trees and bushes'); [print(n, (out / n).stat().st_size) for n in ('survey.bin', 'fields.webp', 'wild.webp')]

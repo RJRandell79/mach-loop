@@ -1,12 +1,14 @@
 /* How much the distance flickers as you fly: the hills at each place are drawn 24 times, a sixtieth of a second apart, and compared pixel by
    pixel. Anything that only slides past or changes steadily counts for nothing. Point DIST at another test build to compare.
-   This can't say whether a player would notice. node tests/play/shimmer.mjs [metres-along-route ...] */
+   This can't say whether a player would notice. LOW=1 looks at the ground below and beside the jet instead. That moves a lot, so only
+   compare it with the same place in another build. node tests/play/shimmer.mjs [metres-along-route ...] */
 import { browser, buildForTest, open } from './pages.mjs';
 
 if (!process.env.DIST && !process.env.NO_BUILD) buildForTest();
 const places = process.argv.slice(2).map(Number),
   chrome = await browser(),
   { page, errors } = await open(chrome, 'new', { width: 393, height: 739, phone: true, run: 'mach-loop' });
+await page.evaluate((low) => (window.low = low), !!process.env.LOW);
 for (const s of places.length ? places : [20000, 30200, 41500, 46800, 49000, 52300]) {
   const seen = await page.evaluate((s) => {
     const G = window.__game,
@@ -29,9 +31,9 @@ for (const s of places.length ? places : [20000, 30200, 41500, 46800, 49000, 523
     G.composer.render = render;
     const w = G.renderer.domElement.width,
       h = G.renderer.domElement.height,
-      // The band of hills just below the sky, either side of the jet
-      from = Math.round(h * 0.53),
-      rows = Math.round(h * 0.13),
+      // The band of hills just below the sky, either side of the jet. Rows are counted from the bottom
+      from = Math.round(h * (window.low ? 0.05 : 0.53)),
+      rows = Math.round(h * (window.low ? 0.4 : 0.13)),
       frames = [];
     for (let i = 0; i < 24; i++) {
       G.tick(dt);

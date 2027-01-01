@@ -33,8 +33,10 @@ export interface Tree {
 interface Plot {
   hedges: Hedge[];
   trees: Tree[];
+  /** Brambles, rushes and young willow on the river banks, from 0.5 to 1.3 m tall. */
+  low: Omit<Tree, 'full'>[];
 }
-const EMPTY: Plot = { hedges: [], trees: [] };
+const EMPTY: Plot = { hedges: [], trees: [], low: [] };
 
 /** Texels across a tile of the field map, with 3 on each side that belong to its neighbours, and the same for wildness, with 2. */
 export const FIELD = 256,
@@ -43,7 +45,10 @@ const ACROSS = 16, // tiles in each row of the pictures
   RIM = 255; // metres from the edge of the surveyed country, beyond which it doesn't matter
 
 export class Survey {
-  /** For the ground shader, one layer for each tile. R: distance from the field edge. G: a number for each field. */
+  /**
+   * For the ground shader, one layer for each tile. R: distance from the field edge. G: how pale each field is, up to 225, or 255 for bare
+   * gravel. See tools/prepare_fields.py.
+   */
   fields!: THREE.DataArrayTexture;
   /** The same way. R: how wild the ground is. G: metres to the edge of the surveyed country. */
   wild!: THREE.DataArrayTexture;
@@ -126,13 +131,17 @@ export class Survey {
   static async load(
     info: SurveyInfo,
     plot: number,
-    urls: { plants: string; fields: string; owners: string; wild: string },
+    urls: { plants: string; banks: string; fields: string; owners: string; wild: string },
   ): Promise<Survey> {
-    const packed = new Response(
-        new Blob([await readBytes(urls.plants)]).stream().pipeThrough(new DecompressionStream('gzip')),
-      ),
-      survey = new Survey(info, new Uint8Array(await packed.arrayBuffer()), plot),
-      n = survey.tiles.length,
+    const unpack = async (url: string) =>
+        new Uint8Array(
+          await new Response(
+            new Blob([await readBytes(url)]).stream().pipeThrough(new DecompressionStream('gzip')),
+          ).arrayBuffer(),
+        ),
+      survey = new Survey(info, await unpack(urls.plants), plot);
+    survey.sow(await unpack(urls.banks));
+    const n = survey.tiles.length,
       fields = new Uint8Array(FIELD * FIELD * n * 2),
       wild = new Uint8Array(WILD * WILD * n * 2);
     // One at a time, because each picture is large once it's unpacked
@@ -143,6 +152,26 @@ export class Survey {
     survey.fields = stack(fields, FIELD, n);
     survey.wild = stack(wild, WILD, n);
     return survey;
+  }
+
+  /** Add the low growth on the river banks, from banks.bin. tools/prepare_banks.py says what's in it. */
+  sow(bytes: Uint8Array): void {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+      n = view.getUint32(0, true),
+      { west, north, tile } = this.info;
+    for (let k = 0; k < n; k++) {
+      const [i, j] = this.tiles[view.getUint8(4 + k)],
+        x = west + i * tile + view.getUint16(4 + n + k * 2, true) / 10,
+        z = north + j * tile + view.getUint16(4 + n * 3 + k * 2, true) / 10;
+      // Not in the invented fields round the edge, where nothing else is real either
+      if (this.real(x, z))
+        this.near(x, z).low.push({
+          x,
+          z,
+          tall: view.getUint8(4 + n * 5 + k) / 50,
+          wide: view.getUint8(4 + n * 6 + k) / 50,
+        });
+    }
   }
 
   /** How far each texel is from ground with no survey, so that detail can fade out before it. */
@@ -190,7 +219,7 @@ export class Survey {
   private near(x: number, z: number): Plot {
     const name = this.name(x, z);
     let plot = this.plots.get(name);
-    if (!plot) this.plots.set(name, (plot = { hedges: [], trees: [] }));
+    if (!plot) this.plots.set(name, (plot = { hedges: [], trees: [], low: [] }));
     return plot;
   }
 }

@@ -7,13 +7,16 @@ import { edges } from '../../src/terrain/fields.ts';
 import { Survey } from '../../src/terrain/survey.ts';
 
 const PLOT = 200,
-  bytes = gunzipSync(
-    fs.readFileSync(path.resolve(import.meta.dirname, '../../src/missions/mach-loop/data/survey.bin')),
-  ),
+  read = (name: string) =>
+    gunzipSync(fs.readFileSync(path.resolve(import.meta.dirname, '../../src/missions/mach-loop/data', name))),
+  bytes = read('survey.bin'),
+  banks = read('banks.bin'),
   survey = new Survey(info, bytes, PLOT),
   { west, north, tile } = info,
   hedges: ReturnType<Survey['standing']>['hedges'] = [],
-  trees: ReturnType<Survey['standing']>['trees'] = [];
+  trees: ReturnType<Survey['standing']>['trees'] = [],
+  low: ReturnType<Survey['standing']>['low'] = [];
+survey.sow(banks);
 const plots = new Set<string>();
 for (const [i, j] of survey.tiles)
   for (let z = north + j * tile - 100; z <= north + (j + 1) * tile; z += PLOT / 2)
@@ -25,6 +28,7 @@ for (const [i, j] of survey.tiles)
       const plot = survey.standing(px, pz);
       hedges.push(...plot.hedges);
       trees.push(...plot.trees);
+      low.push(...plot.low);
       if (plot.trees.length || plot.hedges.length) expect(survey.touches(px, pz)).toBe(true);
       for (const t of plot.trees) expect(t.x >= px && t.x < px + PLOT && t.z >= pz && t.z < pz + PLOT).toBe(true);
     }
@@ -58,6 +62,20 @@ it('gives hedges and trees believable sizes', () => {
     expect(t.tall).toBeLessThan(51); // the survey has stands of conifers over 40 m
     expect(t.wide).toBeGreaterThan(0.8);
     expect(t.wide).toBeLessThan(9);
+  }
+});
+it('hands out the low growth on the banks, and keeps it low', () => {
+  const all = new DataView(banks.buffer, banks.byteOffset).getUint32(0, true);
+  expect(banks.length).toBe(4 + all * 7);
+  // all but the few in the invented fields round the edge
+  expect(low.length).toBeGreaterThan(all * 0.9);
+  expect(low.length).toBeLessThanOrEqual(all);
+  for (const t of low) {
+    expect(t.tall).toBeGreaterThanOrEqual(0.5);
+    expect(t.tall).toBeLessThan(1.35);
+    expect(t.wide).toBeGreaterThan(0.8);
+    expect(t.wide).toBeLessThan(1.5);
+    expect(survey.real(t.x, t.z)).toBe(true);
   }
 });
 it('plants nothing real in the invented fields that reach across the edge', () => {
