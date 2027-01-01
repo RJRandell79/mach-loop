@@ -83,7 +83,7 @@ Each step was measured before the next, round the whole loop, as the brief asked
 - **The software renderer can't predict an iPhone.** It did show that the first version of the ground shader cost up to 12% more, which the triangle count hid. The ground now skips fields, rock and bracken where a wood or a clearing hides them.
 - At the three standard places the first version took from the same time to 4% more. They weren't timed again after that fix.
 - The ground's shader uses no more textures than before. The crowns are drawn into two spare channels of the field pattern.
-- Loading took 0.1 to 0.2 s longer in the test browser, about 3.9 s against 3.8 s for the first load.
+- Loading took 0.1 to 0.3 s longer in the test browser, about 3.9 s against 3.8 s for the first load.
 - The single file is 9.1 MB, from 8.5 MB. The site is 7.0 MB, from 6.6 MB.
 
 ## Tests
@@ -97,11 +97,11 @@ Each step was measured before the next, round the whole loop, as the brief asked
 | `survey.mjs`, which now checks that every standing wood has a height and a kind | Everything stands where it should |
 | The single file, opened offline | Loads and flies, no errors |
 | Marker contrast | Changed where the hillside behind did. See below |
-| Flicker in the distance, `tests/play/shimmer.mjs`, new | Between 2% less and 14% more than the control. See below |
+| Flicker in the distance, `tests/play/shimmer.mjs`, new | Between 2% less and 13% more than the control. See below |
 
-**Marker contrast** fell at four markers and rose at two. Dolobran went from 6.7 to 4.3, Cross Foxes from 4.8 to 3.5, and **Corris Uchaf from 2.4 to 2.1**, which makes it the hardest to see on the loop. It was Dinas Mawddwy, at 2.2.
+**Marker contrast** fell clearly at three markers and rose at two, and the rest stayed within 0.1. Dolobran went from 6.7 to 4.3, Cross Foxes from 4.8 to 3.5, and **Corris Uchaf from 2.4 to 2.1**, which makes it the hardest to see on the loop. It was Dinas Mawddwy, at 2.2.
 
-**Flicker:** the new check draws the hills 24 times as the jet moves, and counts changes that come and go. It's up by 7% to 14% at three places of six, which may only be that there's more detail to see. It can't say whether anyone would notice, so this needs Rob's eyes.
+**Flicker:** the new check draws the hills 24 times as the jet moves, and counts changes that come and go. It's up by 13% at two places, by 4% to 7% at three, and down by 2% at one. That may only be because there's more detail to see. It can't say whether anyone would notice, so this needs Rob's eyes.
 
 ## For Rob to check
 
