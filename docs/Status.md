@@ -31,12 +31,12 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 
 Targets for a full ranked Mach Loop run on Auto, flown beside the last version on the same day at a similar speed. Runs differ by about 1.5 fps.
 
-|                      | Target         | Sprint 10, first run, 1.15× | Sprint 10, second run, 1.15× | Sprint 9, second run, 1.25× | Sprint 6, finishing at 2.0× |
-| -------------------- | -------------- | --------------------------- | ---------------------------- | --------------------------- | --------------------------- |
-| Average              | 57 fps or more | 59.5                        | 59.4                         | 59.3                        | 59.2                        |
-| Slowest 5% of frames | 23 ms or less  | 18.1 ms                     | 18.1 ms                      | 19.1 ms                     | 19.1 ms                     |
-| Frames over 33.4 ms  | 0.5% or less   | 1 frame                     | 0.1%                         | 0.1%                        | 0.1%                        |
-| At 1.28× or sharper  | 95% or more    | 100%                        | 100%                         | 96.0%                       | 100%                        |
+|                      | Target         | Sprint 11, 1.05× | Sprint 10, first run, 1.15× | Sprint 10, second run, 1.15× | Sprint 9, second run, 1.25× | Sprint 6, finishing at 2.0× |
+| -------------------- | -------------- | ---------------- | --------------------------- | ---------------------------- | --------------------------- | --------------------------- |
+| Average              | 57 fps or more | 59.3             | 59.5                        | 59.4                         | 59.3                        | 59.2                        |
+| Slowest 5% of frames | 23 ms or less  | 18.1 ms          | 18.1 ms                     | 18.1 ms                      | 19.1 ms                     | 19.1 ms                     |
+| Frames over 33.4 ms  | 0.5% or less   | 0.1%             | 1 frame                     | 0.1%                         | 0.1%                        | 0.1%                        |
+| At 1.28× or sharper  | 95% or more    | 100%             | 100%                        | 100%                         | 96.0%                       | 100%                        |
 
 In #12's run the longest frame was 34 ms, and building the world ahead never took more than 2 ms. So predictive streaming and Web Workers have no case for now.
 
@@ -47,7 +47,7 @@ The heaviest place is near Corris: about 557k triangles, and 236 draw calls at m
 Rob noticed the phone had warmed up by the end of one run. That run didn't slow down, but nobody has flown several in a row and measured it.
 
 - **What to do:** three ranked Mach Loop runs back to back on Auto, from a cool phone, unplugged and with Low Power Mode off. Turn on Stats, and take a picture of the summary after each run. If that's a nuisance, the last one matters most.
-- **Which build:** `mach-loop-sprint-10.html`, which is the same game as `main` now.
+- **Which build:** `mach-loop-sprint-11.html`, which is the same game as `main` now.
 - **What it means:** if the third run still meets the four targets, heat isn't a problem worth sprint time. If it misses, the difference between the first and third runs says how much has to come off.
 - Don't run the spare test first. It heats the phone, and spoiled Sprint 8's first run.
 
@@ -61,7 +61,9 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 ## Known gaps
 
-- Sprint 10's second run had one frame of 65 ms, 390 m before Minllyn, and nobody knows why. Look for it in the next runs.
+- Sprint 10's second run had one frame of 65 ms, 390 m before Minllyn, and nobody knows why. It didn't come back in Sprint 11's run.
+- Just after the finish, Sprint 11's run read 42 fps for a moment and Auto turned the motion blur off. It isn't part of the scored run. The frosted panels coming back are the likeliest cause, not proven.
+- Sprint 11 has only been flown at about 1.05×.
 - Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, several runs in a row, and any phone but Rob's have never been tested.
 - Two to four small shadow shaders for the canyon's scenery are still prepared in flight there. See [Sprint 10](sprint-10.md).
 - Apart from the two bridges at Machynlleth, roads cross rivers flat, on the water.
