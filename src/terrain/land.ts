@@ -448,7 +448,8 @@ function landMaterial(
       // and where the trees themselves stop being drawn, their crowns
       float crown = smoothstep(${(TREES_TO * 0.62).toFixed(1)},${(TREES_TO * 0.97).toFixed(1)},far);
       if (crown > 0.) {
-        vec2 lit = texture2DGradEXT(tFields, P.xz/${ACROSS.toFixed(1)}, Px.xz/${ACROSS.toFixed(1)}, Py.xz/${ACROSS.toFixed(1)}).gb;
+        // softer than it need be, so that crowns a pixel or two wide don't sparkle
+        vec2 lit = texture2DGradEXT(tFields, P.xz/${ACROSS.toFixed(1)}, Px.xz*1.7/${ACROSS.toFixed(1)}, Py.xz*1.7/${ACROSS.toFixed(1)}).gb;
         float gold = smoothstep(.70,.86,${LARCH}+(lit.y-.55)*.55+(s2.g-.5)*.4)*.8, patchy = (s2.r-.48)*1.6+(s3.r-.5)*.5;
         vec3 leaf = mix(mix(vec3(.030,.056,.021), vec3(.172,.122,.030), gold), vec3(.056,.061,.021)*(1.+patchy*vec3(1.1,.4,.0)), cov.a);
         // From the sunny side you see the lit half of every tree, and from the other side the dark half
