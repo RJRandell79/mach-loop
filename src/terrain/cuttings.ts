@@ -28,13 +28,32 @@ const AT = [-15, -11, -8.5, -6.5, -5, 5, 6.5, 8.5, 11, 15],
   /** The longest side of the land's triangles there, and how far below a strip to keep them. */
   SPAN = FINE * Math.SQRT2,
   DEEP = 1.2,
+  /** Beyond this, some of the points across are left out. They'd be closer together than pixels are. */
+  FAR = 250,
   PART = 24, // rows in each mesh, 16 m apart. Any closer, and far off there'd be more triangles than pixels
   CELL = 32,
   UNIT = 16;
+/** Which of the points across are used near to, and which further off. */
+export const ALL = ACROSS.map((_, c) => c),
+  FEW = [0, 1, 4, 6, 7, 9, 12, 13];
 const ease = (t: number) => t * t * (3 - 2 * t),
   hold = (v: number, most: number) => Math.min(most, Math.max(-most, v));
 /** How much of the survey to use this far across. */
 const real = (off: number) => ease(Math.min(1, Math.max(0, (EDGE - Math.abs(off)) / (EDGE - REAL))));
+
+/** The triangles of a strip, between the columns given. */
+function weave(rows: number, columns: number[]): THREE.BufferAttribute {
+  const index = new Uint16Array((rows - 1) * (columns.length - 1) * 6);
+  let k = 0;
+  for (let r = 1; r < rows; r++)
+    for (let c = 1; c < columns.length; c++) {
+      const [a, b] = [(r - 1) * WIDE, r * WIDE],
+        [p, q] = [columns[c - 1], columns[c]];
+      index.set([a + p, a + q, b + p, a + q, b + q, b + p], k);
+      k += 6;
+    }
+  return new THREE.BufferAttribute(index, 1);
+}
 
 interface Place {
   /** The nearest row, the next nearest along the same road, and how far on towards it. */
@@ -60,7 +79,13 @@ export class Cuttings {
   readonly heights: Float32Array;
   private readonly found = new Map<number, number[]>();
   private readonly corners = new Map<number, number>();
-  private readonly parts: { mesh: THREE.Mesh; at: THREE.Vector3; r: number }[] = [];
+  private readonly parts: {
+    mesh: THREE.Mesh;
+    near: THREE.BufferAttribute;
+    far: THREE.BufferAttribute;
+    at: THREE.Vector3;
+    r: number;
+  }[] = [];
 
   constructor(
     private readonly region: Region,
@@ -307,7 +332,6 @@ export class Cuttings {
         nor = new Int8Array(count * 4),
         coarse = new Float32Array(count * 2),
         light = new Uint8Array(count * 4),
-        index = new Uint16Array((rows - 1) * (WIDE - 1) * 6),
         [ox, oz] = [this.middle[from * 2], this.middle[from * 2 + 1]],
         road = this.road(from),
         spot = (r: number, c: number) => {
@@ -349,17 +373,15 @@ export class Cuttings {
             ].map((v) => hold(Math.round(v), 255)),
             i * 4,
           );
-          if (r && c) {
-            index.set([i - WIDE - 1, i - WIDE, i - 1, i - WIDE, i, i - 1], k);
-            k += 6;
-          }
         }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
       g.setAttribute('aCoarse', new THREE.BufferAttribute(coarse, 2));
       g.setAttribute('aLight', new THREE.BufferAttribute(light, 4, true));
-      g.setIndex(new THREE.BufferAttribute(index, 1));
+      const near = weave(rows, ALL),
+        far = weave(rows, FEW);
+      g.setIndex(near);
       g.computeBoundingSphere();
       const ball = g.boundingSphere!;
       ball.radius += HOLD_BANKS; // it moves as it settles
@@ -370,13 +392,18 @@ export class Cuttings {
       mesh.updateMatrix();
       mesh.renderOrder = -1; // before the land, so that what's hidden under it costs nothing
       mesh.visible = false;
-      this.triangles += index.length / 3;
-      this.parts.push({ mesh, at: ball.center.clone().add(mesh.position), r: ball.radius });
+      this.triangles += near.count / 3;
+      this.parts.push({ mesh, near, far, at: ball.center.clone().add(mesh.position), r: ball.radius });
       this.group.add(mesh);
     }
   }
 
   update(eye: THREE.Vector3): void {
-    for (const { mesh, at, r } of this.parts) mesh.visible = Math.hypot(at.x - eye.x, at.z - eye.z) - r < GONE * 0.98;
+    for (const { mesh, near, far, at, r } of this.parts) {
+      const d = Math.hypot(at.x - eye.x, at.z - eye.z) - r,
+        weave = d < FAR ? near : far;
+      mesh.visible = d < GONE * 0.98;
+      if (mesh.geometry.index !== weave) mesh.geometry.setIndex(weave);
+    }
   }
 }

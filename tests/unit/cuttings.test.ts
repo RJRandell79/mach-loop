@@ -7,7 +7,7 @@ vi.hoisted(() => {
 });
 import { Region } from '../../src/geography/region.ts';
 import info from '../../src/missions/mach-loop/data/region.json';
-import { Cuttings } from '../../src/terrain/cuttings.ts';
+import { ALL, Cuttings, FEW } from '../../src/terrain/cuttings.ts';
 import { readHeights } from './heights.ts';
 
 const read = (name: string) =>
@@ -82,7 +82,10 @@ it('stays near what the jet hits', () => {
   }
 });
 
-it('keeps the land out of sight under the strips', () => {
+it.each([
+  ['near to', ALL, 0.004],
+  ['far off', FEW, 0.12],
+])('keeps the land out of sight under the strips, %s', (_, columns, most) => {
   // Every triangle of every strip, listed under each square of 8 m that it touches
   const SQUARE = 8,
     found = new Map<number, number[][]>(),
@@ -93,8 +96,9 @@ it('keeps the land out of sight under the strips', () => {
     };
   for (const [from, to] of cuttings.pieces())
     for (let r = from; r < to; r++)
-      for (let c = 0; c < WIDE - 1; c++) {
-        const [a, b, d, e] = [spot(r, c), spot(r, c + 1), spot(r + 1, c), spot(r + 1, c + 1)];
+      for (let k = 0; k < columns.length - 1; k++) {
+        const [c, n] = [columns[k], columns[k + 1]],
+          [a, b, d, e] = [spot(r, c), spot(r, n), spot(r + 1, c), spot(r + 1, n)];
         for (const t of [
           [...a, ...b, ...d],
           [...b, ...e, ...d],
@@ -154,5 +158,5 @@ it('keeps the land out of sight under the strips', () => {
   expect(gaps.length).toBeLessThan(60);
   expect(Math.max(0, ...gaps)).toBeLessThan(0.8);
   expect(rims).toEqual([]);
-  expect(floats / looked).toBeLessThan(0.004);
+  expect(floats / looked).toBeLessThan(most);
 });
