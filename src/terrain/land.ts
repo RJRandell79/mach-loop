@@ -524,7 +524,7 @@ function landMaterial(
       // Mown grass beside the bigger roads, then worn tarmac, paler on the lanes, then paint
       if (face > 0.) {
         // Where the hill was cut away it's broken earth and slate, with grass getting a hold. The slope below a road is rank grass
-        vec3 earth = mix(vec3(.118,.088,.058), vec3(.112,.110,.110), smoothstep(.42,.60,s2.a*.5+s1.a*.5))*(.20+1.55*tuft.r),
+        vec3 earth = mix(vec3(.112,.082,.052), vec3(.096,.093,.092), smoothstep(.42,.60,s2.a*.5+s1.a*.5))*(.18+1.50*tuft.r),
           rank = mix(vec3(.082,.108,.030), vec3(.215,.190,.082), smoothstep(.42,.64,tuft.r))*(.55+.8*tone);
         col = mix(col, mix(rank, earth, step(0.,rise)*.9*smoothstep(.40,.62,s1.a*.5+s2.a*.5+(tuft.r-.48)*.5)), face*.92);
       }
