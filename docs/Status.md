@@ -1,6 +1,6 @@
 # Where things stand
 
-1 January 2027. `main` has everything up to pull request #16, [Sprint 11](sprint-11.md), real woodland. [Sprint 12](sprint-12.md), river banks and fields, is pull request #17. It's **waiting for Rob to fly it, and isn't merged.** Nothing is agreed for after that.
+1 January 2027. `main` has everything up to pull request #16, [Sprint 11](sprint-11.md), real woodland. [Sprint 12](sprint-12.md), river banks and fields, is pull request #17. It met all four targets on Rob's iPhone. It's **waiting for him to say how it looks, and isn't merged.** Nothing is agreed for after that.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -32,14 +32,14 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 
 Targets for a full ranked Mach Loop run on Auto, flown beside the last version on the same day at a similar speed. Runs differ by about 1.5 fps.
 
-|                      | Target         | Sprint 11, 1.05× | Sprint 10, first run, 1.15× | Sprint 10, second run, 1.15× | Sprint 9, second run, 1.25× | Sprint 6, finishing at 2.0× |
-| -------------------- | -------------- | ---------------- | --------------------------- | ---------------------------- | --------------------------- | --------------------------- |
-| Average              | 57 fps or more | 59.3             | 59.5                        | 59.4                         | 59.3                        | 59.2                        |
-| Slowest 5% of frames | 23 ms or less  | 18.1 ms          | 18.1 ms                     | 18.1 ms                      | 19.1 ms                     | 19.1 ms                     |
-| Frames over 33.4 ms  | 0.5% or less   | 0.1%             | 1 frame                     | 0.1%                         | 0.1%                        | 0.1%                        |
-| At 1.28× or sharper  | 95% or more    | 100%             | 100%                        | 100%                         | 96.0%                       | 100%                        |
+|                      | Target         | Sprint 12, 1.15× | Sprint 11, 1.05× | Sprint 10, first run, 1.15× | Sprint 10, second run, 1.15× | Sprint 9, second run, 1.25× | Sprint 6, finishing at 2.0× |
+| -------------------- | -------------- | ---------------- | ---------------- | --------------------------- | ---------------------------- | --------------------------- | --------------------------- |
+| Average              | 57 fps or more | 59.5             | 59.3             | 59.5                        | 59.4                         | 59.3                        | 59.2                        |
+| Slowest 5% of frames | 23 ms or less  | 18.1 ms          | 18.1 ms          | 18.1 ms                     | 18.1 ms                      | 19.1 ms                     | 19.1 ms                     |
+| Frames over 33.4 ms  | 0.5% or less   | 2 frames         | 0.1%             | 1 frame                     | 0.1%                         | 0.1%                        | 0.1%                        |
+| At 1.28× or sharper  | 95% or more    | 100%             | 100%             | 100%                        | 100%                         | 96.0%                       | 100%                        |
 
-Sprint 12 hasn't been flown on the phone. Fly it at 1.15× or faster, as Sprint 11's run was only at 1.05×.
+Turn Low Power Mode off first. It holds the phone to 30 fps, and the summary then says "held to 30 fps". Sprint 12's first run was lost to it.
 
 In #12's run the longest frame was 34 ms, and building the world ahead never took more than 2 ms. So predictive streaming and Web Workers have no case for now.
 

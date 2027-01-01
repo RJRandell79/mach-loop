@@ -1,6 +1,6 @@
 # Sprint 12: river banks and fields
 
-1 January 2027. Branch `sprint-12-banks-and-fields`, pull request #17. **Not flown on an iPhone yet, and not merged.** The control is `main` with Sprint 11 merged, `92d753d`.
+1 January 2027. Branch `sprint-12-banks-and-fields`, pull request #17. **Flown on Rob's iPhone, where it met all four targets. Not merged.** The control is `main` with Sprint 11 merged, `92d753d`.
 
 **For the player:** each field has its own shade, taken from the real one, so the valley floor is a patchwork and each bend looks different from the last. The Dyfi has its real gravel bars, and banks with an edge to them.
 
@@ -101,9 +101,30 @@ Measured after each step, as the brief asked.
 | Flicker in the hills, `shimmer.mjs`, at 11 places | Within 1% of the control |
 | Flicker in the ground near the jet, `LOW=1 shimmer.mjs`, at 6 places | Between 6% less and 7% more than the control |
 
+## On Rob's iPhone
+
+One full ranked Mach Loop run on Auto, sent at 20:22 on 1 January 2027, flown with the build from `c089bb7`. **It meets all four targets.** Sprint 11's own run was slower, at 1.05×, so Sprint 10's first run is beside it, which was at the same speed.
+
+| | Target | Sprint 12 | Sprint 10, first run | Sprint 11 |
+|---|---|---|---|---|
+| Time, with the way in | | 3:23 | 3:22 | 3:45 |
+| Speed setting at the end | 1.15× or faster | 1.15× | 1.15× | 1.05× |
+| Average | 57 fps or more | 59.5 | 59.5 | 59.3 |
+| By the minute | | 59.6, 59.8, 58.8 | 59.9, 59.7, 58.9 | 59.6, 59.4, 58.9, 59.4 |
+| Slowest 5% of frames | 23 ms or less | 18.1 ms | 18.1 ms | 18.1 ms |
+| Frames over 33.4 ms | 0.5% or less | 0%, which was 2 frames | 0%, which was 1 frame | 0.1%, which was 10 frames |
+| At 1.28× or sharper | 95% or more | 100% | 100% | 100% |
+| Changes of sharpness | | 0 | 0 | 0 |
+| 99% and 99.9% of frames within | | 23.1 and 30.1 ms | 22.1 and 30.1 ms | 25.1 and 33.1 ms |
+| Longest frame | | 34 ms | 37 ms | 38 ms |
+| Most time building ahead in one frame | | 3 ms | 3 ms | 3 ms |
+
+- An earlier run, at 18:41, doesn't count. Low Power Mode was on, which holds the phone to 30 fps.
+- The title ran at 28 fps at some point before the flight. Before Sprint 10's run it was 41 fps. The flight still began at 1.28× and stayed there. One reading can't say whether this sprint slowed the title.
+
 ## Not tested
 
-- **Anything on a phone.** The brief asks for one full ranked run on Auto at 1.15× or faster, and for Rob's eye on four things: shimmer on the gravel or the bank edges, a join where the survey stops, and any field that looks like sand.
+- **Rob's eye on three things:** shimmer on the gravel or the bank edges, a join where the survey stops, and any field that looks like sand.
 - Landscape, and memory on a phone.
 - `prepare_survey.py` from start to finish since its last line of output changed. It now leaves the made-up field numbers in the cache for `prepare_fields.py`, and that part was tried on its own. A full run was started before the change and ran out of memory beside the other checks.
 
