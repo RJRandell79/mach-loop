@@ -137,3 +137,28 @@ it('leaves clearings empty, and grows woods as tall as the survey says', () => {
   expect(high[high.length >> 1]).toBeGreaterThan(14);
   expect(high[high.length >> 1]).toBeLessThan(19);
 });
+
+it('plants the kind of tree the forest inventory gives', () => {
+  const half = size / 2,
+    at = places[1],
+    wood = (kind: number) => {
+      const woods = new Woods(
+        Object.assign(new Region(info, heights), region, { kinds: new Uint8Array(half * half).fill(kind) }),
+        land,
+        built,
+        roads,
+      );
+      woods.update(at, Infinity);
+      // A conifer is 16 triangles and a broadleaf 26
+      const all = (woods.group.children as THREE.InstancedMesh[]).filter((m) => m.customDepthMaterial),
+        of = (broad: boolean) =>
+          all.filter((m) => m.geometry.attributes.position.count > 60 === broad).reduce((n, m) => n + m.count, 0);
+      return { pines: of(false), broad: of(true) };
+    };
+  const conifers = wood(1),
+    leafy = wood(6);
+  expect(conifers.pines).toBeGreaterThan(3000);
+  expect(leafy.pines).toBe(0);
+  // What's left are the trees and bushes along hedges and rivers, which aren't in a wood
+  expect(leafy.broad - conifers.broad).toBe(conifers.pines);
+});

@@ -129,23 +129,37 @@ const LOBES = [
 /** The lowest leaves. The crown alone, from here up, does for a bush. */
 export const FOOT = 1.55;
 
-/** One lobe: a rough dome, light on top and dark below and where it meets the others. */
-function lobe(s: Shape, [cx, cy, cz, wide, tall]: number[], seed: number, size: number, deep: number): void {
+/**
+ * One lobe: a rough dome, light on top and dark below and where it meets the others. It has five corners round the bottom and two or
+ * three at the top, which is 7 or 9 triangles. Woods near the route are mostly broadleaved, so every one counts.
+ */
+function lobe(
+  s: Shape,
+  [cx, cy, cz, wide, tall]: number[],
+  seed: number,
+  size: number,
+  deep: number,
+  peaks: number,
+): void {
   const r = rng(seed),
     centre = new Vector3(cx, cy, cz),
     turn = r() * TAU,
-    ring = (up: number, reach: number, twist: number) =>
-      Array.from({ length: 5 }, (_, k) => {
-        const a = turn + ((k + twist + (r() - 0.5) * 0.4) / 5) * TAU,
+    // Corners in order round the lobe: how far round, and where
+    ring = (n: number, up: number, reach: number, twist: number): [number, Point][] =>
+      Array.from({ length: n }, (_, k) => {
+        const round = (k + twist + (r() - 0.5) * 0.4) / n,
           R = wide * size * reach * (0.88 + r() * 0.26);
-        return new Vector3(
-          cx + Math.cos(a) * R,
-          Math.min(TOP, Math.max(FOOT, cy + tall * size * (up + (r() - 0.5) * 0.24))),
-          cz + Math.sin(a) * R,
-        );
+        return [
+          round,
+          new Vector3(
+            cx + Math.cos(turn + round * TAU) * R,
+            Math.min(TOP, Math.max(FOOT, cy + tall * size * (up + (r() - 0.5) * 0.24))),
+            cz + Math.sin(turn + round * TAU) * R,
+          ),
+        ];
       }),
-    low = ring(-0.45, 0.98, 0),
-    high = ring(0.55, 0.8, 0.5),
+    low = ring(5, -0.42, 1.02, 0),
+    high = ring(peaks, 0.86, 0.5, 0.35),
     put = (p: Point, a: number, b: number) => {
       const n = p.clone().sub(centre).normalize(),
         open = Math.min(1, Math.hypot(p.x, (p.y - 3.4) * 1.1, p.z) / 2.9); // how near the outside of the crown
@@ -156,24 +170,25 @@ function lobe(s: Shape, [cx, cy, cz, wide, tall]: number[], seed: number, size: 
         ...SHEET.thick(a, b),
         deep * lerp(0.35, 1, open) * lerp(0.42, 1.18, (p.y - FOOT) / (TOP - FOOT)),
       );
+    },
+    at = (list: [number, Point][], i: number): [number, Point] => {
+      const [round, p] = list[i % list.length];
+      return [round + Math.floor(i / list.length), p];
     };
-  for (let k = 0; k < 5; k++) {
-    const m = (k + 1) % 5,
+  // Go round both at once, each time moving on along whichever is behind
+  for (let i = 0, j = 0; i < 5 || j < peaks;) {
+    const a = at(low, i)[1],
+      b = at(high, j)[1],
       u = r() * 0.6;
-    put(low[k], u, 0);
-    put(high[k], u + 0.18, 1);
-    put(low[m], u + 0.36, 0);
-    put(low[m], u, 0);
-    put(high[k], u + 0.18, 1);
-    put(high[m], u + 0.36, 1);
+    put(a, u, 0);
+    put(b, u + 0.18, 1);
+    if (j >= peaks || (i < 5 && at(low, i + 1)[0] < at(high, j + 1)[0])) put(at(low, ++i)[1], u + 0.36, 0);
+    else put(at(high, ++j)[1], u + 0.36, 1);
   }
-  high[2].y = Math.min(TOP, high[2].y + tall * size * 0.45);
-  for (const k of [1, 2, 3]) {
-    put(high[0], 0.3, 0);
-    put(high[k + 1], 0.7, 0.4);
-    put(high[k], 0.5, 0.9);
-  }
+  if (peaks > 2) for (const k of [0, 2, 1]) put(high[k][1], 0.3 + k * 0.2, k * 0.45);
 }
+/** How many corners each lobe has at the top. The one that stands over the others needs more. */
+const PEAKS = [3, 2, 2];
 export const farBroad = (() => {
   const s = new Shape();
   // One triangle to a side is enough of a trunk from this far
@@ -184,7 +199,7 @@ export const farBroad = (() => {
         .normalize();
     for (const p of [at(k), new Vector3(0, 4, 0), at(k + 1)]) s.corner(p, n, SHEET.bark[0], SHEET.bark[1], 0.6, bark);
   }
-  LOBES.forEach((l, i) => lobe(s, l, 5 + i, 1, 1.1));
+  LOBES.forEach((l, i) => lobe(s, l, 5 + i, 1, 1.1, PEAKS[i]));
   return s.geometry();
 })();
 
@@ -193,7 +208,7 @@ export const nearBroad = (() => {
   const s = new Shape(),
     r = rng(23);
   trunk(s, 3, 0.32);
-  LOBES.forEach((l, i) => lobe(s, l, 5 + i, 0.66, 0.5));
+  LOBES.forEach((l, i) => lobe(s, l, 5 + i, 0.66, 0.5, PEAKS[i]));
   const SPRAYS = 16;
   for (let i = 0; i < SPRAYS; i++) {
     const [cx, cy, cz, wide, tall] = LOBES[i % 3],

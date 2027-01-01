@@ -73,8 +73,8 @@ const ramp = (from: number, to: number, spread: number) =>
 const nearSize = size(`1.-${ramp(BOTH, NEAR_GONE, SPREAD * NEAR)}`),
   farSize = size(`${ramp(FAR_GONE, BOTH, SPREAD * NEAR)}*(1.-${ramp(FAR * 0.8, FAR, FAR * 0.16)})`),
   hedgeSize = size(`1.-${ramp(HEDGES * 0.7, HEDGES * 0.95, HEDGES * 0.1)}`, '.y');
-/** How much of a wood is broadleaved. Real ones are mostly one thing or the other: planted conifers, or oak and birch low down. */
-const leafy = (x: number, z: number, y: number) => {
+/** A guess at how much is broadleaved, for the odd clump of trees too far from any wood for the forest inventory to say. */
+const guess = (x: number, z: number, y: number) => {
   const stand = Math.sin(x * 0.0043 + 1.4 * Math.sin(z * 0.0031 + 2)) + Math.sin(z * 0.0052 + 0.7);
   return y > 190 ? 0.02 : stand > 0.55 ? 0.85 : 0.1;
 };
@@ -303,7 +303,8 @@ export class Woods {
           const clear = roads.clear(px, pz);
           if (clear < 1.5 || (clear < 4 && roads.clear(px, pz, B_ROAD) < 4)) continue;
           const y = region.groundAt(px, pz),
-            broad = hue < leafy(px, pz, y),
+            // The inventory comes in 32 m squares, so look a little to one side or the other, or they'd show
+            broad = hue < (region.broadAt(px + (turn - 0.5) * 28, pz + (size - 0.5) * 28) ?? guess(px, pz, y)),
             // No wood is all one height. Planted ones are close to it
             tall = region.tallAt(px, pz) * (broad ? 0.78 + size * 0.4 : 0.86 + size * 0.28);
           trees.push(px, y - 0.4, pz, 1, turn, broad ? BROAD : PINE, sun(px, pz), Math.max(3, tall), spreadOf(tall));
@@ -385,13 +386,13 @@ export class Woods {
         if (++n % 16 === 0) yield;
         if (built.inside(x, z)) continue;
         // The survey gives the height and spread. It can't tell an oak from a spruce, so that's a guess: open ones are
-        // broadleaved, and close-packed ones are like the woods nearby
+        // broadleaved, and close-packed ones are like the wood nearby, if there is one
         const turn = (x * 0.37 + z * 0.73) % 1,
           y = region.groundAt(x, z),
           kind =
             tall < 3.6
               ? BUSH
-              : full > 0.7 && fraction(x * 0.61 + z * 0.29) > Math.max(0.6, leafy(x, z, y))
+              : full > 0.7 && fraction(x * 0.61 + z * 0.29) > Math.max(0.6, region.broadAt(x, z) ?? guess(x, z, y))
                 ? PINE
                 : BROAD;
         // Its foot goes well into the ground, because the trees here are leafy nearly all the way down
