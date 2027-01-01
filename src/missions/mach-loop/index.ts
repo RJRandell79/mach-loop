@@ -20,6 +20,7 @@ import { showEvening } from '../../weather/valley.ts';
 import { buildBrackets } from './brackets.ts';
 import { oldBridge, viaduct } from './bridges.ts';
 import { aimFrom, crossings, followCourse, markers, next, resetCourse, route } from './course.ts';
+import banksUrl from './data/banks.bin?url';
 import buildingsUrl from './data/buildings.bin?url';
 import clearingsUrl from './data/clearings.webp?url';
 import coverUrl from './data/cover.webp?url';
@@ -63,7 +64,13 @@ const world: World = {
     region = await Region.load(info, heightUrl, coverUrl, { clearings: clearingsUrl, trees: treesUrl });
     await progress();
     const [survey, photos] = await Promise.all([
-      Survey.load(surveyed, PLOT, { plants: plantsUrl, fields: fieldsUrl, owners: ownersUrl, wild: wildUrl }),
+      Survey.load(surveyed, PLOT, {
+        plants: plantsUrl,
+        banks: banksUrl,
+        fields: fieldsUrl,
+        owners: ownersUrl,
+        wild: wildUrl,
+      }),
       loadPhotos(),
     ]);
     const roads = new Roads(info.cover, readLines(await readBytes(roadsUrl)));

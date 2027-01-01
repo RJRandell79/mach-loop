@@ -52,6 +52,7 @@ const vite = await createServer({ root, server: { middlewareMode: true }, appTyp
     water: cover[1].bytes,
     roads: cover[2].bytes,
   });
+survey.sow(gunzipSync(fs.readFileSync(path.join(data, 'banks.bin'))));
 await vite.close();
 const roads = new Roads(
   json('region.json').cover,
@@ -105,6 +106,7 @@ const place = new Map(survey.tiles.map((t, n) => [String(t), n])),
 let wrong = 0,
   hedges = 0,
   trees = 0,
+  low = 0,
   long = 0,
   off = 0,
   furthest = 0;
@@ -137,7 +139,12 @@ for (let z = from(down, info.north); z < to(down, info.north); z += 200)
         check(!indoors(px, pz), 'hedge in a building', px, pz);
       }
     }
-    for (const t of plot.trees) {
+    for (const t of plot.low) {
+      low++;
+      const from = region.waterAt(t.x, t.z);
+      check(from > -11, 'low growth a long way from the water', t.x, t.z);
+    }
+    for (const t of [...plot.trees, ...plot.low]) {
       trees++;
       check(!region.isWater(t.x, t.z), 'tree in water', t.x, t.z);
       check(!region.onRoad(t.x, t.z), 'tree on a road', t.x, t.z);
@@ -212,7 +219,9 @@ console.log(
   `${((woods * texel * texel) / 1e6).toFixed(0)} square km of mapped wood, ${((open / woods) * 100).toFixed(0)}% of it open`,
 );
 console.log(`${(metres / 1000).toFixed(0)} km of road`);
-console.log(`${hedges} pieces of hedge, ${(long / 1000).toFixed(1)} km, and ${trees} trees and bushes`);
+console.log(
+  `${hedges} pieces of hedge, ${(long / 1000).toFixed(1)} km, and ${trees} trees and bushes, ${low} of them low growth on the banks`,
+);
 console.log(
   `hedges lie within ${furthest.toFixed(1)} m of a drawn field edge, ${((1 - off / hedges / 3) * 100).toFixed(1)}% within 2.5 m`,
 );
