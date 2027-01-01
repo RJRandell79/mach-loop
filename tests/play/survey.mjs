@@ -34,6 +34,7 @@ async function read(name, channel) {
 }
 const cover = await Promise.all([0, 1, 2].map((c) => read('cover.webp', c))),
   fields = await read('fields.webp', 0),
+  owners = await read('owners.webp', 0),
   clearings = await read('clearings.webp', 0),
   [tall, kinds] = await Promise.all([1, 2].map((c) => read('trees.webp', c)));
 await chrome.close();
@@ -43,6 +44,7 @@ const vite = await createServer({ root, server: { middlewareMode: true }, appTyp
   { Survey } = await vite.ssrLoadModule('/src/terrain/survey.ts'),
   { readLines, Roads, HALF } = await vite.ssrLoadModule('/src/terrain/roads.ts'),
   { Region } = await vite.ssrLoadModule('/src/geography/region.ts'),
+  { paleAt } = await vite.ssrLoadModule('/src/terrain/fields.ts'),
   info = json('survey.json'),
   survey = new Survey(info, gunzipSync(fs.readFileSync(path.join(data, 'survey.bin'))), 200),
   region = Object.assign(new Region(json('region.json'), new Float32Array(0)), {
@@ -178,6 +180,34 @@ for (let i = 0; i < clearings.bytes.length; i++) {
   check(tall.bytes[k] >= 3 && tall.bytes[k] <= 60, 'wood with no height, or a silly one', ...at);
   check(kinds.bytes[k] >= 1 && kinds.bytes[k] <= 6, 'wood of no known kind', ...at);
 }
+// Fields have shades up to 225 and bars of gravel are 255, so nothing should be in between. The bars have to be beside water, and a field
+// that the game made up has to be the same shade on both sides of the survey's edge
+let bars = 0,
+  made = 0;
+survey.tiles.forEach(([i, j], n) => {
+  for (let r = 0; r < 250; r++)
+    for (let c = 0; c < 250; c++) {
+      const v = owners.bytes[(Math.floor(n / 16) * 256 + r + 3) * owners.width + (n % 16) * 256 + c + 3],
+        x = info.west + i * info.tile + c * 4 + 2,
+        z = info.north + j * info.tile + r * 4 + 2;
+      check(v <= 225 || v === 255, 'shade between a field and gravel', x, z);
+      if (v === 255) {
+        bars++;
+        const nearest = Math.max(
+          ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((k) =>
+            [0, 20, 40, 60, 80, 100, 120].map((d) =>
+              region.waterAt(x + d * Math.cos((k * Math.PI) / 4), z + d * Math.sin((k * Math.PI) / 4)),
+            ),
+          ),
+        );
+        check(nearest > -8, 'gravel a long way from any water', x, z);
+      } else if ((r * 7 + c) % 23 === 0 && !survey.real(x, z)) {
+        made++;
+        check(Math.abs(v - paleAt(x, z) * 225) < 2, "invented field that isn't the shade it has outside", x, z);
+      }
+    }
+});
+console.log(`${((bars * 16) / 1e4).toFixed(1)} ha of gravel, and ${made} places looked at in invented fields`);
 console.log(
   `${((woods * texel * texel) / 1e6).toFixed(0)} square km of mapped wood, ${((open / woods) * 100).toFixed(0)}% of it open`,
 );

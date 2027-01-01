@@ -4,6 +4,7 @@
   "corner": [269500, 302500],
   "region": "src/missions/mach-loop/data",
   "out": "src/missions/mach-loop/data",
+  "scene": "30/U/VD/2023/9/S2A_30UVD_20230904_0_L2A",
   "quiet": [[370, 2090, 1700], [130, 3260, 1700], [50, -200, 1500]],
   "rows": {
     "-15": [[6, 8], [13, 14]],
