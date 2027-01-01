@@ -40,6 +40,8 @@ export function levelsFor(profile: Profile, top: number, steady = top): Level[] 
 }
 
 const REFRESH = 60,
+  /** What Low Power Mode allows. A flight is held to it as much as any screen is. */
+  LOW_POWER = 30,
   /** Below this share of the target, step down at once; below the next, only if it lasts. */
   BAD = 0.7,
   POOR = 0.87,
@@ -72,6 +74,12 @@ export class Governor {
   private opening = 0;
   private failures: number[];
   private anchor: { index: number; fps: number } | null = null;
+  /** Where the flight was when a screen went up over it. */
+  private flight: { index: number; target: number } | null = null;
+  private where = '';
+  private drop: Governor['before'] = null;
+  /** Where a screen before this flight ran slow, and how far down it took the scale. For the performance read-out. */
+  before: { where: string; fps: number; from: number; to: number } | null = null;
 
   constructor(readonly levels: Level[]) {
     this.failures = levels.map(() => 0);
@@ -94,6 +102,27 @@ export class Governor {
     this.failures.fill(0);
     this.smooth = 0;
     this.opening = OPENING;
+  }
+  /**
+   * The title or the results are up. They have a cost of their own, with frosted glass over a moving scene, which says nothing
+   * about how the flight will go. Levels still move, so that they stay smooth, but the flight's own level is kept.
+   */
+  aside(where: string): void {
+    this.where = where;
+    if (this.flight) return;
+    this.flight = { index: this.index, target: this.target };
+    this.drop = null;
+  }
+  /** Flying again, from the level the last flight had. Returns true if the level has changed. */
+  back(): boolean {
+    const { flight, index } = this;
+    if (!flight) return false;
+    this.before = this.drop;
+    this.flight = this.anchor = null;
+    if (Math.abs(this.target - LOW_POWER) > 1.5) this.target = flight.target;
+    // A screen that went smoothly may have earned the flight a better level, so that's kept
+    if (index <= flight.index) return false;
+    return this.move(flight.index);
   }
   /** Ignore what comes next for a moment, after a pause or a jump somewhere new. */
   settle(): void {
@@ -159,6 +188,10 @@ export class Governor {
     }
     if (this.index === last) return false;
     this.failures[this.index]++;
+    if (this.flight) {
+      this.drop ??= { where: this.where, fps, from: this.level.scale, to: 0 };
+      this.drop.to = this.levels[this.index + 1].scale;
+    }
     return this.move(this.index + 1);
   }
 }

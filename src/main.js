@@ -14,6 +14,7 @@ import { byId, fail } from './core/dom.js';
 import { emit } from './core/events.ts';
 import { startLoop, tick } from './core/loop.js';
 import { mission, world } from './core/mission.ts';
+import { prepare } from './core/prepare.js';
 import { renderer } from './core/stage.js';
 import { pose, state } from './core/state.js';
 import { composer, resize } from './core/view.js';
@@ -85,6 +86,7 @@ async function start() {
   tick(1 / 60);
   showTitle(true);
   tick(1 / 60);
+  prepare();
   byId('cover').classList.add('off');
   if (AC && sound.on && !sound.live) {
     if (!TOUCH) byId('hint').textContent = 'Click anywhere for sound';

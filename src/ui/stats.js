@@ -100,6 +100,12 @@ export function closeFrame(rt, spent, building, counts = true) {
       `99% within ${ms(all.worst[0])}, 99.9% within ${ms(all.worst[1])}`,
       `Worst ${all.worst[2].toFixed(0)} ms   over 33: ${all.over[0]}, 50: ${all.over[1]}, 100: ${all.over[2]}`,
       `Building ahead: 99.9% within ${ms(all.building[0])}, most ${ms(all.building[1])}`,
+      // Auto may have drawn less behind the title or the results. The flight doesn't start from there, but it's worth knowing
+      ...(g.before
+        ? [
+            `Before this, on the ${g.before.where}: ${g.before.from.toFixed(2)}× > ${g.before.to.toFixed(2)}×  ${g.before.fps.toFixed(0)} fps`,
+          ]
+        : []),
       ...(all.shaders ? [`Shaders prepared in flight: ${all.shaders}`] : []),
       ...(flight.stutters.length ? ['Stutters      script  building'] : []),
       ...flight.stutters.map(

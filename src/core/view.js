@@ -65,8 +65,14 @@ const top = Math.min(devicePixelRatio || 1, TOUCH ? 1.6 : 1.75),
   /* The most Auto asks for. At 1.6 an iPhone needs 13 to 15 ms of the 16.7 it has for a frame, so it kept having to step
      down on the harder stretches. It holds 1.28 with every effect on. See docs/sprint-3.md. */
   steady = TOUCH ? 1.28 : top;
+const fresh = () => {
+  const g = new Governor(levelsFor(profile, top, steady));
+  g.aside('title');
+  return g;
+};
 let profile = asProfile(load('graphics')),
-  governor = new Governor(levelsFor(profile, top, steady)),
+  // The title is what's up first
+  governor = fresh(),
   scale = governor.level.scale;
 export function resize() {
   const w = innerWidth,
@@ -102,7 +108,7 @@ export const currentProfile = () => profile;
 export function setProfile(name) {
   profile = asProfile(name);
   save('graphics', profile);
-  governor = new Governor(levelsFor(profile, top, steady));
+  governor = fresh();
   apply();
 }
 /** Called once a frame with the time since the last one. */
@@ -115,7 +121,13 @@ export function keepUp(rt) {
 export const rested = () => governor.settle();
 document.addEventListener('visibilitychange', () => governor.settle());
 on('cut', () => governor.settle());
-on('restarted', () => governor.fresh());
+on('covered', (where) => governor.aside(where));
+const uncover = () => governor.back() && apply();
+on('uncovered', uncover);
+on('restarted', () => {
+  uncover();
+  governor.fresh();
+});
 export function draw(rt) {
   blur.dt = rt;
   lens.uniforms.uG.value = state.mode === 'flyby' ? 0 : clamp((state.strain - 0.04) / 0.96, 0, 1);
@@ -128,6 +140,7 @@ export function graphics() {
   return {
     profile: { auto: 'Auto', performance: 'Performance', quality: 'Quality' }[profile],
     note: governor.note,
+    before: governor.before,
     scale,
     look: scale.toFixed(2) + '×' + (governor.level.glow ? (governor.level.blur ? '' : ' no blur') : ' plain'),
     width,

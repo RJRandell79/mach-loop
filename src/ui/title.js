@@ -5,6 +5,7 @@ import { TOUCH } from '../core/device.js';
 import { byId } from '../core/dom.js';
 import { emit, notify, on } from '../core/events.ts';
 import { mission } from '../core/mission.ts';
+import { prepare } from '../core/prepare.js';
 import { state } from '../core/state.js';
 import { save } from '../core/storage.ts';
 import { endDemo, startDemo } from '../missions/demo.js';
@@ -25,6 +26,7 @@ export function showTitle(on) {
   askCall(false);
   showBoard(false);
   if (!on) return;
+  emit('covered', 'title');
   endDemo();
   dropRun();
   showCard(false);
@@ -146,6 +148,7 @@ for (const b of names)
       await openRun(b.dataset.run);
       save('run', b.dataset.run);
       showTitle(true);
+      prepare();
     } catch (e) {
       notify("That run couldn't be loaded. Check your connection", 3600);
     }

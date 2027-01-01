@@ -77,7 +77,7 @@ Along the valleys of the Mach Loop, the hedges, trees and field shapes are real 
 
 ### Graphics
 
-The title screen offers three settings. **Auto** draws less when frames run late and works its way back up when they don't. On a touch screen it goes no higher than 1.28×, which an iPhone can hold. **Performance** starts lower, for a steady frame rate. **Quality** is the sharpest, 1.6× on a phone, and never gives way. The rules are in `core/quality.ts`.
+The title screen offers three settings. **Auto** draws less when frames run late and works its way back up when they don't. On a touch screen it goes no higher than 1.28×, which an iPhone can hold. **Performance** starts lower, for a steady frame rate. **Quality** is the sharpest, 1.6× on a phone, and never gives way. It judges each flight on its own, not on how the title or the results ran. The rules are in `core/quality.ts`.
 
 **Stats** on the title, `P` in flight or `?stats` in the address shows the frame rate, drawing size, draw calls and active effects. Pause or finish a run for a summary of the whole flight. While paused, the picture is drawn about ten times a second (`core/pace.ts`). [Finding stutters](docs/stutter.md) says how to read it. [Sprint 1](docs/sprint-1.md) explains how to test on a phone.
 
@@ -93,7 +93,7 @@ node tests/play/ghost.mjs [out]        # the ghost must follow the recorded run.
 node tests/play/look.mjs out chase:41500   # take pictures anywhere along the loop
 node tests/play/session.mjs            # every screen, with real taps and keys
 node tests/play/results.mjs [out]      # the Mach Loop's results card, in every case. Give a folder to save pictures
-node tests/play/graphics.mjs           # graphics settings, the read-out, memory after moving between runs, and that every shader is ready before the flight
+node tests/play/graphics.mjs           # graphics settings, the read-out, memory after moving between runs, and that every shader is ready before the flight, the ghost's and the cockpit's included
 node tests/play/places.mjs out         # the same three moments of the Mach Loop, to compare versions
 node tests/play/survey.mjs             # the real hedges, trees and roads against the map: on field edges, and clear of water and buildings
 node tests/play/messages.mjs           # the points message keeps clear of the buttons and radio, on three screen sizes

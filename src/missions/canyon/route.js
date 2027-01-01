@@ -102,4 +102,5 @@ export const setSea = (on) => {
 export const overSea = () => seaOn && state.z < MOUTH;
 export const across = (p) => (p.x - centreAt(p.z)) / Math.sqrt(1 + slopeAt(p.z) ** 2); // metres to port of the river's centre
 export const canyonRoot = new THREE.Group();
+canyonRoot.userData.world = true;
 scene.add(canyonRoot);
