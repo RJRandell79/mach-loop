@@ -304,9 +304,9 @@ export class Cuttings {
         index = new Uint16Array((rows - 1) * (WIDE - 1) * 6),
         [ox, oz] = [this.middle[from * 2], this.middle[from * 2 + 1]],
         road = this.road(from),
-        spot = (r: number, c: number): [number, number, number] => {
+        spot = (r: number, c: number) => {
           const [x, z] = this.point(r, ACROSS[c]);
-          return [x, this.drawn(r, c), z];
+          return new THREE.Vector3(x, this.drawn(r, c), z);
         };
       let low = 1e9,
         high = -1e9,
@@ -315,38 +315,34 @@ export class Cuttings {
         for (let c = 0; c < WIDE; c++) {
           const i = r * WIDE + c,
             row = from + r,
-            [x, y, z] = spot(row, c),
+            { x, y, z } = spot(row, c),
             rim = c === 0 || c === WIDE - 1 || !this.on(row);
           low = Math.min(low, y);
           high = Math.max(high, y);
           pos.set([x - ox, y, z - oz], i * 3);
           coarse.set([region.groundAt(x, z) + (rim ? -0.5 : 0.3), GONE], i * 2);
-          // which way the land faces here, which is what the strip settles to, and what its edges match
-          let nx = region.groundAt(x - FINE, z) - region.groundAt(x + FINE, z),
-            nz = region.groundAt(x, z - FINE) - region.groundAt(x, z + FINE),
-            ny = 2 * FINE,
-            l = 127 / Math.hypot(nx, ny, nz);
+          // Which way the land faces here. The strip turns to match it as it settles, and its edges match it always
+          const under = new THREE.Vector3(
+              region.groundAt(x - FINE, z) - region.groundAt(x + FINE, z),
+              2 * FINE,
+              region.groundAt(x, z - FINE) - region.groundAt(x, z + FINE),
+            ).normalize(),
+            n = under.clone();
+          if (c > 1 && c < WIDE - 2 && this.on(row)) {
+            const along = spot(Math.min(road[1] - 1, row + 1), c).sub(spot(Math.max(road[0], row - 1), c));
+            n.crossVectors(spot(row, c + 1).sub(spot(row, c - 1)), along).normalize();
+            if (n.y < 0) n.negate();
+          }
+          nor.set([n.x * 127, n.y * 127, n.z * 127], i * 4);
           light.set(
-            [land.sunlit(x, y + 2, z) * 255, land.open(x, y, z) * 255, nx * l + 128, nz * l + 128].map(Math.round),
+            [
+              land.sunlit(x, y + 2, z) * 255,
+              land.open(x, y, z) * 255,
+              (under.x - n.x) * 127 + 128,
+              (under.z - n.z) * 127 + 128,
+            ].map((v) => hold(Math.round(v), 255)),
             i * 4,
           );
-          if (c > 1 && c < WIDE - 2 && this.on(row)) {
-            const a = spot(Math.max(road[0], row - 1), c),
-              b = spot(Math.min(road[1] - 1, row + 1), c),
-              p = spot(row, c - 1),
-              q = spot(row, c + 1),
-              [ax, ay, az, bx, by, bz] = [
-                b[0] - a[0],
-                b[1] - a[1],
-                b[2] - a[2],
-                q[0] - p[0],
-                q[1] - p[1],
-                q[2] - p[2], // prettier-ignore
-              ];
-            [nx, ny, nz] = [az * by - ay * bz, ax * bz - az * bx, ay * bx - ax * by];
-            l = (ny < 0 ? -127 : 127) / Math.hypot(nx, ny, nz);
-          }
-          nor.set([nx * l, ny * l, nz * l], i * 4);
           if (r && c) {
             index.set([i - WIDE - 1, i - WIDE, i - 1, i - WIDE, i, i - 1], k);
             k += 6;
