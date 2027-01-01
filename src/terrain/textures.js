@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { TOUCH } from '../core/device.js';
 import { renderer } from '../core/stage.js';
+import { SUN } from '../weather/sun.js';
+import { crownPattern } from './canopy.ts';
 import { FIELDS, PATTERN } from './fields.ts';
 import { NOISE } from './material.js';
 /* ───────────────────────── Rock and soil textures ──────────────────────
    Drawn once on the graphics chip at load: R = tone, G/B = surface slope, A = crevices. Both tile.     */
-export const bake = (body, size = TOUCH ? 768 : 1024) => {
+export const bake = (body, size = TOUCH ? 768 : 1024, middle = 'n*.5+.5') => {
   const rt = new THREE.WebGLRenderTarget(size, size, {
     generateMipmaps: true,
     minFilter: THREE.LinearMipmapLinearFilter,
@@ -25,7 +27,7 @@ export const bake = (body, size = TOUCH ? 768 : 1024) => {
     float fb(vec2 u,float s){ float a=.5,r=0.; for(int i=0;i<7;i++){ r+=a*n2(u*s,vec2(s)); s*=2.; a*=.5; } return r; }
     vec3 vor(vec2 p,vec2 q){ vec2 i=floor(p),f=p-i; float a=9.,b=9.,id=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),c=mod(i+g,q),o=g+.12+.76*h22(c)-f; float d=dot(o,o); if(d<a){ b=a; a=d; id=h21(c+9.); } else if(d<b) b=d; } return vec3(sqrt(a),sqrt(b),id); }
     ${body}
-    void main(){ float e=1./${size}.; vec2 c=ht(vU); float x=ht(vU+vec2(e,0.)).x-c.x, y=ht(vU+vec2(0.,e)).x-c.x; vec2 n=clamp(-vec2(x,y)*SLOPE,-1.,1.); gl_FragColor=vec4(clamp(c.x,0.,1.),n*.5+.5,c.y); }`,
+    void main(){ float e=1./${size}.; vec2 c=ht(vU); float x=ht(vU+vec2(e,0.)).x-c.x, y=ht(vU+vec2(0.,e)).x-c.x; vec2 n=clamp(-vec2(x,y)*SLOPE,-1.,1.); gl_FragColor=vec4(clamp(c.x,0.,1.),${middle},c.y); }`,
     }),
   );
   const s = new THREE.Scene();
@@ -62,13 +64,16 @@ export const tWave = {
 };
 /* Fields: R = distance from the edge, up to a quarter of a field, A = a number of its own for each field. Working this out
    for every pixel cost more than everything else about the ground, and a drawn one also blurs properly in the distance
-   instead of breaking into dashes. */
+   instead of breaking into dashes. Fields have no slope, so G and B are free for something else: the crowns of distant
+   woods, which have a scale of their own. See canopy.ts. */
 export const tFields = {
   value: bake(
     `
   #define SLOPE 0.
   ${PATTERN}
+  ${crownPattern(SUN)}
   vec2 ht(vec2 u){ vec2 f=fieldAt(u*${FIELDS}.); return vec2(f.x*4.,f.y); }`,
     1024,
+    'crowns(vU)',
   ),
 };

@@ -4,6 +4,7 @@ import type { Region } from '../geography/region.ts';
 import { VALLEY_HAZE } from '../weather/haze.js';
 import { cloudShade } from '../weather/shade.ts';
 import { DISC, SUN } from '../weather/sun.js';
+import { ACROSS, along, LARCH, TREES_TO } from './canopy.ts';
 import { FIELDS, TURN } from './fields.ts';
 import { litMaterial } from './material.js';
 import type { Photos } from './photos.ts';
@@ -359,12 +360,26 @@ function landMaterial(
     if (low > .04) { mat2 turn = mat2(.106,.075,-.075,.106); tuft = mix(tuft, texture2DGradEXT(tSoil, turn*P.xz, turn*Px.xz, turn*Py.xz).rgb, min(1.,low*1.6)); }
     tone += (tuft.r-.48)*.9;
     float steep = 1.-N0.y, crag = smoothstep(.13,.30,steep+(s1.r-.5)*.10*near+(s3.g-.5)*.10);
+    // Where the map has a wood and the survey found no trees. Nothing says what grows there now, so this is an interpretation
+    float felled = (1.-cov.a)*(1.-wood)*known;
+    crag *= 1.-.9*felled;
     float high = smoothstep(110.,330.,P.y+(s2.r-.5)*150.+(s3.r-.5)*170.), lowland = (1.-high)*(1.-smoothstep(.03,.12,steep));
 
     // Grazed valley floors in walled fields, bracken on the slopes, pale moor grass and heather on the tops
     vec3 bracken = mix(vec3(.138,.098,.050), vec3(.112,.118,.050), smoothstep(.35,.65,s2.a*.5+s3.r*.5))*(.55+.85*tone);
     vec3 moor = mix(vec3(.215,.178,.088), vec3(.105,.074,.058), smoothstep(.44,.60,s3.r*.55+s2.r*.45))*(.60+.76*tone);
     vec3 col = mix(bracken, moor, smoothstep(260.,520.,P.y+(s2.r-.5)*200.));
+    if (felled > 0.) {
+      // Grey-brown brash, pale dead grass and rusty bracken, with the cut tops of stumps
+      vec4 litter = texture2DGradEXT(tSoil, P.zx*.023, Px.zx*.023, Py.zx*.023);
+      vec3 brash = mix(vec3(.118,.098,.068), vec3(.190,.168,.072), smoothstep(.42,.60,s2.a*.45+tuft.r*.55));
+      brash = mix(brash, vec3(.128,.086,.040), smoothstep(.50,.68,s2.g*.5+s3.r*.5)*.65);
+      brash = mix(brash, vec3(.092,.112,.036), smoothstep(.42,.58,s2.b*.6+s3.g*.4)*.7)*(.34+1.28*litter.r)*(.7+.6*tone);
+// Machines leave the brash in rows
+      float row = .5+.5*sin(P.x*.31+P.z*.40+(s2.r-.5)*26.);
+      brash *= 1.+((row-.5)*.5+(tuft.r-.48)*1.4)*max(0.,exp(-far*.0022)*1.1-.1);
+      col = mix(col, brash+vec3(.20,.16,.10)*smoothstep(.61,.72,litter.r)*near, felled);
+    }
 
     // Surveyed country, with its real fields. Close to, photographs give the grass, bracken and rock their detail. They fade
     // out before the edge of it
@@ -379,7 +394,7 @@ function landMaterial(
     float photo = smoothstep(0.,250.,rim)*(1.-smoothstep(500.,1500.,far)), fine = photo*(1.-smoothstep(220.,450.,far));
     float shaded = smoothstep(.60,.95,real.g), tame = 1.-smoothstep(.06,.34,real.g);
     // smooth, enclosed ground is pasture even where it's a little steep
-    lowland = max(lowland, tame*(1.-smoothstep(.10,.20,steep))*(1.-high*.5));
+    lowland = max(lowland, tame*(1.-smoothstep(.10,.20,steep))*(1.-high*.5))*(1.-felled);
     if (photo > 0. && lowland < .97) {
       vec3 frond = texture2DGradEXT(tBracken, P.xz*.013, Px.xz*.013, Py.xz*.013).rgb*2.;
       col *= mix(vec3(1.), frond, photo*.75);
@@ -419,12 +434,31 @@ function landMaterial(
 
     col = mix(col, vec3(.070,.066,.028)*(.45+1.1*tone), shaded*.75); // leaf litter under trees that the map leaves out
 
-    // Woods: dark conifers with larch turning gold, broadleaves lower down
+    // Trees only cast real shadows near the jet. Further off, look a little way towards the sun: with trees there and none here, this is
+    // in their shade, and the other way round it's the bright side of a wood
+    float past = smoothstep(150.,210.,far), sunward = -64.;
+    if (past > 0. && cov.r > .25) sunward = (texture2D(tCover, cuv+${along(SUN)}*${(20 / span).toFixed(7)}).r*255.-128.)*.5;
+    col *= 1.-.5*past*smoothstep(-9.-soft,9.+soft,sunward)*(1.-wood);
+
+    // Woods: needles under conifers, fallen leaves under the rest
     if (wood > 0.) {
       vec4 litter = texture2DGradEXT(tSoil, P.xz*.019, Px.xz*.019, Py.xz*.019);
-      vec3 trees = mix(vec3(.030,.044,.022), vec3(.120,.082,.026), smoothstep(.62,.74,s2.r*.6+s3.r*.4)); trees = mix(trees, vec3(.088,.076,.028), (1.-smoothstep(60.,170.,P.y))*.6)*(.45+1.1*litter.r);
+      vec3 trees = mix(vec3(.030,.040,.021), vec3(.060,.060,.030), cov.a)*(.45+1.1*litter.r)*(1.-.35*past);
+      float shrubs = 1.5*near;
+      // and where the trees themselves stop being drawn, their crowns
+      float crown = smoothstep(${(TREES_TO * 0.62).toFixed(1)},${(TREES_TO * 0.97).toFixed(1)},far);
+      if (crown > 0.) {
+        vec2 lit = texture2DGradEXT(tFields, P.xz/${ACROSS.toFixed(1)}, Px.xz/${ACROSS.toFixed(1)}, Py.xz/${ACROSS.toFixed(1)}).gb;
+        float gold = smoothstep(.70,.86,${LARCH}+(lit.y-.55)*.55+(s2.g-.5)*.4)*.8, patchy = (s2.r-.48)*1.6+(s3.r-.5)*.5;
+        vec3 leaf = mix(mix(vec3(.030,.056,.021), vec3(.172,.122,.030), gold), vec3(.056,.061,.021)*(1.+patchy*vec3(1.1,.4,.0)), cov.a);
+        // From the sunny side you see the lit half of every tree, and from the other side the dark half
+        float with = .5+.5*dot(normalize(P.xz-cameraPosition.xz),${along(SUN)}), rimlit = smoothstep(9.+soft,-9.-soft,sunward);
+        leaf *= (.35+1.3*lit.y)*mix(.45+1.1*lit.x, .55+.5*lit.x, with)*(1.+patchy*.5)*(1.+.5*rimlit);
+        trees = mix(trees, leaf, crown);
+        bump += wood*crown*vec3(0.,.7,0.); // trees stand upright on any slope, so even one that faces away catches some light
+      }
       col = mix(col, trees, wood);
-      bump += wood*vec3(litter.g*2.-1.,0.,litter.b*2.-1.)*1.5*near;
+      bump += wood*vec3(litter.g*2.-1.,0.,litter.b*2.-1.)*shrubs;
     }
     // Shingle on some banks and grass to the edge on others, with a dark wet line where the land stops
     float shore = smoothstep(-7.-soft,-1.,inside);

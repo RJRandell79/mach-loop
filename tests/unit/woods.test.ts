@@ -132,6 +132,10 @@ it('leaves clearings empty, and grows woods as tall as the survey says', () => {
   expect(all.filter((t) => felled(t.x - 16)).length).toBeGreaterThan(1000);
   // but for the small trees on river banks, which were never part of the wood
   expect(left.filter((t) => felled(t.x - 16) && t.high > 9)).toEqual([]);
+  // and nothing but low growth where there was wood
+  const low = left.filter((t) => felled(t.x - 16) && t.high < 7);
+  expect(low.length).toBeGreaterThan(300);
+  expect(low.length).toBeLessThan(all.filter((t) => felled(t.x - 16)).length / 2);
   expect(left.filter((t) => !felled(t.x + 16))).toEqual(all.filter((t) => !felled(t.x + 16)));
   const high = all.map((t) => t.high).sort((a, b) => a - b);
   expect(high[high.length >> 1]).toBeGreaterThan(14);
