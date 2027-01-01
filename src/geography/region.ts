@@ -123,6 +123,11 @@ export class Region {
     texture.minFilter = THREE.LinearMipmapLinearFilter;
     texture.anisotropy = 4;
     texture.needsUpdate = true;
+    // 16 MB that nothing needs once the graphics chip has its copy
+    texture.onUpdate = () => {
+      texture.onUpdate = () => {};
+      texture.image = { data: null as unknown as Uint8ClampedArray, width: size, height: size };
+    };
     return texture;
   }
 
