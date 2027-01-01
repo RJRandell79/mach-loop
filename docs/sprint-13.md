@@ -1,6 +1,6 @@
 # Sprint 13: roads cut into the hills
 
-1 January 2027. Branch `sprint-13-roads`. **Waiting for Rob's iPhone run and his word to merge.** The control is `main` with Sprint 12 merged, `e9a6466`.
+1 January 2027. Branch `sprint-13-roads`, pull request #18. **Waiting for Rob's iPhone run and his word to merge.** The control is `main` with Sprint 12 merged, `e9a6466`.
 
 **For the player:** the A470, A487 and A489, which you follow for most of the loop, look built and not painted. They're level and smooth, with a bank above and a slope below.
 
@@ -93,7 +93,7 @@ Software renderer, 61 goes at each place, compared in pairs. The limit was 5%.
 - **What's left is ground drawn twice**, the strip and the land under it. The software renderer doesn't skip the hidden one. A graphics chip should, but that isn't shown yet.
 - **The software renderer can't predict an iPhone.**
 - Loading took 4.4 s against 4.6 s in the test browser, the middle of nine goes each. That's within the difference between goes.
-- The single file is 9.2 MB, 68 KB more.
+- The single file is 9.2 MB, 68 KB more. The site is 7.0 MB.
 
 ## Tests
 

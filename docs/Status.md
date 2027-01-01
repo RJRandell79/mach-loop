@@ -27,7 +27,7 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 | [10](sprint-10.md)     | Flights that start sharp, and nothing left to prepare in flight            | #15          | `3040cad` |
 | [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | #16          | `92d753d` |
 | [12](sprint-12.md)     | Real field shades and gravel bars, and banks with an edge                  | #17          | `e9a6466` |
-| [13](sprint-13.md)     | A roads level, smooth and cut into the hills                               | PRNUM          | not yet   |
+| [13](sprint-13.md)     | A roads level, smooth and cut into the hills                               | #18          | not yet   |
 
 ## On Rob's iPhone
 
