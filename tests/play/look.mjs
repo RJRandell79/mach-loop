@@ -1,4 +1,5 @@
-/* Pictures of the Mach Loop, to look at. node tests/play/look.mjs out-folder view:metres-along-route[:height] ... */
+/* Pictures of the Mach Loop, to look at. node tests/play/look.mjs out-folder view:metres-along-route[:height] ...
+   PLAIN=1 leaves out the screens and the motion blur. To lay two versions side by side, point DIST at the other one and set NO_BUILD=1. */
 import fs from 'node:fs';
 import { browser, buildForTest, open } from './pages.mjs';
 
@@ -10,10 +11,12 @@ const chrome = await browser(),
   t0 = Date.now(),
   { page, errors } = await open(chrome, 'new', { width, height, phone: true, run: 'mach-loop' });
 console.log('loaded in', Date.now() - t0, 'ms', errors);
+if (process.env.PLAIN)
+  await page.addStyleTag({ content: '* { visibility: hidden !important } canvas { visibility: visible !important }' });
 for (const shot of shots) {
   const [view, s, up] = shot.split(':'),
     info = await page.evaluate(
-      ([view, s, up]) => {
+      ([view, s, up, plain]) => {
         const G = window.__game,
           dt = 1 / 60,
           r = (G.render ??= G.composer.render.bind(G.composer));
@@ -38,6 +41,7 @@ for (const shot of shots) {
             G.composer.render = r;
           }
           const a = performance.now();
+          if (plain) G.composer.passes[1].enabled = false;
           G.tick(dt);
           if (i < 67) worst = Math.max(worst, performance.now() - a);
         }
@@ -51,7 +55,7 @@ for (const shot of shots) {
           clear: Math.round(G.P.y - G.world.groundAt(G.P.x, G.P.z)),
         };
       },
-      [view, s, up],
+      [view, s, up, !!process.env.PLAIN],
     );
   for (const id of ['toast', 'hint']) await page.evaluate((i) => (document.getElementById(i).style.opacity = 0), id);
   await page.screenshot({ path: `${out}/${view}-${s}.png` });

@@ -33,7 +33,9 @@ async function read(name, channel) {
   return { width: packed.width, bytes: new Uint8Array(Buffer.from(packed.bytes, 'base64')) };
 }
 const cover = await Promise.all([0, 1, 2].map((c) => read('cover.webp', c))),
-  fields = await read('fields.webp', 0);
+  fields = await read('fields.webp', 0),
+  clearings = await read('clearings.webp', 0),
+  [tall, kinds] = await Promise.all([1, 2].map((c) => read('trees.webp', c)));
 await chrome.close();
 
 const vite = await createServer({ root, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' }),
@@ -157,6 +159,28 @@ for (const { kind, points: p } of roads.lines)
         check(region.inside(region.roads, x, z) > -64, 'road that the map has nothing for', x, z);
     }
   }
+// Every wood that's still standing needs to know how tall its trees are, and what kind
+let woods = 0,
+  open = 0;
+const edge = 128,
+  { texel, west, north } = json('region.json').cover;
+for (let i = 0; i < clearings.bytes.length; i++) {
+  if (cover[0].bytes[i] <= edge) continue;
+  woods++;
+  if (clearings.bytes[i] <= edge) {
+    open++;
+    continue;
+  }
+  const c = i % clearings.width,
+    r = Math.floor(i / clearings.width),
+    k = (r >> 1) * tall.width + (c >> 1),
+    at = [west + (c + 0.5) * texel, north + (r + 0.5) * texel];
+  check(tall.bytes[k] >= 3 && tall.bytes[k] <= 60, 'wood with no height, or a silly one', ...at);
+  check(kinds.bytes[k] >= 1 && kinds.bytes[k] <= 6, 'wood of no known kind', ...at);
+}
+console.log(
+  `${((woods * texel * texel) / 1e6).toFixed(0)} square km of mapped wood, ${((open / woods) * 100).toFixed(0)}% of it open`,
+);
 console.log(`${(metres / 1000).toFixed(0)} km of road`);
 console.log(`${hedges} pieces of hedge, ${(long / 1000).toFixed(1)} km, and ${trees} trees and bushes`);
 console.log(

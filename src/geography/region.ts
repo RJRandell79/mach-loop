@@ -34,15 +34,25 @@ function noise(x: number, z: number): number {
     b = at(i, j + 1);
   return (a + (at(i + 1, j) - a) * u) * (1 - v) + (b + (at(i + 1, j + 1) - b) * u) * v;
 }
+/** The edge of a wood or of water, in the maps of distances. */
+const EDGE = 128;
 const ridge = (n: number) => 1 - Math.abs(2 * n - 1);
 
 /** A real place: the height of its ground, and what covers it. */
 export class Region {
   readonly east: number;
   readonly south: number;
-  /** Land cover for the graphics chip. Red: woods, green: water, blue: roads. */
+  /**
+   * Land cover for the graphics chip. Red: standing trees, green: water, blue: roads. Alpha is two things at once. Among trees
+   * it's how broadleaved they are, and elsewhere it's 0 on felled ground and full on open country. So conifers and felled ground, which
+   * mostly meet each other, are the same, and so are broadleaves and fields. Nothing in between shows along those edges.
+   */
   cover!: THREE.Texture;
   private woods!: Uint8Array;
+  private standing!: Uint8Array;
+  /** Every 32 m. How tall the trees are, and how broadleaved from 1 to 6, or 0 where there's no wood. */
+  private tall!: Uint8Array;
+  private kinds!: Uint8Array;
   private water!: Uint8Array;
   private roads!: Uint8Array;
 
@@ -54,7 +64,13 @@ export class Region {
     this.south = info.north + info.rows * info.cell;
   }
 
-  static async load(info: RegionInfo, heightUrl: string, coverUrl: string): Promise<Region> {
+  static async load(
+    info: RegionInfo,
+    heightUrl: string,
+    coverUrl: string,
+    /** From tools/prepare_woods.py. */
+    woodUrls: { clearings: string; trees: string },
+  ): Promise<Region> {
     // Heights are stored as the change from the one before, in tenths of a metre, low bytes then high bytes
     const packed = new Response(
       new Blob([await readBytes(heightUrl)]).stream().pipeThrough(new DecompressionStream('gzip')),
@@ -72,38 +88,47 @@ export class Region {
       }
     }
     const region = new Region(info, heights),
-      image = new Image();
-    image.src = coverUrl;
-    await image.decode();
-    region.readCover(image);
+      { size } = info.cover,
+      half = size / 2,
+      layer = (n = size) => new Uint8Array(n * n);
+    [region.woods, region.water, region.roads] = [layer(), layer(), layer()];
+    [region.tall, region.kinds] = [layer(half), layer(half)];
+    const clearings = layer();
+    // One at a time, because each picture is large once it's unpacked
+    await spread(coverUrl, size, [region.woods, region.water, region.roads]);
+    await spread(woodUrls.clearings, size, [clearings]);
+    await spread(woodUrls.trees, half, [null, region.tall, region.kinds]);
+    region.cover = region.plant(clearings);
     return region;
   }
 
-  private readCover(image: HTMLImageElement): void {
-    const { size } = this.info.cover,
-      canvas = document.createElement('canvas');
-    canvas.width = canvas.height = size;
-    const context = canvas.getContext('2d', { willReadFrequently: true })!;
-    context.drawImage(image, 0, 0);
-    this.woods = new Uint8Array(size * size);
-    this.water = new Uint8Array(size * size);
-    this.roads = new Uint8Array(size * size);
-    for (let y = 0; y < size; y += 256) {
-      const { data } = context.getImageData(0, y, size, 256);
-      for (let i = 0, k = y * size; i < data.length; i += 4, k++) {
-        this.woods[k] = data[i];
-        this.water[k] = data[i + 1];
-        this.roads[k] = data[i + 2];
-      }
+  /** Take the clearings out of the woods, and put it all together for the graphics chip. */
+  private plant(clearings: Uint8Array): THREE.Texture {
+    const { woods, water, roads, kinds } = this,
+      { size } = this.info.cover,
+      n = size * size,
+      all = new Uint8Array(n * 4);
+    this.standing = clearings;
+    for (let k = 0, i = 0; k < n; k++, i += 4) {
+      const trees = (clearings[k] = Math.min(woods[k], clearings[k])),
+        kind = kinds[((k / size) >> 1) * (size >> 1) + ((k % size) >> 1)];
+      all[i] = trees;
+      all[i + 1] = water[k];
+      all[i + 2] = roads[k];
+      all[i + 3] = trees > EDGE ? (Math.max(1, kind) - 1) * 51 : woods[k] > EDGE ? 0 : 255;
     }
-    canvas.width = canvas.height = 1;
-    const texture = new THREE.Texture(image);
-    texture.flipY = false;
+    const texture = new THREE.DataTexture(all, size, size);
     texture.generateMipmaps = true;
+    texture.magFilter = THREE.LinearFilter;
     texture.minFilter = THREE.LinearMipmapLinearFilter;
     texture.anisotropy = 4;
     texture.needsUpdate = true;
-    this.cover = texture;
+    // 16 MB that nothing needs once the graphics chip has its copy
+    texture.onUpdate = () => {
+      texture.onUpdate = () => {};
+      texture.image = { data: null as unknown as Uint8ClampedArray, width: size, height: size };
+    };
+    return texture;
   }
 
   /** The surveyed height, straight lines between points. Quick, for shadows and looking ahead. */
@@ -188,12 +213,33 @@ export class Region {
     return (
       ((map[i] * (1 - fu) + map[i + 1] * fu) * (1 - fv) +
         (map[i + size] * (1 - fu) + map[i + size + 1] * fu) * fv -
-        128) /
+        EDGE) /
       2
     );
   }
+  /** Metres inside a wood on the map, whether or not its trees are still standing. */
   woodsAt(x: number, z: number): number {
     return this.inside(this.woods, x, z);
+  }
+  /** Metres inside standing trees. Negative in the open, and in a clearing. */
+  treesAt(x: number, z: number): number {
+    return this.inside(this.standing, x, z);
+  }
+  /** About how tall a wood is here, in metres. */
+  tallAt(x: number, z: number): number {
+    return this.tall[this.patch(x, z)] || 0;
+  }
+  /** How much of a wood is broadleaved here, from 0 to 1. Nothing is known away from the woods. */
+  broadAt(x: number, z: number): number | undefined {
+    const kind = this.kinds[this.patch(x, z)];
+    return kind ? (kind - 1) / 5 : undefined;
+  }
+  private patch(x: number, z: number): number {
+    const { west, north, texel, size } = this.info.cover,
+      u = Math.floor((x - west) / texel / 2),
+      v = Math.floor((z - north) / texel / 2),
+      half = size / 2;
+    return u < 0 || v < 0 || u >= half || v >= half ? -1 : v * half + u;
   }
   /** Metres inside a river or lake. Negative on land. */
   waterAt(x: number, z: number): number {
@@ -217,4 +263,21 @@ export class Region {
   margin(x: number, z: number): number {
     return Math.min(x - this.info.west, this.east - x, z - this.info.north, this.south - z);
   }
+}
+
+/** Copy the colours of a square picture into arrays, red first. */
+async function spread(url: string, size: number, into: (Uint8Array | null)[]): Promise<void> {
+  const image = new Image(),
+    canvas = document.createElement('canvas');
+  image.src = url;
+  await image.decode();
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  context.drawImage(image, 0, 0);
+  for (let y = 0; y < size; y += 256) {
+    const { data } = context.getImageData(0, y, size, 256);
+    for (const [c, layer] of into.entries())
+      if (layer) for (let i = c, k = y * size; i < data.length; i += 4, k++) layer[k] = data[i];
+  }
+  canvas.width = canvas.height = 1;
 }

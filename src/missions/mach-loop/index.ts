@@ -21,6 +21,7 @@ import { buildBrackets } from './brackets.ts';
 import { oldBridge, viaduct } from './bridges.ts';
 import { aimFrom, crossings, followCourse, markers, next, resetCourse, route } from './course.ts';
 import buildingsUrl from './data/buildings.bin?url';
+import clearingsUrl from './data/clearings.webp?url';
 import coverUrl from './data/cover.webp?url';
 import heightUrl from './data/height.bin?url';
 import homesUrl from './data/homes.bin?url';
@@ -30,6 +31,7 @@ import info from './data/region.json';
 import roadsUrl from './data/roads.bin?url';
 import plantsUrl from './data/survey.bin?url';
 import surveyed from './data/survey.json';
+import treesUrl from './data/trees.webp?url';
 import wildUrl from './data/wild.webp?url';
 import { drawMap, prepareMap } from './map.ts';
 import { script } from './radio.ts';
@@ -58,7 +60,7 @@ const world: World = {
   light: { sun: 0xffc285, sunPower: 7.2, sky: 0x9db2f0, ground: 0x66703f, skyPower: 1.7 },
 
   async build(progress) {
-    region = await Region.load(info, heightUrl, coverUrl);
+    region = await Region.load(info, heightUrl, coverUrl, { clearings: clearingsUrl, trees: treesUrl });
     await progress();
     const [survey, photos] = await Promise.all([
       Survey.load(surveyed, PLOT, { plants: plantsUrl, fields: fieldsUrl, owners: ownersUrl, wild: wildUrl }),

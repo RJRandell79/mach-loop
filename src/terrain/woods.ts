@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TOUCH } from '../core/device.js';
 import type { Region } from '../geography/region.ts';
+import { larch, TREES_TO } from './canopy.ts';
 import { type Edge, edges } from './fields.ts';
 import { leafSheet } from './leaves.ts';
 import { litMaterial } from './material.js';
@@ -23,7 +24,7 @@ import { tSoil } from './textures.js';
 export const PLOT = 200;
 const GAP = TOUCH ? 13 : 12,
   NEAR = TOUCH ? 420 : 560,
-  FAR = TOUCH ? 1500 : 2200,
+  FAR = TREES_TO,
   HEDGES = TOUCH ? 900 : 1300,
   // Shadows are drawn up to 190 m from the jet, and the low sun stretches a tall tree's to about 150 m
   SHADED = 500,
@@ -64,20 +65,33 @@ const SPREAD = 0.16, // how much the changeover distance varies from tree to tre
   FAR_GONE = 0.78 * NEAR,
   BOTH = 0.87 * NEAR, // the one distance where both kinds of tree are full size
   NEAR_GONE = 0.97 * NEAR;
-const size = (body: string, axis = '') => ({
+const size = (body: string, axis = '', before = '') => ({
   vpars: 'uniform vec2 uEye;',
-  vert: `{ float away = distance((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz, uEye), own = fract((modelMatrix[3].x+instanceMatrix[3].x)*.37); transformed${axis} *= ${body}; }`,
+  vert: `${before}{ float away = distance((modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz, uEye), own = fract((modelMatrix[3].x+instanceMatrix[3].x)*.37); transformed${axis} *= ${body}; }`,
 });
 const ramp = (from: number, to: number, spread: number) =>
   `smoothstep(${from.toFixed(1)}, ${to.toFixed(1)}, away+own*${spread.toFixed(1)})`;
-const nearSize = size(`1.-${ramp(BOTH, NEAR_GONE, SPREAD * NEAR)}`),
-  farSize = size(`${ramp(FAR_GONE, BOTH, SPREAD * NEAR)}*(1.-${ramp(FAR * 0.8, FAR, FAR * 0.16)})`),
+/**
+ * No two trees alike, from one shape: each is pulled towards a spire or a cone, flattened a little one way, and has its boughs moved up or down.
+ * It goes by where the tree stands, so the leafy one, the solid one and its shadow all agree.
+ */
+const OWN = `{ vec2 own = fract((modelMatrix[3].xz+instanceMatrix[3].xz)*vec2(.53,.71)); float up = position.y;
+  transformed.xz *= (1.+(own.x-.5)*(.5-up*.11))*(1.+vec2(.36,-.36)*(own.y-.5));
+  transformed.y += sin(up*1.15+own.y*6.283)*.34*clamp(up*.5,0.,1.); }
+`;
+const nearSize = size(`1.-${ramp(BOTH, NEAR_GONE, SPREAD * NEAR)}`, '', OWN),
+  farSize = size(`${ramp(FAR_GONE, BOTH, SPREAD * NEAR)}*(1.-${ramp(FAR * 0.8, FAR, FAR * 0.16)})`, '', OWN),
   hedgeSize = size(`1.-${ramp(HEDGES * 0.7, HEDGES * 0.95, HEDGES * 0.1)}`, '.y');
-/** How much of a wood is broadleaved. Real ones are mostly one thing or the other: planted conifers, or oak and birch low down. */
-const leafy = (x: number, z: number, y: number) => {
+/** A guess at how much is broadleaved, for the odd clump of trees too far from any wood for the forest inventory to say. */
+const guess = (x: number, z: number, y: number) => {
   const stand = Math.sin(x * 0.0043 + 1.4 * Math.sin(z * 0.0031 + 2)) + Math.sin(z * 0.0052 + 0.7);
   return y > 190 ? 0.02 : stand > 0.55 ? 0.85 : 0.1;
 };
+/**
+ * How far a tree in a wood reaches from its trunk. One here stands for several real ones, so a young wood's are wider than they would be, or
+ * it would be all gaps.
+ */
+const spreadOf = (tall: number) => Math.min(7.2, 4.1 + tall * 0.115);
 /** What's after the decimal point, from 0 to 1 for negative numbers too. */
 const fraction = (v: number) => v - Math.floor(v);
 /** Whether the ground on both sides of an invented field edge is surveyed. */
@@ -111,7 +125,7 @@ export class Woods {
     onBeforeCompile(shader: { vertexShader: string }) {
       shader.vertexShader = shader.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\ntransformed.xz *= .8;',
+        `#include <begin_vertex>\n${OWN}transformed.xz *= .8;`,
       );
     },
     customProgramCacheKey: () => 'tree-shade',
@@ -293,23 +307,29 @@ export class Woods {
             size = r(),
             turn = r(),
             hue = r();
-          if (region.woodsAt(px, pz) < 2 || region.isWater(px, pz) || built.inside(px, pz, 3)) continue;
+          const felled = region.treesAt(px, pz) < 2;
+          if (felled && (region.woodsAt(px, pz) < 4 || region.treesAt(px, pz) > -5)) continue;
+          if (region.isWater(px, pz) || built.inside(px, pz, 3)) continue;
           // Branches can reach over a lane, but the bigger roads have a verge
           const clear = roads.clear(px, pz);
           if (clear < 1.5 || (clear < 4 && roads.clear(px, pz, B_ROAD) < 4)) continue;
-          const y = region.groundAt(px, pz),
-            broad = hue < leafy(px, pz, y);
-          trees.push(
-            px,
-            y - 0.4,
-            pz,
-            broad ? 1.4 + size * 0.9 : 1.35 + size,
-            turn,
-            broad ? BROAD : PINE,
-            sun(px, pz),
-            0,
-            0,
-          );
+          const y = region.groundAt(px, pz);
+          if (felled) {
+            // Birch seeds itself in a clearing, in drifts. The survey saw nothing here over 3 m, and that was in 2022. This is a guess at
+            // what it has come to since
+            const drift = Math.sin(px * 0.031 + 1.9 * Math.sin(pz * 0.023)) * Math.sin(pz * 0.037 + 0.6),
+              small = size < 0.6;
+            if (hue < 0.07 + 1.9 * Math.max(0, drift - 0.25)) {
+              const tall = small ? 1 + size * 2.5 : 1.5 + size * 3;
+              trees.push(px, y, pz, 1, turn, small ? BUSH : BROAD, sun(px, pz), tall, 1.1 + tall * 0.3);
+            }
+            continue;
+          }
+          const // The inventory comes in 32 m squares, so look a little to one side or the other, or they'd show
+            broad = hue < (region.broadAt(px + (turn - 0.5) * 28, pz + (size - 0.5) * 28) ?? guess(px, pz, y)),
+            // No wood is all one height. Planted ones are close to it
+            tall = region.tallAt(px, pz) * (broad ? 0.78 + size * 0.4 : 0.86 + size * 0.28);
+          trees.push(px, y - 0.4, pz, 1, turn, broad ? BROAD : PINE, sun(px, pz), Math.max(3, tall), spreadOf(tall));
         }
     if (fields) {
       const clear = (x: number, z: number) =>
@@ -388,13 +408,13 @@ export class Woods {
         if (++n % 16 === 0) yield;
         if (built.inside(x, z)) continue;
         // The survey gives the height and spread. It can't tell an oak from a spruce, so that's a guess: open ones are
-        // broadleaved, and close-packed ones are like the woods nearby
+        // broadleaved, and close-packed ones are like the wood nearby, if there is one
         const turn = (x * 0.37 + z * 0.73) % 1,
           y = region.groundAt(x, z),
           kind =
             tall < 3.6
               ? BUSH
-              : full > 0.7 && fraction(x * 0.61 + z * 0.29) > Math.max(0.6, leafy(x, z, y))
+              : full > 0.7 && fraction(x * 0.61 + z * 0.29) > Math.max(0.6, region.broadAt(x, z) ?? guess(x, z, y))
                 ? PINE
                 : BROAD;
         // Its foot goes well into the ground, because the trees here are leafy nearly all the way down
@@ -483,7 +503,7 @@ export class Woods {
   /** Late autumn: dark spruce, stands of larch turning gold, and broadleaves from green to russet. */
   private tint(kind: number, x: number, z: number, v: number, solid: boolean): THREE.Color {
     const { c } = this,
-      stand = Math.sin(x * 0.011 + 2 * Math.sin(z * 0.007)) * Math.sin(z * 0.013 + 1.3);
+      stand = larch(x, z);
     if (kind === PINE)
       stand > 0.62 + v * 0.35 || v > 0.97
         ? c.setRGB(0.21 + v * 0.05, 0.15 + v * 0.03, 0.035)
