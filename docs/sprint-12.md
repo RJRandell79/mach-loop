@@ -1,6 +1,6 @@
 # Sprint 12: river banks and fields
 
-1 January 2027. Branch `sprint-12-banks-and-fields`, pull request PRNUM. **Not flown on an iPhone yet, and not merged.** The control is `main` with Sprint 11 merged, `92d753d`.
+1 January 2027. Branch `sprint-12-banks-and-fields`, pull request #17. **Not flown on an iPhone yet, and not merged.** The control is `main` with Sprint 11 merged, `92d753d`.
 
 **For the player:** each field has its own shade, taken from the real one, so the valley floor is a patchwork and each bend looks different from the last. The Dyfi has its real gravel bars, and banks with an edge to them.
 

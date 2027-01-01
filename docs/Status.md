@@ -1,6 +1,6 @@
 # Where things stand
 
-1 January 2027. `main` has everything up to pull request #16, [Sprint 11](sprint-11.md), real woodland. [Sprint 12](sprint-12.md), river banks and fields, is pull request PRNUM. It's **waiting for Rob to fly it, and isn't merged.** Nothing is agreed for after that.
+1 January 2027. `main` has everything up to pull request #16, [Sprint 11](sprint-11.md), real woodland. [Sprint 12](sprint-12.md), river banks and fields, is pull request #17. It's **waiting for Rob to fly it, and isn't merged.** Nothing is agreed for after that.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -26,7 +26,7 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 | [9](sprint-9.md)       | Results that show where to improve, and less drawing while paused          | #14          | `9758dc3` |
 | [10](sprint-10.md)     | Flights that start sharp, and nothing left to prepare in flight            | #15          | `3040cad` |
 | [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | #16          | `92d753d` |
-| [12](sprint-12.md)     | Real field shades and gravel bars, and banks with an edge                  | PRNUM          | not yet   |
+| [12](sprint-12.md)     | Real field shades and gravel bars, and banks with an edge                  | #17          | not yet   |
 
 ## On Rob's iPhone
 
