@@ -206,7 +206,8 @@ export class Cuttings {
       on = (x - this.middle[row * 2]) * this.side[row * 2 + 1] - (z - this.middle[row * 2 + 1]) * this.side[row * 2],
       [from, to] = this.road(row),
       next = on > 0 ? row + 1 : row - 1;
-    if (next < from || next >= to) return Math.abs(on) < 1 ? { row, next: row, t: 0, off: across(row) } : null;
+    // A little past the end of a road is where it runs into another, and the end's own shape will do
+    if (next < from || next >= to) return Math.abs(on) < 8 ? { row, next: row, t: 0, off: across(row) } : null;
     const long = Math.hypot(
         this.middle[next * 2] - this.middle[row * 2],
         this.middle[next * 2 + 1] - this.middle[row * 2 + 1],

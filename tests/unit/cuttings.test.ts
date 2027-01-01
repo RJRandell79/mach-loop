@@ -56,6 +56,11 @@ it('lays the roads level and smooth', () => {
   expect(waves((r) => ground(r, 0))).toBeGreaterThan(0.7);
 });
 
+it('has a height everywhere on a road', () => {
+  for (const r of dry)
+    for (const off of [-5, 0, 5]) expect(cuttings.heightAt(...cuttings.point(r, off)), `${r} ${off}`).not.toBeNull();
+});
+
 it('has real banks', () => {
   const level = (r: number, c: number) =>
       cuttings.heights[r * WIDE + c] - (cuttings.heights[r * WIDE + 6] + cuttings.heights[r * WIDE + 7]) / 2,
@@ -153,10 +158,10 @@ it.each([
         }
     }
   // A few are left where one road joins another, all of them under a metre
-  expect(through.length).toBeLessThan(30);
-  expect(Math.max(0, ...through)).toBeLessThan(0.6);
-  expect(gaps.length).toBeLessThan(60);
-  expect(Math.max(0, ...gaps)).toBeLessThan(0.8);
+  expect(through.length).toBeLessThan(5);
+  expect(Math.max(0, ...through)).toBeLessThan(0.2);
+  expect(gaps.length).toBeLessThan(10);
+  expect(Math.max(0, ...gaps)).toBeLessThan(0.7);
   expect(rims).toEqual([]);
   expect(floats / looked).toBeLessThan(most);
 });
