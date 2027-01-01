@@ -1,12 +1,12 @@
 # Where things stand
 
-1 January 2027. `main` has everything up to pull request #15, [Sprint 10](sprint-10.md), a small tidy-up. **[Sprint 11](sprint-11.md), real woodland, meets every target on Rob's iPhone** and isn't merged yet.
+1 January 2027. `main` has everything up to pull request #16, [Sprint 11](sprint-11.md), real woodland. Nothing is waiting to be merged, and nothing is agreed for next.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
 ## The game
 
-Two courses, both in an F-15, in one build: the **Canyon Run**, which still plays and looks exactly as the original did, and the **Mach Loop**, free flight over real mid-Wales with 22 markers and a target of 3:30. "Mach Loop" is a working title. The single-file build is 8.5 MB.
+Two courses, both in an F-15, in one build: the **Canyon Run**, which still plays and looks exactly as the original did, and the **Mach Loop**, free flight over real mid-Wales with 22 markers and a target of 3:30. "Mach Loop" is a working title. The single-file build is 9.1 MB.
 
 ## Sprints
 
@@ -25,7 +25,7 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 | [Stutters](stutter.md) | A run summary that shows rare long frames, and steadier tree building      | #12          | `396eca4` |
 | [9](sprint-9.md)       | Results that show where to improve, and less drawing while paused          | #14          | `9758dc3` |
 | [10](sprint-10.md)     | Flights that start sharp, and nothing left to prepare in flight            | #15          | `3040cad` |
-| [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | #16          | not yet   |
+| [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | #16          | see #16   |
 
 ## On Rob's iPhone
 
@@ -40,7 +40,7 @@ Targets for a full ranked Mach Loop run on Auto, flown beside the last version o
 
 In #12's run the longest frame was 34 ms, and building the world ahead never took more than 2 ms. So predictive streaming and Web Workers have no case for now.
 
-On `main` the heaviest place is the forest near Esgairgeiliog: about 670k triangles, and 257 draw calls at most round the loop. Treat those as the ceiling. Sprint 11 brings them down to 557k, near Corris, and 236. The ground's shader uses 14 of the 16 textures an iPhone allows.
+The heaviest place is near Corris: about 557k triangles, and 236 draw calls at most round the loop. Before Sprint 11 it was 670k and 257, in the forest near Esgairgeiliog, and the iPhone held its targets there too. Treat those older figures as the ceiling. The ground's shader uses 14 of the 16 textures an iPhone allows.
 
 ### Heat check, waiting for Rob
 
@@ -72,7 +72,7 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 ## Next
 
-1. **Merging Sprint 11**, once Rob has said how the woods looked. [The notes](sprint-11.md) have his run.
-2. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
+1. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
+2. Left out of Sprint 11 on purpose: river bank plants and more varied fields, as their own sprint, and flat pictures of trees for the distance, tested on their own iPhone page first.
 
 Longer-term ideas are in the [foundation design](superpowers/specs/2026-12-28-foundation-design.md): other places, other aircraft, training and landings.

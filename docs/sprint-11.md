@@ -1,6 +1,6 @@
 # Sprint 11: real woodland
 
-1 January 2027. Branch `sprint-11-real-woodland`. **Meets every target on Rob's iPhone**, over one full ranked run. **Not merged**, and waiting for what Rob saw. The control is `main` with Sprint 10 merged, `3040cad`.
+1 January 2027. Branch `sprint-11-real-woodland`. **Meets every target on Rob's iPhone**, over one full ranked run, and **merged** on 1 January 2027 as pull request #16. The control is `main` with Sprint 10 merged, `3040cad`.
 
 **For the player:** the woods are the real ones, with their true clearings, edges, heights and kinds of tree. Distant hillsides look wooded, not stained. The heaviest part of the loop has a sixth less to draw.
 
@@ -123,7 +123,7 @@ One full ranked run on Auto, sent 1 January at 14:36, beside Sprint 10's two run
 - Auto changed nothing during the run, no shader was prepared in flight, and the 65 ms frame near Minllyn didn't come back.
 - **Just after the finish the live reading was 42 fps**, over the last 120 frames, and Auto turned the motion blur off. That's about 300 m past the last marker, when the autopilot takes over and the frosted panels come back. It isn't part of the scored run. At that spot this version has less to draw than the control, 207 draw calls against 234, so the woods are an unlikely cause. The panels are the likeliest, as they also slow the title and the results, but that isn't proven. There's no reading from the same moment in an earlier sprint.
 
-**Still to hear from Rob:** any shimmer on the far woods, trees popping in or a line about 1.5 km ahead, and how the Corris Uchaf marker looked.
+**By eye**, Rob thought both things he was asked about were fine: the far woods, for shimmer, trees popping in or a line about 1.5 km ahead, and the Corris Uchaf marker.
 
 ## Not tested
 
