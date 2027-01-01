@@ -406,7 +406,7 @@ function landMaterial(
       float line = 1.-smoothstep(.0,mix(.088,.062,smoothstep(0.,60.,rim))+mix(.00024,.00015,smoothstep(0.,60.,rim))*far,field.r); // about 3.7 m each side, and 2.6 m for a real one
       // Each field's own shade, from lush through grazed to freshly cut. The shades are real, and the colours are made up
       float pale = min(1.,field.a*${(1 / MOST).toFixed(4)}), cut = pale+(s2.r-.48)*.30;
-      vec3 grass = mix(mix(vec3(.074,.128,.027), vec3(.130,.172,.038), clamp(cut*2.2,0.,1.)), vec3(.251,.226,.083), smoothstep(.38,1.,cut)*(.45+.55*smoothstep(.38,.60,tuft.r)))*(.62+.72*tone);
+      vec3 grass = mix(mix(vec3(.074,.128,.027), vec3(.130,.172,.038), clamp(cut*2.2,0.,1.)), vec3(.242,.226,.077), smoothstep(.38,1.,cut)*(.45+.55*smoothstep(.38,.60,tuft.r)))*(.62+.72*tone);
       grass = mix(grass, vec3(.300,.275,.110), smoothstep(.56,.78,tuft.r)*(.18+.2*pale)); // dry tips catch the light
       if (photo > 0.) {
         // twice over, for the clumps it grows in and, close to, for the blades
@@ -468,8 +468,8 @@ function landMaterial(
       col = mix(col, trees, wood);
     }
     // Bars of bare gravel, where the satellite saw them. Their edges are ragged because the map of them is coarse
-    float stones = smoothstep(.905,.965,real.a+(s1.r-.48)*.05)*(1.-wood);
-    if (stones > 0.) col = mix(col, GRIT, stones);
+    float stones = 0.;
+    if (real.a > .88) { stones = smoothstep(.905,.965,real.a+(s1.r-.48)*.05)*(1.-wood); col = mix(col, GRIT, stones); }
     // Banks. Where there's no survey, some have shingle
     float shore = smoothstep(-7.-soft,-1.,inside);
     if (shore > 0.) {
