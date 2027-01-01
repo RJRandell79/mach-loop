@@ -1,6 +1,6 @@
 # Where things stand
 
-1 January 2027. `main` has everything up to pull request #15, [Sprint 10](sprint-10.md), a small tidy-up. **[Sprint 11](sprint-11.md), real woodland, is built and waiting for Rob's iPhone run** before it's merged.
+1 January 2027. `main` has everything up to pull request #15, [Sprint 10](sprint-10.md), a small tidy-up. **[Sprint 11](sprint-11.md), real woodland, meets every target on Rob's iPhone** and isn't merged yet.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -72,7 +72,7 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 ## Next
 
-1. **Rob's iPhone run of Sprint 11.** Sprint 10's two runs are its comparison, and [the notes](sprint-11.md) say what to look for.
+1. **Merging Sprint 11**, once Rob has said how the woods looked. [The notes](sprint-11.md) have his run.
 2. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
 
 Longer-term ideas are in the [foundation design](superpowers/specs/2026-12-28-foundation-design.md): other places, other aircraft, training and landings.

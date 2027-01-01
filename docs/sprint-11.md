@@ -1,6 +1,6 @@
 # Sprint 11: real woodland
 
-1 January 2027. Branch `sprint-11-real-woodland`. **Waiting for one full ranked run on Rob's iPhone. Not merged.** The control is `main` with Sprint 10 merged, `3040cad`.
+1 January 2027. Branch `sprint-11-real-woodland`. **Meets every target on Rob's iPhone**, over one full ranked run. **Not merged**, and waiting for what Rob saw. The control is `main` with Sprint 10 merged, `3040cad`.
 
 **For the player:** the woods are the real ones, with their true clearings, edges, heights and kinds of tree. Distant hillsides look wooded, not stained. The heaviest part of the loop has a sixth less to draw.
 
@@ -103,17 +103,31 @@ Each step was measured before the next, round the whole loop, as the brief asked
 
 **Flicker:** the new check draws the hills 24 times as the jet moves, and counts changes that come and go. It's up by 13% at two places, by 4% to 7% at three, and down by 2% at one. That may only be because there's more detail to see. It can't say whether anyone would notice, so this needs Rob's eyes.
 
-## For Rob to check
+## On the iPhone
 
-One full ranked Mach Loop run on Auto, with `mach-loop-sprint-11.html`. The targets are 57 fps or more, the slowest 5% of frames at 23 ms or less, 0.5% or fewer over 33.4 ms, and 95% or more at 1.28× or sharper. Then, by eye:
+One full ranked run on Auto, sent 1 January at 14:36, beside Sprint 10's two runs from the same day:
 
-- any shimmer on the far woods, trees popping in, or a line about 1.5 km ahead
-- the Corris Uchaf marker
-- any long frame about 390 m before Minllyn, like the 65 ms one in Sprint 10
+| | Target | Sprint 10 | Sprint 11 |
+|---|---|---|---|
+| Time, with the way in | | 3:22 and 3:22 | 3:45 |
+| Speed setting at the end | | 1.15× | 1.05× |
+| Average | 57 fps or more | 59.5 and 59.4 | 59.3 |
+| By the minute | | 58.8 to 59.9 | 59.6, 59.4, 58.9, 59.4 |
+| Slowest 5% of frames | 23 ms or less | 18.1 ms | 18.1 ms |
+| Frames over 33.4 ms | 0.5% or less | 1 and 8 frames | 0.1%, which was 10 frames |
+| At 1.28× or sharper | 95% or more | 100% | 100% |
+| 99% and 99.9% of frames within | | 22.1 to 24.1, and 30.1 to 32.1 ms | 25.1 and 33.1 ms |
+| Longest frame | | 37 and 65 ms | 38 ms |
+
+- **It was flown more slowly**, so it had a slightly easier job. It shows that the targets are met, not that this is faster than Sprint 10.
+- Auto changed nothing during the run, no shader was prepared in flight, and the 65 ms frame near Minllyn didn't come back.
+- **Just after the finish the live reading was 42 fps**, over the last 120 frames, and Auto turned the motion blur off. That's about 300 m past the last marker, when the autopilot takes over and the frosted panels come back. It isn't part of the scored run. At that spot this version has less to draw than the control, 207 draw calls against 234, so the woods are an unlikely cause. The panels are the likeliest, as they also slow the title and the results, but that isn't proven. There's no reading from the same moment in an earlier sprint.
+
+**Still to hear from Rob:** any shimmer on the far woods, trees popping in or a line about 1.5 km ahead, and how the Corris Uchaf marker looked.
 
 ## Not tested
 
-- **Any phone.** Nothing here shows how it runs on an iPhone.
+- A run at 1.15× or faster on the phone, to match Sprint 10's.
 - Memory on a phone. The map of woods needs about 6 MB more. The 16 MB copy made for the graphics chip is let go once it's loaded.
 - Landscape.
 
