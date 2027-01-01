@@ -344,7 +344,7 @@ def atlas(name, parts, quality):
     cv2.imwrite(str(out / name), np.dstack([sheet] * 3), [cv2.IMWRITE_WEBP_QUALITY, quality])
 
 
-atlas('fields.webp', sheets, 70); atlas(cache / 'owners-numbers.webp', numbers, 101); atlas('wild.webp', wilds, 70)
+atlas('fields.webp', sheets, 70); atlas((cache / 'owners-numbers.webp').resolve(), numbers, 101); atlas('wild.webp', wilds, 70)
 
 # ── Pack: counts, the tiles, the kept fields, then each hedge as a start and a run of short steps, then the trees, tile by tile ──
 place = {t: k for k, t in enumerate(tiles)}; rows, plants = [[] for _ in tiles], [[] for _ in tiles]

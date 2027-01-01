@@ -1,6 +1,6 @@
 # Where things stand
 
-1 January 2027. `main` has everything up to pull request #16, [Sprint 11](sprint-11.md), real woodland. Nothing is waiting to be merged, and nothing is agreed for next.
+1 January 2027. `main` has everything up to pull request #16, [Sprint 11](sprint-11.md), real woodland. [Sprint 12](sprint-12.md), river banks and fields, is pull request PRNUM. It's **waiting for Rob to fly it, and isn't merged.** Nothing is agreed for after that.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -25,7 +25,8 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 | [Stutters](stutter.md) | A run summary that shows rare long frames, and steadier tree building      | #12          | `396eca4` |
 | [9](sprint-9.md)       | Results that show where to improve, and less drawing while paused          | #14          | `9758dc3` |
 | [10](sprint-10.md)     | Flights that start sharp, and nothing left to prepare in flight            | #15          | `3040cad` |
-| [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | #16          | see #16   |
+| [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | #16          | `92d753d` |
+| [12](sprint-12.md)     | Real field shades and gravel bars, and banks with an edge                  | PRNUM          | not yet   |
 
 ## On Rob's iPhone
 
@@ -38,9 +39,11 @@ Targets for a full ranked Mach Loop run on Auto, flown beside the last version o
 | Frames over 33.4 ms  | 0.5% or less   | 0.1%             | 1 frame                     | 0.1%                         | 0.1%                        | 0.1%                        |
 | At 1.28× or sharper  | 95% or more    | 100%             | 100%                        | 100%                         | 96.0%                       | 100%                        |
 
+Sprint 12 hasn't been flown on the phone. Fly it at 1.15× or faster, as Sprint 11's run was only at 1.05×.
+
 In #12's run the longest frame was 34 ms, and building the world ahead never took more than 2 ms. So predictive streaming and Web Workers have no case for now.
 
-The heaviest place is near Corris: about 557k triangles, and 236 draw calls at most round the loop. Before Sprint 11 it was 670k and 257, in the forest near Esgairgeiliog, and the iPhone held its targets there too. Treat those older figures as the ceiling. The ground's shader uses 14 of the 16 textures an iPhone allows.
+The heaviest place is near Corris: about 557k triangles, and 236 draw calls at most round the loop. Sprint 12 makes that 559k and 236. Before Sprint 11 it was 670k and 257, in the forest near Esgairgeiliog, and the iPhone held its targets there too. Treat those older figures as the ceiling. The ground's shader uses 14 of the 16 textures an iPhone allows.
 
 ### Heat check, waiting for Rob
 
@@ -69,12 +72,13 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 - Apart from the two bridges at Machynlleth, roads cross rivers flat, on the water.
 - How much Rob's iPhone has to spare isn't known, because the game stops at 60 frames a second. The first try at measuring it, in Sprint 8, was too uneven to use but gave no sign of any. Plan as if there's none.
 - Trees, hedges, buildings and bridges can't be hit.
-- Field colours are made up, and so is everything about a building except its shape, size and place.
+- On `main`, field colours are made up. With Sprint 12, how pale each field is comes from a satellite picture of one day, 4 September 2023, and the colours themselves are still made up. So is everything about a building except its shape, size and place.
 - **Before any public release:** the F-15 model was AI-generated from a reference whose source isn't known, and the pilot's voice was built on one with its own terms. See Credits in the [README](../README.md).
 
 ## Next
 
 1. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
-2. Left out of Sprint 11 on purpose: river bank plants and more varied fields, as their own sprint, and flat pictures of trees for the distance, tested on their own iPhone page first.
+2. Left out of Sprint 11 on purpose: flat pictures of trees for the distance, tested on their own iPhone page first.
+3. Left out of Sprint 12: reedbed and saltmarsh on the estuary, as every flight starts beyond nearly all of it.
 
 Longer-term ideas are in the [foundation design](superpowers/specs/2026-12-28-foundation-design.md): other places, other aircraft, training and landings.

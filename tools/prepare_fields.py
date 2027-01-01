@@ -88,7 +88,6 @@ for v in range(256): lab, k = nd.label(numbers == v); field[lab > 0] = lab[lab >
 ok = inside & (water < -6) & (road < -44) & (wood < -4) & ~built & (close > 14); shade = np.full(n + 1, np.nan)
 for keep in (10, 6, 2, -1):                                                 # a small field has no middle, so go nearer to its edges
     m = ok & (edge > keep); area = np.bincount(field[m], minlength=n + 1); use = np.isnan(shade) & (area >= 6); shade[use] = (np.bincount(field[m], red[m], n + 1) / np.maximum(area, 1))[use]
-    if keep == 10: middle = area * TEXEL ** 2
 pale = lambda v: np.clip((v - .018) / .067, 0, 1) ** .8 * MOST
 real = pale(shade).astype(np.float32); value = real[field]; value = value[tuple(nd.distance_transform_edt(np.isnan(value), return_distances=False, return_indices=True))]      # roads, rivers, woods and yards: like whatever's beside them
 

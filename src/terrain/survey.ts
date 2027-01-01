@@ -45,7 +45,10 @@ const ACROSS = 16, // tiles in each row of the pictures
   RIM = 255; // metres from the edge of the surveyed country, beyond which it doesn't matter
 
 export class Survey {
-  /** For the ground shader, one layer for each tile. R: distance from the field edge. G: how pale each field is, up to 225, or 255 for bare gravel. See tools/prepare_fields.py. */
+  /**
+   * For the ground shader, one layer for each tile. R: distance from the field edge. G: how pale each field is, up to 225, or 255 for bare
+   * gravel. See tools/prepare_fields.py.
+   */
   fields!: THREE.DataArrayTexture;
   /** The same way. R: how wild the ground is. G: metres to the edge of the surveyed country. */
   wild!: THREE.DataArrayTexture;
