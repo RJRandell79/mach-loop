@@ -60,8 +60,12 @@ const region = new Region(info, heights),
 // The map of woods is a picture, which can't be read here. So woods of about 300 m, streams between them, and no roads
 const cover = (value: (u: number, v: number) => number) =>
   Uint8Array.from({ length: size * size }, (_, i) => value(i % size, Math.floor(i / size)));
+const woods = cover((u, v) => 128 + 60 * Math.sin(u / 7) * Math.sin(v / 9));
 Object.assign(region, {
-  woods: cover((u, v) => 128 + 60 * Math.sin(u / 7) * Math.sin(v / 9)),
+  woods,
+  standing: woods,
+  tall: new Uint8Array((size * size) / 4).fill(16),
+  kinds: cover((u) => (u % 50 < 25 ? 1 : 6)).subarray(0, (size * size) / 4),
   water: cover((u) => 128 - 2 * Math.min(60, 8 * Math.abs((u % 80) - 40))),
   roads: cover(() => 0),
 });
@@ -90,4 +94,46 @@ it('leaves nothing behind when it is called away in the middle', () => {
     woods.update(there, Infinity);
     expect(plants(woods)).toEqual(plants(fresh));
   }
+});
+
+it('leaves clearings empty, and grows woods as tall as the survey says', () => {
+  const at = places[1],
+    // Everything more than 300 m east of here is felled, and the map still calls it a wood
+    felled = (x: number) => x > at.x + 300,
+    { west, texel } = info.cover,
+    count = (r: Region) => {
+      const found: { x: number; z: number; y: number; high: number }[] = [],
+        m = new THREE.Matrix4(),
+        p = new THREE.Vector3(),
+        s = new THREE.Vector3(),
+        wood = new Woods(r, land, built, roads);
+      wood.update(at, Infinity);
+      for (const mesh of wood.group.children as THREE.InstancedMesh[]) {
+        if (mesh.renderOrder || !mesh.customDepthMaterial) continue; // the solid trees, one for every tree
+        mesh.geometry.computeBoundingBox();
+        for (let i = 0; i < mesh.count; i++) {
+          mesh.getMatrixAt(i, m);
+          m.decompose(p, new THREE.Quaternion(), s);
+          found.push({
+            x: p.x + mesh.position.x,
+            z: p.z + mesh.position.z,
+            y: p.y,
+            high: s.y * mesh.geometry.boundingBox!.max.y,
+          });
+        }
+      }
+      return found.filter((t) => region.treesAt(t.x, t.z) > 2);
+    },
+    cleared = Object.assign(new Region(info, heights), region, {
+      standing: cover((u, v) => (felled(west + (u + 0.5) * texel) ? 96 : woods[v * size + u])),
+    }),
+    all = count(region),
+    left = count(cleared);
+  expect(all.filter((t) => felled(t.x - 16)).length).toBeGreaterThan(1000);
+  // but for the small trees on river banks, which were never part of the wood
+  expect(left.filter((t) => felled(t.x - 16) && t.high > 9)).toEqual([]);
+  expect(left.filter((t) => !felled(t.x + 16))).toEqual(all.filter((t) => !felled(t.x + 16)));
+  const high = all.map((t) => t.high).sort((a, b) => a - b);
+  expect(high[high.length >> 1]).toBeGreaterThan(14);
+  expect(high[high.length >> 1]).toBeLessThan(19);
 });

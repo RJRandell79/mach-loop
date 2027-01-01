@@ -78,6 +78,11 @@ const leafy = (x: number, z: number, y: number) => {
   const stand = Math.sin(x * 0.0043 + 1.4 * Math.sin(z * 0.0031 + 2)) + Math.sin(z * 0.0052 + 0.7);
   return y > 190 ? 0.02 : stand > 0.55 ? 0.85 : 0.1;
 };
+/**
+ * How far a tree in a wood reaches from its trunk. One here stands for several real ones, so a young wood's are wider than they would be, or
+ * it would be all gaps.
+ */
+const spreadOf = (tall: number) => Math.min(7, 3.7 + tall * 0.115);
 /** What's after the decimal point, from 0 to 1 for negative numbers too. */
 const fraction = (v: number) => v - Math.floor(v);
 /** Whether the ground on both sides of an invented field edge is surveyed. */
@@ -293,23 +298,15 @@ export class Woods {
             size = r(),
             turn = r(),
             hue = r();
-          if (region.woodsAt(px, pz) < 2 || region.isWater(px, pz) || built.inside(px, pz, 3)) continue;
+          if (region.treesAt(px, pz) < 2 || region.isWater(px, pz) || built.inside(px, pz, 3)) continue;
           // Branches can reach over a lane, but the bigger roads have a verge
           const clear = roads.clear(px, pz);
           if (clear < 1.5 || (clear < 4 && roads.clear(px, pz, B_ROAD) < 4)) continue;
           const y = region.groundAt(px, pz),
-            broad = hue < leafy(px, pz, y);
-          trees.push(
-            px,
-            y - 0.4,
-            pz,
-            broad ? 1.4 + size * 0.9 : 1.35 + size,
-            turn,
-            broad ? BROAD : PINE,
-            sun(px, pz),
-            0,
-            0,
-          );
+            broad = hue < leafy(px, pz, y),
+            // No wood is all one height. Planted ones are close to it
+            tall = region.tallAt(px, pz) * (broad ? 0.78 + size * 0.4 : 0.86 + size * 0.28);
+          trees.push(px, y - 0.4, pz, 1, turn, broad ? BROAD : PINE, sun(px, pz), Math.max(3, tall), spreadOf(tall));
         }
     if (fields) {
       const clear = (x: number, z: number) =>
