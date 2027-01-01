@@ -5,7 +5,8 @@
 
 The game's ground is 50 m from one height to the next, so a road drawn on it tilts and rolls with the hill. This measures the real ones in the
 LiDAR (1 m, Open Government Licence), with trees and buildings taken out: every 8 m along each A road within 900 m of the route, the level of the
-road and the ground at five places each side, of which every second is kept. It needs roads.bin and the course, and only downloads the parts of the survey with a road in.
+road and the ground at five places each side. Every second one is kept. It needs roads.bin and the course, and only downloads the parts of the
+survey with a road in.
 
 It writes cuttings.bin beside the region's files, gzipped. First, how many roads there are (uint32). Then how many places there are along each
 (uint32), and where each begins, east and south, in sixteenths of a metre (int32, all the easts first). Then, for every place on every road, a
@@ -25,7 +26,8 @@ root = pathlib.Path(sys.argv[1]).resolve().parents[2]; data = root / config['reg
 ox, oy = config['origin']; TILE, A_ROAD = 1000, 3
 STEP, REACH, START = 8, 900, 3000                                           # metres along, metres from the route, and how far along that flights begin
 SIDES = [-15, -11, -8.5, -6.5, -5, 5, 6.5, 8.5, 11, 15]                     # the same as AT in src/terrain/cuttings.ts
-LEVEL, EASE, KEEP = .25, 32, 2                                                       # the most that the road's edges differ from its middle, metres to fade in, and how many places for each one kept. Any closer together costs too much to draw
+LEVEL, EASE = .25, 32                                                       # the most that the road's edges differ from its middle, and metres to fade in
+KEEP = 2                                                                    # places read for each one kept. Any closer together costs too much to draw
 BASE = '/vsicurl/https://dmwproductionblob.blob.core.windows.net/cogs/lidar/wales_dtm_32bit_cog.tif'
 tiles = {}
 

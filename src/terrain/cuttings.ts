@@ -66,7 +66,6 @@ interface Place {
 
 export class Cuttings {
   readonly group = new THREE.Group();
-  triangles = 0;
   readonly rows: number;
   /** The first row of each road, and one past the last. */
   readonly roads: [number, number][] = [];
@@ -339,17 +338,12 @@ export class Cuttings {
           const [x, z] = this.point(r, ACROSS[c]);
           return new THREE.Vector3(x, this.drawn(r, c), z);
         };
-      let low = 1e9,
-        high = -1e9,
-        k = 0;
       for (let r = 0; r < rows; r++)
         for (let c = 0; c < WIDE; c++) {
           const i = r * WIDE + c,
             row = from + r,
             { x, y, z } = spot(row, c),
             rim = c === 0 || c === WIDE - 1 || !this.on(row);
-          low = Math.min(low, y);
-          high = Math.max(high, y);
           pos.set([x - ox, y, z - oz], i * 3);
           coarse.set([region.groundAt(x, z) + (rim ? -0.5 : 0.3), GONE], i * 2);
           // Which way the land faces here. The strip turns to match it as it settles, and its edges match it always
@@ -391,9 +385,8 @@ export class Cuttings {
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
-      mesh.renderOrder = -1; // before the land, so that what's hidden under it costs nothing
+      mesh.renderOrder = -1; // before the land, so a graphics chip can skip what's hidden under it
       mesh.visible = false;
-      this.triangles += near.count / 3;
       this.parts.push({ mesh, near, far, at: ball.center.clone().add(mesh.position), r: ball.radius });
       this.group.add(mesh);
     }
