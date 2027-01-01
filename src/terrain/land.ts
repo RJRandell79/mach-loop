@@ -391,7 +391,8 @@ function landMaterial(
     float steep = 1.-N0.y, crag = smoothstep(.13,.30,steep+(s1.r-.5)*.10*near+(s3.g-.5)*.10);
     // Where the map has a wood and the survey found no trees. Nothing says what grows there now, so this is an interpretation
     float felled = (1.-cov.a)*(1.-wood)*known;
-    crag *= (1.-felled)*(1.-wood); // neither shows any rock, so don't work it out
+    float paved = step(.999,road.x); // nothing else shows there
+    crag *= (1.-felled)*(1.-wood)*(1.-face)*(1.-paved); // none of these shows any rock, so don't work it out
     float high = smoothstep(110.,330.,P.y+(s2.r-.5)*150.+(s3.r-.5)*170.), lowland = (1.-high)*(1.-smoothstep(.03,.12,steep));
 
     // Grazed valley floors in walled fields, bracken on the slopes, pale moor grass and heather on the tops
@@ -425,11 +426,11 @@ function landMaterial(
     // smooth, enclosed ground is pasture even where it's a little steep
     lowland = max(lowland, tame*(1.-smoothstep(.10,.20,steep))*(1.-high*.5))*(1.-felled);
     photo *= 1.-felled;
-    if (photo > 0. && lowland < .97) {
+    if (photo > 0. && lowland < .97 && paved < 1.) {
       vec3 frond = texture2DGradEXT(tBracken, P.xz*.013, Px.xz*.013, Py.xz*.013).rgb*2.;
       col *= mix(vec3(1.), frond, photo*.75);
     }
-    if (lowland > 0. && wood < 1. && crag < 1.) {
+    if (lowland > 0. && wood < 1. && crag < 1. && paved < 1.) {
       vec4 field = real; if (rim <= 0.) field = texture2D(tFields, (P.xz*${TURN}+(s2.gb-.5)*.012)/${FIELDS}.);
       float line = 1.-smoothstep(.0,mix(.088,.062,smoothstep(0.,60.,rim))+mix(.00024,.00015,smoothstep(0.,60.,rim))*far,field.r); // about 3.7 m each side, and 2.6 m for a real one
       // Each field's own shade, from lush through grazed to freshly cut. The shades are real, and the colours are made up
