@@ -3,9 +3,10 @@
     pip install numpy scipy opencv-python rasterio
     python tools/prepare_banks.py tools/surveys/mach-loop.json path/to/cache [path/for/pictures]
 
-Run it after tools/prepare_survey.py, which only keeps what's over 1.3 m. This looks for brambles, rushes and young willow from 0.5 to 1.3 m,
+Run it after tools/prepare_survey.py, which only keeps what's over 1.3 m, and tools/prepare_fields.py, which finds the gravel bars. This looks for brambles, rushes and young willow from 0.5 to 1.3 m,
 within 10 m of the water on the game's map, in the same survey (LiDAR at 1 m, Open Government Licence). One bush stands for about 3 m
-of growth. The survey can't say what any of it is.
+of growth, closer together in some places than others. The survey can't say what any of it is. Nothing is planted on a gravel bar, because the
+satellite picture, which is newer than the survey, shows nothing green there.
 
 It writes banks.bin beside the region's files, gzipped: how many there are (uint32), then a list of each of these, one after another:
     tile     uint8     which tile it's in, as survey.bin counts them
@@ -20,7 +21,7 @@ config = json.load(open(sys.argv[1])); cache = pathlib.Path(sys.argv[2]); cache.
 pictures = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else None
 root = pathlib.Path(sys.argv[1]).resolve().parents[2]; data = root / config['region']; out = root / config['out']
 ox, oy = config['origin']; WEST, NORTH, TILE = config['corner'][0] - ox, oy - config['corner'][1], 1000
-REACH, LOW, HIGH, APART = 10, .5, 1.3, 2.4                                  # metres from the water, from the ground, and from each other
+REACH, LOW, HIGH, APART = 10, .5, 1.3, (2, 4.6)                             # metres from the water, from the ground, and from each other
 tiles = sorted(((i, int(j)) for j, runs in config['rows'].items() for a, b in runs for i in range(a, b + 1)), key=lambda t: (t[1], t[0]))
 round_ = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)); grown = lambda m, r: cv2.dilate(m.astype(np.uint8), round_(r)) > 0
 info = json.load(open(data / 'region.json'))['cover']; cover = cv2.imread(str(data / 'cover.webp'), cv2.IMREAD_COLOR).astype(np.float32); b = np.fromfile(data / 'buildings.bin', np.uint8).reshape(-1, 8).astype(float)
@@ -51,7 +52,7 @@ def take(kind, shape):
 
 table, _, heads, spots, moves, heights, _ = take('<i2', (4, n)), take('<i2', (2, cells)), take('<u2', (3, rows)), take('<u2', (2, trees)), take('i1', (2, steps)), take('u1', (steps,)), take('u1', (3, trees))
 assert [tuple(t) for t in table[:2].T] == tiles, 'survey.bin has other tiles in it'
-found, r, k, p, strip, covered = [], 0, 0, 0, 0, 0
+shades = cv2.imread(str(data / 'owners.webp'), cv2.IMREAD_GRAYSCALE); found, r, k, p, strip, covered = [], 0, 0, 0, 0, 0
 for tile, (i, j) in enumerate(tiles):
     planted = np.zeros((TILE, TILE), np.uint8)
     for head in heads[:, r:r + table[2, tile]].T: q = np.r_[[[0, 0]], np.cumsum(moves[:, k:k + head[2]].T, 0)] + head[:2]; cv2.polylines(planted, [np.round(q * 1.6).astype(np.int32)], False, 1, 1, cv2.LINE_8, 4); k += head[2]
@@ -62,16 +63,18 @@ for tile, (i, j) in enumerate(tiles):
     # Ditches are too narrow to show any water, so they have no banks. The same sum as in the ground shader, about
     beside = (water > -REACH) & (water < -1.5) & grown(water > 2, REACH + 3)
     if not beside.any(): continue
+    # 250 texels of 4 m to a tile, with 3 on each side that belong to its neighbours
+    gravel = cv2.resize((shades[tile // 16 * 256 + 3:tile // 16 * 256 + 253, tile % 16 * 256 + 3:tile % 16 * 256 + 253] == 255).astype(np.uint8), (TILE, TILE), interpolation=cv2.INTER_NEAREST)
     mapped = np.zeros((TILE, TILE), np.uint8)
     for x, z, l, w, t in houses:
         if -100 < x - x0 < TILE + 100 and -100 < z - z0 < TILE + 100:
             t *= np.pi / 255; c, s = np.cos(t), np.sin(t); q = [[x - x0 + l / 2 * a * c + w / 2 * e * s, z - z0 - l / 2 * a * s + w / 2 * e * c] for a, e in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; cv2.fillPoly(mapped, [np.round(np.array(q) * 16).astype(np.int32)], 1, cv2.LINE_8, 4)
     high = np.clip(survey('dsm', x0, z0) - survey('dtm', x0, z0), 0, 60); tall = cv2.dilate(high, np.ones((3, 3))); soft = cv2.GaussianBlur(high, (0, 0), .8)
-    open_ = beside & (woods < -2) & (roads < -42) & ~grown(mapped, 4) & ~grown(planted, 1); strip += open_.sum(); low = open_ & (high >= LOW) & (high <= HIGH) & (tall <= 3); covered += low.sum()
+    open_ = beside & (woods < -2) & (roads < -42) & ~grown(mapped, 4) & ~grown(planted, 1) & ~grown(gravel, 2); strip += open_.sum(); low = open_ & (high >= LOW) & (high <= HIGH) & (tall <= 3); covered += low.sum()
     a, c = np.nonzero(low); near = {}
     for m in np.argsort(-soft[a, c], kind='stable'):
-        x, z = c[m] + .5, a[m] + .5; cell = (int(x // 3), int(z // 3))
-        if any(np.hypot(x - u, z - v) < APART for g in (-1, 0, 1) for h in (-1, 0, 1) for u, v in near.get((cell[0] + g, cell[1] + h), ())): continue
+        x, z = c[m] + .5, a[m] + .5; cell = (int(x // 5), int(z // 5)); apart = APART[0] + (APART[1] - APART[0]) * (np.sin(x * 12.9898 + z * 78.233) * 43758.5453 % 1) ** 1.5
+        if any(np.hypot(x - u, z - v) < apart for g in (-1, 0, 1) for h in (-1, 0, 1) for u, v in near.get((cell[0] + g, cell[1] + h), ())): continue
         about = (high[max(0, a[m] - 1):a[m] + 2, max(0, c[m] - 1):c[m] + 2] > .35).sum()
         if about < 4: continue                                              # anything thinner is as likely to be a fence
         near.setdefault(cell, []).append((x, z)); found.append((tile, round(x * 10), round(z * 10), round(float(high[a[m], c[m]]) * 50), round((.5 + .1 * min(9, int(about))) * 50)))

@@ -29,8 +29,8 @@ Taken by `tests/play/time.mjs`, with the same camera, light and size for both.
 | Invented fields have the same spread of shades as real ones, so there's no join where the survey stops | `terrain/fields.ts`, `terrain/textures.js` |
 | Real gravel bars, in place of the scattered shingle wherever there's a survey | `terrain/land.ts` |
 | Banks with an edge: rough grass, a broken lip of earth that's lit or shaded by which way it faces, and stones | `terrain/land.ts` |
-| A tool that finds growth 0.5 to 1.3 m tall within 10 m of the water. It writes `banks.bin`, 18 KB | `tools/prepare_banks.py` |
-| 3,811 low bushes on the banks, in the bush shape the game already had. Drawn only near the jet, with no shadow | `terrain/survey.ts`, `terrain/woods.ts` |
+| A tool that finds growth 0.5 to 1.3 m tall within 10 m of the water. It writes `banks.bin`, 17 KB | `tools/prepare_banks.py` |
+| 3,614 low bushes on the banks, in the bush shape the game already had. Drawn only near the jet, with no shadow | `terrain/survey.ts`, `terrain/woods.ts` |
 | A check that times two versions side by side, turn about | `tests/play/time.mjs` |
 
 The two decisions, as built:
@@ -45,7 +45,7 @@ The two decisions, as built:
 *Left: the satellite picture, with the game's field edges in yellow and its gravel bars in red. Right: the game from above. Both are 1.6 km across. The top one is the big bend by Machynlleth, and the bottom one is s 12100.*
 
 - **Real:** which fields were paler or greener on 4 September 2023, and where the gravel lay that day. Copernicus Sentinel-2, 10 m.
-- **Real:** where low growth stands on the banks and how tall it is, from the Welsh Government's 1 m laser survey.
+- **Real:** where low growth stands on the banks and how tall it is, from the Welsh Government's 1 m laser survey. None is drawn on a gravel bar, even where the survey, from 2022, found some, because the satellite picture is newer and shows nothing green there.
 - **Made up:** the colours themselves, the grass, the stones, what kind of plant the low growth is, and the look of the bank edge. The banks really are a step of about a metre, but where the earth shows is invented.
 
 **It's one day.** By 27 November 2024 the same fields had partly changed (greenness, r = 0.48), as grass is cut and grows back.
@@ -70,22 +70,22 @@ Measured after each step, as the brief asked.
 | Control | 557k | 236 | |
 | Field shades and gravel bars | The same at all six places | The same | 0.8% less to 2.5% more |
 | With bank edges | The same at all six places | The same | 1.8% less to 2.6% more |
-| **Finished, with low growth** | **559k** | **236** | **0.7% less to 1.1% more** |
+| **Finished, with low growth** | **559k** | **236** | **1.5% less to 0.2% more** |
 
 | At | Triangles before | After | Draw calls before | After | Drawing time |
 |---|---|---|---|---|---|
-| Machynlleth | 449k | 455k | 198 | 198 | 1.1% more |
-| s 7100 | 369k | 373k | 203 | 204 | 1.0% more |
-| s 10000 | 335k | 337k | 190 | 190 | 0.1% more |
-| s 11800 | 339k | 341k | 187 | 188 | 0.8% more |
-| s 14700 | 340k | 343k | 188 | 188 | 0.7% less |
-| s 21300 | 309k | 312k | 199 | 199 | 0.6% more |
+| Machynlleth | 449k | 455k | 198 | 198 | 0.2% more |
+| s 7100 | 369k | 370k | 203 | 203 | 1.5% less |
+| s 10000 | 335k | 335k | 190 | 190 | 0.3% less |
+| s 11800 | 339k | 341k | 187 | 188 | 0.9% less |
+| s 14700 | 340k | 343k | 188 | 188 | 0.2% less |
+| s 21300 | 309k | 312k | 199 | 199 | 1.1% less |
 
-- **The times in the first table aren't all alike.** The finished ones are from 61 goes each, compared in pairs. The earlier ones are from 35 goes and a cruder sum, so they wander more. Two copies of the same build differed by up to 2.2% in the cruder sum.
+- **The times in the first table aren't all alike.** The finished ones are from 61 goes each, compared in pairs, and small enough to be no real change. The earlier ones are from 35 goes and a cruder sum, so they wander more. Two copies of the same build differed by up to 2.2% in the cruder sum.
 - **The software renderer can't predict an iPhone.**
 - The ground's shader uses no more textures than before.
 - Loading took 4.4 s against 4.3 s in the test browser, over three goes each. That's within the difference between goes.
-- The single file is 9.1 MB and the site 7.0 MB, both about 5 KB more.
+- The single file is 9.1 MB and the site 7.0 MB, both under 4 KB more.
 
 ## Tests
 

@@ -143,6 +143,13 @@ for (let z = from(down, info.north); z < to(down, info.north); z += 200)
       low++;
       const from = region.waterAt(t.x, t.z);
       check(from > -11, 'low growth a long way from the water', t.x, t.z);
+      const i = Math.floor((t.x - info.west) / info.tile),
+        j = Math.floor((t.z - info.north) / info.tile),
+        n = place.get(`${i},${j}`),
+        c = Math.floor((t.x - info.west - i * info.tile) / 4) + 3,
+        r = Math.floor((t.z - info.north - j * info.tile) / 4) + 3,
+        shade = owners.bytes[(Math.floor(n / 16) * 256 + r) * owners.width + (n % 16) * 256 + c];
+      check(shade !== 255, 'low growth on bare gravel', t.x, t.z);
     }
     for (const t of [...plot.trees, ...plot.low]) {
       trees++;
