@@ -778,6 +778,12 @@ body:not(.racing) #radio.on ~ #pops:not(.near) {
   font-size: 14px;
   color: var(--dim);
 }
+/* Nothing shows through solid amber, so frosted glass behind it is work for nothing */
+#ranked,
+#takeoff {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 #ranked {
   background: var(--amber);
   border-color: transparent;

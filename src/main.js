@@ -74,6 +74,7 @@ async function start() {
         setPlay,
         resetRun,
         tick,
+        startLoop,
         showTitle,
         startLine: (s) => {
           controls().startLine(s);

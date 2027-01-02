@@ -44,6 +44,17 @@ const pressed = () =>
 assert.equal(await pressed(), 'auto');
 assert.equal(await page.locator('#stats').isVisible(), false);
 step('starts on Auto, with nothing extra on screen');
+/** Everything with frosted glass behind it, whether or not it's showing. Safari redoes it on every frame. */
+const frosted = () =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('body *')]
+      .filter((e) => getComputedStyle(e).backdropFilter !== 'none')
+      .map((e) => e.id || e.dataset.graphics || e.className),
+  );
+const some = await frosted();
+assert.ok(some.includes('demo') && some.includes('card'));
+for (const solid of ['ranked', 'takeoff']) assert.ok(!some.includes(solid), `${solid} is solid, so frost does nothing`);
+step(`frosted glass behind ${some.length} things, and not the solid buttons`);
 const auto = await size();
 assert.equal(auto, Math.floor(390 * 1.28));
 await page.locator('[data-graphics="performance"]').tap();
@@ -51,6 +62,7 @@ assert.equal(await pressed(), 'performance');
 assert.equal(await saved('graphics'), 'performance');
 assert.ok((await size()) < auto);
 assert.equal(await page.evaluate(() => document.body.classList.contains('no-frost')), true);
+assert.deepEqual(await frosted(), []);
 step(`Performance draws less: ${await size()} px across instead of ${auto}`);
 await page.locator('[data-graphics="quality"]').tap();
 assert.equal(await size(), 390 * 1.6);
@@ -281,4 +293,56 @@ for (const id in jets) {
   assert.ok(apart <= 1, `the jet in the ${id} looks ${apart} shades different, depending on which course came first`);
 }
 step('and so are the ones for the marker squares, the ghost, the cockpit and a crash, on both courses');
+// The summary of a run says how the title before it went, on average. This needs the game's own loop, so drawing is swapped for a wait:
+// long on the title, as if its frosted glass were slow, and short in flight
+{
+  const own = await browser(),
+    { page, errors: wrong } = await open(own, 'new', {
+      run: 'mach-loop',
+      width: 390,
+      height: 844,
+      phone: true,
+      density: 3,
+      saved: { 'mach-loop/stats': 'on' },
+    }),
+    take = (ms) =>
+      page.evaluate((t) => {
+        window.__game.composer.render = () => {
+          const from = performance.now();
+          while (performance.now() - from < t);
+        };
+      }, ms),
+    frost = () =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll('body *')].filter((e) => getComputedStyle(e).backdropFilter !== 'none').length,
+      ),
+    summary = async (seconds) => {
+      await page.waitForTimeout(seconds * 1000);
+      await page.locator('#play').tap();
+      await page.waitForTimeout(700);
+      const all = await page.locator('#stats').textContent();
+      await page.locator('#play').tap();
+      return all;
+    },
+    title = /^On the title for (\d+:\d\d): ([\d.]+) fps, slowest 5% ([\d.]+) ms$/m;
+  await take(50);
+  await page.evaluate(() => window.__game.startLoop());
+  assert.ok((await frost()) > 5);
+  await page.waitForTimeout(5000);
+  assert.equal(await frost(), 0);
+  step('a slow title loses all its frosted glass');
+  await take(1);
+  await page.locator('#demo').tap();
+  const first = await summary(3);
+  assert.match(first, title);
+  const [line, time, fps, slow] = first.match(title);
+  assert.ok(+time.split(':')[1] >= 4 && +fps > 10 && +fps < 21 && +slow >= 50, line);
+  assert.match(first, /^Auto eased off on the title, at 1\d fps: 1\.28× > /m);
+  assert.ok(+first.match(/^This flight .* ([\d.]+) fps$/m)[1] > +fps * 1.3, 'the title is kept out of the flight');
+  assert.ok((await summary(3)).includes(line), 'and the flight out of the title');
+  assert.deepEqual(wrong, []);
+  await own.close();
+  step(`the run summary says how the title went: "${line}"`);
+}
 console.log('Graphics settings work');
