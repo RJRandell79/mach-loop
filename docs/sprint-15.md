@@ -1,6 +1,6 @@
 # Sprint 15: the Strike Eagle
 
-2 January 2027. Branch `sprint-15-strike-eagle`, pull request #20. **Waiting for Rob to fly it on his iPhone.** The control is `main` with Sprint 14 merged, `20c81e9`.
+2 January 2027. Branch `sprint-15-strike-eagle`, pull request #20. **Flown on Rob's iPhone, where it met all four targets. Not merged yet: he hasn't said how it looks.** The control is `main` with Sprint 14 merged, `20c81e9`.
 
 **For the player:** the aircraft you look at for the whole flight is now a proper F-15E Strike Eagle, the type that flies the real Mach Loop from RAF Lakenheath. It has crisp edges, nozzles made of plates, two people under the canopy, and a surface that looks used.
 
@@ -144,12 +144,31 @@ On a phone each spot of shadow is 25 cm across, and the jet's own looked like bl
 
 ## Not tested
 
-- On any phone: frame rate, how the surface looks in motion, and whether the jet is clear enough against dark hills.
+- By eye, on a phone: whether the surface flickers, whether the jet is clear enough against dark hills, and whether it's worn enough. Rob has flown it but hasn't said yet.
+- On a phone: the Canyon Run with this jet, and anything faster than 1.15×.
 - On a desktop, its sharper sheet is 4,096 pixels across. That hasn't been timed.
 
-## For Rob to fly
+## On Rob's iPhone
 
-One full ranked Mach Loop run on Auto at 1.15× with `mach-loop-sprint-14.html`, then one with this build, on the same day with Low Power Mode off. The targets are the usual four. By eye: is the jet clear against the dark hills round Cad East, does its surface flicker, and is it worn enough?
+One full ranked Mach Loop run on Auto with each build, both on 2 January 2027. Sprint 14's is the run already in [its notes](sprint-14.md), finished by 12:21, so the two are about six hours apart. Sprint 15's was sent at 18:27, with the game's code as it is at `40f1b6c`. **It meets all four targets.**
+
+| | Target | Sprint 14 | Sprint 15 |
+|---|---|---|---|
+| Time, with the way in | | 3:23 | 3:23 |
+| Speed setting at the end | 1.15× | 1.15× | 1.15× |
+| Average | 57 fps or more | 59.6 | 59.3 |
+| By the minute | | 59.6, 59.9, 59.5 | 59.1, 59.8, 58.9 |
+| Slowest 5% of frames | 23 ms or less | 18.1 ms | 19.1 ms |
+| Frames over 33.4 ms | 0.5% or less | 0%, which was 1 frame | 0%, which was 6 frames |
+| At 1.28× or sharper | 95% or more | 100% | 100% |
+| Changes of sharpness | | 0 | 0 |
+| 99% and 99.9% of frames within | | 22.1 and 30.1 ms | 24.1 and 32.1 ms |
+| Longest frame | | 34 ms | 37 ms |
+| Most time building ahead in one frame | | 2 ms | 3 ms |
+
+- **It isn't measurably slower, and there's no sign it's faster.** Every small difference goes against the new jet, but runs of one build have differed by 1.5 fps and 2 ms, so this is within that. The game stops at 60 frames a second, so drawing less can't show up as a higher average.
+- **Two of its three longest frames came on the way in,** at 0:00 and 0:06. The other, 36 ms, was 290 m before Corris Corner.
+- **Auto stepped in on the title for the first time since Sprint 14,** at 38 fps, and took the frosted glass off. The title averaged 56.3 fps over 10 seconds, slowest 5% 24.1 ms, against 54.9 fps over 5 seconds and 27.1 ms. The summary doesn't split that into before and after, so it still doesn't prove that the glass is the cause.
 
 ## Known gaps
 

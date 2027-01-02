@@ -1,6 +1,6 @@
 # Where things stand
 
-2 January 2027. `main` has everything up to pull request #19, [Sprint 14](sprint-14.md), the engines. Pull request #20, [Sprint 15](sprint-15.md), the Strike Eagle, is waiting for Rob to fly it.
+2 January 2027. `main` has everything up to pull request #19, [Sprint 14](sprint-14.md), the engines. Pull request #20, [Sprint 15](sprint-15.md), the Strike Eagle, met all four targets on Rob's iPhone and is waiting for his word on how it looks.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -35,12 +35,12 @@ Two courses, both in an F-15E Strike Eagle, in one build: the **Canyon Run**, wh
 
 Targets for a full ranked Mach Loop run on Auto, flown beside the last version on the same day at a similar speed. Runs differ by about 1.5 fps.
 
-|                      | Target         | Sprint 14, 1.15× | Sprint 13, 1.15× | Sprint 12, 1.15× | Sprint 11, 1.05× | Sprint 10, first run, 1.15× | Sprint 10, second run, 1.15× | Sprint 9, second run, 1.25× | Sprint 6, finishing at 2.0× |
-| -------------------- | -------------- | ---------------- | ---------------- | ---------------- | ---------------- | --------------------------- | ---------------------------- | --------------------------- | --------------------------- |
-| Average              | 57 fps or more | 59.6             | 58.4             | 59.5             | 59.3             | 59.5                        | 59.4                         | 59.3                        | 59.2                        |
-| Slowest 5% of frames | 23 ms or less  | 18.1 ms          | 21.1 ms          | 18.1 ms          | 18.1 ms          | 18.1 ms                     | 18.1 ms                      | 19.1 ms                     | 19.1 ms                     |
-| Frames over 33.4 ms  | 0.5% or less   | 1 frame          | 2 frames         | 2 frames         | 0.1%             | 1 frame                     | 0.1%                         | 0.1%                        | 0.1%                        |
-| At 1.28× or sharper  | 95% or more    | 100%             | 100%             | 100%             | 100%             | 100%                        | 100%                         | 96.0%                       | 100%                        |
+|                      | Target         | Sprint 15, 1.15× | Sprint 14, 1.15× | Sprint 13, 1.15× | Sprint 12, 1.15× | Sprint 11, 1.05× | Sprint 10, first run, 1.15× | Sprint 10, second run, 1.15× | Sprint 9, second run, 1.25× | Sprint 6, finishing at 2.0× |
+| -------------------- | -------------- | --- | ---------------- | ---------------- | ---------------- | ---------------- | --------------------------- | ---------------------------- | --------------------------- | --------------------------- |
+| Average              | 57 fps or more | 59.3 | 59.6             | 58.4             | 59.5             | 59.3             | 59.5                        | 59.4                         | 59.3                        | 59.2                        |
+| Slowest 5% of frames | 23 ms or less  | 19.1 ms | 18.1 ms          | 21.1 ms          | 18.1 ms          | 18.1 ms          | 18.1 ms                     | 18.1 ms                      | 19.1 ms                     | 19.1 ms                     |
+| Frames over 33.4 ms  | 0.5% or less   | 6 frames | 1 frame          | 2 frames         | 2 frames         | 0.1%             | 1 frame                     | 0.1%                         | 0.1%                        | 0.1%                        |
+| At 1.28× or sharper  | 95% or more    | 100% | 100%             | 100%             | 100%             | 100%             | 100%                        | 100%                         | 96.0%                       | 100%                        |
 
 Turn Low Power Mode off first. It holds the phone to 30 fps, and the summary then says "held to 30 fps". Sprint 12's first run was lost to it.
 
@@ -70,7 +70,7 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 - Sprint 10's second run had one frame of 65 ms, 390 m before Minllyn, and nobody knows why. It didn't come back in Sprint 11's run.
 - Just after the finish, Sprint 11's run read 42 fps for a moment and Auto turned the motion blur off. It isn't part of the scored run. The frosted panels coming back are the likeliest cause, not proven. Since Sprint 14 Auto can take the frost off the results card too.
 - Nothing since Sprint 9 has been flown faster than 1.15×.
-- The title is sometimes slow. The 41, 28 and 51 fps read before Sprint 10's, 12's and 13's runs were each one second's reading, when Auto first gave way, not an average. Since Sprint 14 the summary gives the title's own average, and Auto can take off all the frosted glass, which is the likeliest cause. Sprint 14's title averaged 54.9 fps over 5 seconds, too good for Auto to step in, so the cause still isn't proven. It hasn't affected a flight.
+- The title is sometimes slow. The 41, 28 and 51 fps read before Sprint 10's, 12's and 13's runs were each one second's reading, when Auto first gave way, not an average. Since Sprint 14 the summary gives the title's own average, and Auto can take off all the frosted glass, which is the likeliest cause. Sprint 14's title averaged 54.9 fps over 5 seconds, too good for Auto to step in, so the cause still isn't proven. Before Sprint 15's run it dropped to 38 fps, Auto took the glass off, and it averaged 56.3 fps over 10 seconds. It hasn't affected a flight.
 - Sprint 13's run was 1.1 fps slower than Sprint 12's. Sprint 14's, with the same roads and on the same day, was back to 59.6 fps and 18.1 ms. So the roads probably aren't the reason, and there's 4.9 ms left on the slowest 5% of frames.
 - Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, several runs in a row, and any phone but Rob's have never been tested.
 - Two to four small shadow shaders for the canyon's scenery are still prepared in flight there. See [Sprint 10](sprint-10.md).
@@ -89,7 +89,7 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 Agreed in outline with Rob on 1 January 2027, each with its own brief first:
 
-1. **Sprint 15:** the Strike Eagle, which is waiting for Rob's iPhone.
+1. **Sprint 15:** the Strike Eagle, which is waiting for Rob's word on how it looks.
 2. **Sprint 16:** his to choose. Either traffic on the A roads and simple bridges where they cross other rivers, or a second aircraft, an F-35, with its own handling, target time and leaderboard.
 
 Not agreed:
