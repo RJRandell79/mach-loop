@@ -335,6 +335,7 @@ step('and so are the ones for the marker squares, the ghost, the cockpit and a c
   await take(1);
   await page.locator('#demo').tap();
   const first = await summary(3);
+  assert.ok((await frost()) > 5, 'the flight has its glass back');
   assert.match(first, title);
   const [line, time, fps, slow] = first.match(title);
   assert.ok(+time.split(':')[1] >= 4 && +fps > 10 && +fps < 21 && +slow >= 50, line);

@@ -4,7 +4,7 @@
    node tests/play/engines.mjs [out-folder]
 
    To take the same pictures of another version, point DIST at its test build. One from before Sprint 14 has no power to read or set, so
-   only the pictures are taken, with its flames as they'd be at the same speeds. */
+   only the pictures are taken, with its flames as they'd be at the same speeds. DENSITY=2 takes them as sharp as Auto draws on a phone. */
 import fs from 'node:fs';
 import { browser, buildForTest, open } from './pages.mjs';
 import { fly } from './steady.js';
@@ -13,7 +13,7 @@ const [out] = process.argv.slice(2);
 if (out) fs.mkdirSync(out, { recursive: true });
 if (!process.env.NO_BUILD && !process.env.DIST) buildForTest();
 const chrome = await browser(),
-  size = { width: 390, height: 844, phone: true };
+  size = { width: 390, height: 844, phone: true, density: +(process.env.DENSITY || 1) };
 let wrong = 0;
 const check = (ok, what) => {
   if (!ok) wrong++;

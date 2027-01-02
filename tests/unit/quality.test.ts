@@ -216,4 +216,41 @@ describe('the governor', () => {
     g.back();
     expect(g.before).toBe(null);
   });
+  /** A title that runs at 40 frames a second with frosted glass over it, and at 60 without. Counts how often the glass comes or goes. */
+  const glass = (g: Governor, seconds: number) => {
+    let changes = 0,
+      was = g.level.frost;
+    fly(
+      g,
+      (l) => {
+        changes += +(l.frost !== was);
+        was = l.frost;
+        return l.frost ? 1 / 40 : 1 / 60;
+      },
+      seconds,
+    );
+    return changes;
+  };
+  it('takes frosted glass off a screen once, and doesn’t keep putting it back to see', () => {
+    const g = phone();
+    g.aside('title');
+    expect(glass(g, 150)).toBe(1);
+    expect(g.level).toEqual({ scale: 1.28, blur: true, glow: true, frost: false }); // everything else has come back
+    expect(g.back()).toBe(true); // the flight has its one small panel, so it's frosted again
+    expect(g.level.frost).toBe(true);
+    g.aside('title');
+    expect(glass(g, 30)).toBe(1); // each screen gets a fresh go
+  });
+  it('puts the glass back if taking it off made no difference', () => {
+    const g = phone();
+    g.aside('title');
+    fly(g, () => 1 / 30, 30);
+    expect(g.note).toMatch(/held to 30 fps/);
+    expect(g.level.frost).toBe(true);
+  });
+  it('still lets a flight have its glass back', () => {
+    const g = phone();
+    fly(g, (l, t) => (t < 5 ? 1 / 40 : 1 / 60), 200);
+    expect(g.level.frost).toBe(true);
+  });
 });

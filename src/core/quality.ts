@@ -77,6 +77,8 @@ export class Governor {
   /** Where the flight was when a screen went up over it. */
   private flight: { index: number; target: number } | null = null;
   private where = '';
+  /** The frosted glass has been taken off a screen, and stays off until the next flight. Putting it back to see would show. */
+  private bare = false;
   private drop: Governor['before'] = null;
   /** Where a screen before this flight ran slow, and how far down it took the scale. For the performance read-out. */
   before: { where: string; fps: number; from: number; to: number } | null = null;
@@ -85,7 +87,8 @@ export class Governor {
     this.failures = levels.map(() => 0);
   }
   get level(): Level {
-    return this.levels[this.index];
+    const level = this.levels[this.index];
+    return this.bare ? { ...level, frost: false } : level;
   }
   /** What it's doing, in a few words, for the performance read-out. */
   get note(): string {
@@ -115,13 +118,14 @@ export class Governor {
   }
   /** Flying again, from the level the last flight had. Returns true if the level has changed. */
   back(): boolean {
-    const { flight, index } = this;
+    const { flight, index, bare } = this;
     if (!flight) return false;
     this.before = this.drop;
+    this.bare = false;
     this.flight = this.anchor = null;
     if (Math.abs(this.target - LOW_POWER) > 1.5) this.target = flight.target;
     // A screen that went smoothly may have earned the flight a better level, so that's kept
-    if (index <= flight.index) return false;
+    if (index <= flight.index) return bare;
     return this.move(flight.index);
   }
   /** Ignore what comes next for a moment, after a pause or a jump somewhere new. */
@@ -184,6 +188,7 @@ export class Governor {
       const { index, fps: held } = this.anchor;
       this.anchor = null;
       this.target = held;
+      this.bare = false;
       return this.move(index);
     }
     if (this.index === last) return false;
@@ -191,6 +196,7 @@ export class Governor {
     if (this.flight) {
       this.drop ??= { where: this.where, fps, from: this.level.scale, to: 0 };
       this.drop.to = this.levels[this.index + 1].scale;
+      this.bare ||= !this.levels[this.index + 1].frost;
     }
     return this.move(this.index + 1);
   }
