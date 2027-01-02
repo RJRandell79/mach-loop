@@ -103,6 +103,7 @@ node tests/play/survey.mjs             # the real hedges, trees, woods, roads, f
 node tests/play/messages.mjs           # the points message keeps clear of the buttons and radio, on three screen sizes
 node tests/play/weight.mjs             # how much there is to draw round Machynlleth. ALL=1 for the whole loop
 node tests/play/markers.mjs            # how clearly each marker stands out from what's behind it
+CONTROL=other/dist-test node tests/play/jet.mjs [out]   # how well the jet stands out from behind, and how steady its surface is, beside another version. About four minutes
 node tests/play/above.mjs out name:-3979,1300,8502:-3979,0,8502:1200   # pictures from anywhere, or a flat plan
 npm run types
 ```
