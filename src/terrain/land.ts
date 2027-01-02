@@ -5,6 +5,7 @@ import { VALLEY_HAZE } from '../weather/haze.js';
 import { cloudShade } from '../weather/shade.ts';
 import { DISC, SUN } from '../weather/sun.js';
 import { ACROSS, along, LARCH, TREES_TO } from './canopy.ts';
+import { type Cuttings, FINE, GONE } from './cuttings.ts';
 import { FIELDS, MOST, TURN } from './fields.ts';
 import { litMaterial } from './material.js';
 import type { Photos } from './photos.ts';
@@ -20,8 +21,8 @@ import { tFields, tRock, tSoil, tWave } from './textures.js';
  * that as it gets further away, so squares of different sizes always meet and nothing pops.
  */
 const ROOT = 12800,
-  LEAF = 400,
   N = 32,
+  LEAF = N * FINE, // 400 m
   ROW = N + 1,
   REACH = 1.7,
   SKIRT = 4 * N;
@@ -79,6 +80,7 @@ export class Land {
     survey: Survey,
     photos: Photos,
     roads: Roads,
+    private readonly cuttings: Cuttings,
   ) {
     const { west, north } = region.info;
     for (let z = north; z < region.south; z += ROOT)
@@ -176,7 +178,7 @@ export class Land {
   }
 
   private build(s: Square): void {
-    const { region, grid } = this,
+    const { region, grid, cuttings } = this,
       step = s.size / N,
       W = ROW + 2,
       g = this.geometry(),
@@ -213,6 +215,12 @@ export class Land {
               : oddR
                 ? (grid[k - W] + grid[k + W]) / 2
                 : y;
+        // Out of the way of a road with a shape of its own. Nothing larger than this is ever near enough to matter
+        const dug = s.size === LEAF ? cuttings.dig(x, z) : null;
+        if (dug !== null) {
+          pos[i * 3 + 1] = dug;
+          coarse[i * 2 + 1] = GONE;
+        }
         let nx = grid[k - 1] - grid[k + 1],
           nz = grid[k - W] - grid[k + W],
           ny = 2 * step;
@@ -221,10 +229,8 @@ export class Land {
         nor[i * 4 + 1] = ny * l;
         nor[i * 4 + 2] = nz * l;
         light[i * 4] = this.sunlit(x, y + 2, z) * 255;
-        const around =
-          (region.rough(x - 130, z) + region.rough(x + 130, z) + region.rough(x, z - 130) + region.rough(x, z + 130)) /
-          4;
-        light[i * 4 + 1] = Math.min(1, Math.max(0.5, 0.92 - (around - y) / 260)) * 255;
+        light[i * 4 + 1] = this.open(x, y, z) * 255;
+        light[i * 4 + 2] = light[i * 4 + 3] = 128;
       }
     for (let i = 0; i < SKIRT; i++) {
       const a = edgePoint(i),
@@ -255,6 +261,19 @@ export class Land {
     s.high = high;
     mesh.visible = false;
     this.group.add(mesh);
+  }
+
+  /** The ground as it's drawn near the jet. What the jet hits is region.groundAt, which differs beside the A roads. */
+  drawnAt(x: number, z: number): number {
+    return this.cuttings.heightAt(x, z) ?? this.region.groundAt(x, z);
+  }
+
+  /** How much of the sky a place can see: less in a dip, and more on a ridge. */
+  open(x: number, y: number, z: number): number {
+    const { region } = this,
+      around =
+        (region.rough(x - 130, z) + region.rough(x + 130, z) + region.rough(x, z - 130) + region.rough(x, z + 130)) / 4;
+    return Math.min(1, Math.max(0.5, 0.92 - (around - y) / 260));
   }
 
   /** 0 where a hill stands in front of the sun, 1 in the open, and between the two in the shadow of a cloud. */
@@ -306,8 +325,10 @@ function landMaterial(
   const material = litMaterial(new THREE.MeshLambertMaterial(), 'land', {
     uniforms,
     vpars: 'attribute vec2 aCoarse; uniform vec2 uEye; varying vec3 vW,vNw;',
-    vert: `vW = (modelMatrix*vec4(position,1.)).xyz; vNw = normal;
-      transformed.y = vW.y = mix(vW.y, aCoarse.x, smoothstep(aCoarse.y*.72, aCoarse.y*.98, distance(vW.xz,uEye)));`,
+    vert: `vW = (modelMatrix*vec4(position,1.)).xyz; float settled = smoothstep(aCoarse.y*.72, aCoarse.y*.98, distance(vW.xz,uEye));
+      transformed.y = vW.y = mix(vW.y, aCoarse.x, settled); vNw = normal;
+      // and turns to face the way the land does. Only a road's strip has any turning to do (see cuttings.ts)
+      vNw.xz += (aLight.zw*255.-128.)/127.*settled;`,
     pars: `uniform sampler2D tRock,tSoil,tWave,tCover,tFields,tLayers,tGrass,tBracken,tCrag; uniform highp sampler2DArray tReal,tWild;
       #define TILE ${tile.toFixed(1)}
       #define ORIGIN vec2(${(west + survey.first[0] * tile).toFixed(1)},${(north + survey.first[1] * tile).toFixed(1)})
@@ -350,6 +371,13 @@ function landMaterial(
     // They go over water, for want of a bridge. The two at Machynlleth are real ones (see bridges.ts)
     wet *= 1.-road.x;
   }
+  // Beside an A road the ground is cut and banked (see cuttings.ts). "rise" is how steeply it climbs away from the road, or falls if negative
+  float beside = gAway < 15. ? 1.-smoothstep(430.,640.,far) : 0., face = 0., toe = 0., rise = 0.;
+  if (beside > 0.) {
+    float ragged = gAway+(s1.r-.48)*1.6; rise = -dot(N0.xz,gOut)/max(N0.y,.2);
+    face = beside*smoothstep(.26,.48,abs(rise))*smoothstep(4.6,5.8,ragged)*(1.-smoothstep(12.,15.,gAway));
+    toe = beside*smoothstep(.10,.30,rise)*smoothstep(3.9,4.9,ragged)*(1.-smoothstep(5.4,6.9,ragged));
+  }
   gWet = wet; gDeep = smoothstep(0.,6.,inside); gWN = vec3(0.,1.,0.); diffuseColor.rgb = vec3(.010,.014,.013);
   if (wet < 1.) {
     float wobble = (s1.r-.5)*8.*near;
@@ -363,7 +391,8 @@ function landMaterial(
     float steep = 1.-N0.y, crag = smoothstep(.13,.30,steep+(s1.r-.5)*.10*near+(s3.g-.5)*.10);
     // Where the map has a wood and the survey found no trees. Nothing says what grows there now, so this is an interpretation
     float felled = (1.-cov.a)*(1.-wood)*known;
-    crag *= (1.-felled)*(1.-wood); // neither shows any rock, so don't work it out
+    float paved = step(.999,road.x); // nothing else shows there
+    crag *= (1.-felled)*(1.-wood)*(1.-face)*(1.-paved); // none of these shows any rock, so don't work it out
     float high = smoothstep(110.,330.,P.y+(s2.r-.5)*150.+(s3.r-.5)*170.), lowland = (1.-high)*(1.-smoothstep(.03,.12,steep));
 
     // Grazed valley floors in walled fields, bracken on the slopes, pale moor grass and heather on the tops
@@ -397,11 +426,11 @@ function landMaterial(
     // smooth, enclosed ground is pasture even where it's a little steep
     lowland = max(lowland, tame*(1.-smoothstep(.10,.20,steep))*(1.-high*.5))*(1.-felled);
     photo *= 1.-felled;
-    if (photo > 0. && lowland < .97) {
+    if (photo > 0. && lowland < .97 && paved < 1.) {
       vec3 frond = texture2DGradEXT(tBracken, P.xz*.013, Px.xz*.013, Py.xz*.013).rgb*2.;
       col *= mix(vec3(1.), frond, photo*.75);
     }
-    if (lowland > 0. && wood < 1. && crag < 1.) {
+    if (lowland > 0. && wood < 1. && crag < 1. && paved < 1.) {
       vec4 field = real; if (rim <= 0.) field = texture2D(tFields, (P.xz*${TURN}+(s2.gb-.5)*.012)/${FIELDS}.);
       float line = 1.-smoothstep(.0,mix(.088,.062,smoothstep(0.,60.,rim))+mix(.00024,.00015,smoothstep(0.,60.,rim))*far,field.r); // about 3.7 m each side, and 2.6 m for a real one
       // Each field's own shade, from lush through grazed to freshly cut. The shades are real, and the colours are made up
@@ -493,9 +522,24 @@ function landMaterial(
 
     if (away > 0.) {
       // Mown grass beside the bigger roads, then worn tarmac, paler on the lanes, then paint
+      if (face > 0.) {
+        // Where the hill was cut away it's broken earth and slate, with grass getting a hold. The slope below a road is rank grass
+        vec3 earth = mix(vec3(.112,.082,.052), vec3(.096,.093,.092), smoothstep(.42,.60,s2.a*.5+s1.a*.5))*(.18+1.50*tuft.r),
+          rank = mix(vec3(.082,.108,.030), vec3(.215,.190,.082), smoothstep(.42,.64,tuft.r))*(.55+.8*tone);
+        col = mix(col, mix(rank, earth, step(0.,rise)*.9*smoothstep(.40,.62,s1.a*.5+s2.a*.5+(tuft.r-.48)*.5)), face*.92);
+      }
       col = mix(col, mix(vec3(.105,.135,.036), vec3(.20,.19,.075), s2.r)*(.55+.85*tone), road.y*(1.-road.x)*.75);
       vec3 tar = mix(vec3(.118,.112,.104), vec3(.082,.082,.086), smoothstep(.5,2.5,road.w))*(.74+.52*s1.r)*(.85+.3*s2.a);
-      col = mix(col, tar, min(1.,road.x)); col = mix(col, vec3(.52,.51,.48), min(1.,road.z)*.85);
+      float worn = .85;
+      if (beside > 0.) {
+        // A bank shades the ditch at its foot. The edge of the road is gritty, its surface has been patched, and the paint comes and goes
+        float edge = gAway+(s1.r-.48)*1.3+(tuft.r-.48)*.9;
+        col = mix(col, vec3(.205,.190,.160)*(.35+1.2*tuft.r), beside*.8*smoothstep(3.1,3.5,edge)*(1.-smoothstep(3.9,4.4,edge)));
+        col *= 1.-.45*toe;
+        tar = mix(tar, mix(vec3(.098,.092,.083), vec3(.066,.063,.060), smoothstep(.47,.53,s2.a))*(.62+.72*s1.r)*(.88+.12*smoothstep(.2,.45,abs(abs(gAway-1.75)-.85))), beside);
+        worn = mix(worn, .35+.5*smoothstep(.40,.52,s1.r), beside);
+      }
+      col = mix(col, tar, min(1.,road.x)); col = mix(col, vec3(.52,.51,.48), min(1.,road.z)*worn);
       bump *= 1.-road.x;
     }
 
@@ -508,6 +552,9 @@ function landMaterial(
   const compile = material.onBeforeCompile.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
     compile(shader, renderer);
+    shader.vertexShader = shader.vertexShader
+      .replace('attribute vec2 aLight', 'attribute vec4 aLight')
+      .replace('vLit = aLight;', 'vLit = aLight.xy;');
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `${VALLEY_HAZE.replaceAll('valley', 'over')}\nvoid main() {`)
       .replace(

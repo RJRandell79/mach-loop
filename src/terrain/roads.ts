@@ -166,11 +166,15 @@ export class Roads {
     return best;
   }
 
-  /** For the ground's shader. roadAt gives how much of a pixel is road, verge and white paint, and what kind of road it is. */
+  /**
+   * For the ground's shader. roadAt gives how much of a pixel is road, verge and white paint, and what kind of road it is. If it's an A road,
+   * gAway is how far the middle of it is, and gOut is the way straight out from there.
+   */
   get glsl(): string {
     return `uniform highp usampler2D tRoadGrid; uniform highp isampler2D tRoads;
       // How much of a stretch f wide, d from the middle of a band, that band covers. It's exact, so thin lines fade and don't flicker
       float band(float d, float w, float f){ return max(0., min(d+f*.5,w)-max(d-f*.5,-w))/f; }
+      vec2 gOut = vec2(0.); float gAway = 1e3;
       vec4 roadAt(vec2 P, vec2 Px, vec2 Py){
         vec2 g = (P-vec2(${this.west.toFixed(1)},${this.north.toFixed(1)}))/${SQUARE.toFixed(1)}; ivec2 sq = ivec2(floor(g));
         if (sq.x < 0 || sq.y < 0 || sq.x >= ${this.size} || sq.y >= ${this.size}) return vec4(0.);
@@ -181,9 +185,10 @@ export class Roads {
           ivec4 s = texelFetch(tRoads,ivec2((at+i)&${ACROSS - 1},(at+i)>>${Math.log2(ACROSS)}),0); int k = s.x&3;
           vec2 a = vec2(s.x>>2,s.y)*${1 / UNIT}, b = vec2(s.zw)*${1 / UNIT}-a, q = p-a; float t = clamp(dot(q,b)/dot(b,b),0.,1.), e = length(q-b*t), over = e-HALF[k];
           if (over < 0.) over -= float(k)*100.; // where two meet, the bigger one is on top
-          if (over < first) { first = over; d = e; dir = b; kind = float(k); along = t*length(b); }
+          if (over < first) { first = over; d = e; gOut = q-b*t; dir = b; kind = float(k); along = t*length(b); }
         }
         if (first > 15.) return vec4(0.);
+        if (kind > 2.5) { gAway = d; gOut /= max(d,.01); }
         dir = normalize(dir); vec2 side = vec2(-dir.y,dir.x);
         float w = HALF[int(kind)], f = max(.04,abs(dot(side,Px))+abs(dot(side,Py))), fl = max(.04,abs(dot(dir,Px))+abs(dot(dir,Py)));
         float paint = 0.;

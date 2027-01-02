@@ -257,7 +257,7 @@ export class Woods {
   }
 
   private *plant(i: number, j: number): Steps {
-    const { region, built, roads, survey } = this,
+    const { region, land, built, roads, survey } = this,
       x0 = i * PLOT,
       z0 = j * PLOT,
       key = named(i, j),
@@ -314,7 +314,7 @@ export class Woods {
           // Branches can reach over a lane, but the bigger roads have a verge
           const clear = roads.clear(px, pz);
           if (clear < 1.5 || (clear < 4 && roads.clear(px, pz, B_ROAD) < 4)) continue;
-          const y = region.groundAt(px, pz);
+          const y = land.drawnAt(px, pz);
           if (felled) {
             // Birch seeds itself in a clearing, in drifts. The survey saw nothing here over 3 m, and that was in 2022. This is a guess at
             // what it has come to since
@@ -343,7 +343,7 @@ export class Woods {
           size = r(),
           x = (e.x0 + e.x1) / 2,
           z = (e.z0 + e.z1) / 2,
-          y = region.groundAt(x, z);
+          y = land.drawnAt(x, z);
         // Fields give way to open hill where the ground shader stops drawing them. Most edges are hedged, some have only
         // the odd bush and tree, and all have gaps for gates
         if (y > 165 + e.kind * 60 || !clear(x, z)) continue;
@@ -355,7 +355,7 @@ export class Woods {
         if (slope > 50 * (0.2 + 0.1 * e.kind)) continue;
         const bare = e.kind > 0.72;
         if (!bare && gap > 0.06)
-          hedges.push(e.x0, region.groundAt(e.x0, e.z0), e.z0, e.x1, region.groundAt(e.x1, e.z1), e.z1, sun(x, z), 0);
+          hedges.push(e.x0, land.drawnAt(e.x0, e.z0), e.z0, e.x1, land.drawnAt(e.x1, e.z1), e.z1, sun(x, z), 0);
         if (single < 0.055) trees.push(x, y - 0.4, z, 0.9 + size * 0.8, single * 18, BROAD, sun(x, z), 0, 0);
         else if (bare && single < 0.3) trees.push(x, y, z, 0.35 + size * 0.35, size, BUSH, sun(x, z), 0, 0);
       }
@@ -375,7 +375,7 @@ export class Woods {
             const tree = size > 0.86;
             trees.push(
               px,
-              region.groundAt(px, pz) - (tree ? 0.4 : 0),
+              land.drawnAt(px, pz) - (tree ? 0.4 : 0),
               pz,
               tree ? 1 : 0.35 + size * 0.45,
               chance * 9,
@@ -396,10 +396,10 @@ export class Woods {
         if (built.inside((ax + bx) / 2, (az + bz) / 2)) continue;
         hedges.push(
           ax,
-          region.groundAt(ax, az),
+          land.drawnAt(ax, az),
           az,
           bx,
-          region.groundAt(bx, bz),
+          land.drawnAt(bx, bz),
           bz,
           sun((ax + bx) / 2, (az + bz) / 2),
           tall,
@@ -411,7 +411,7 @@ export class Woods {
         // The survey gives the height and spread. It can't tell an oak from a spruce, so that's a guess: open ones are
         // broadleaved, and close-packed ones are like the wood nearby, if there is one
         const turn = (x * 0.37 + z * 0.73) % 1,
-          y = region.groundAt(x, z),
+          y = land.drawnAt(x, z),
           kind =
             tall < 3.6
               ? BUSH
@@ -435,7 +435,7 @@ export class Woods {
     if (here)
       for (const { x, z, tall, wide } of here.standing(x0, z0).low)
         if (!built.inside(x, z))
-          trees.push(x, region.groundAt(x, z), z, 1, fraction(x * 0.37 + z * 0.73), LOW, sun(x, z), tall, wide);
+          trees.push(x, land.drawnAt(x, z), z, 1, fraction(x * 0.37 + z * 0.73), LOW, sun(x, z), tall, wide);
     plot.trees = Float32Array.from(trees);
     plot.hedges = Float32Array.from(hedges);
     if (trees.length) plot.far = yield* this.stand(plot, farPine, farBroad, this.solid);

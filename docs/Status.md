@@ -1,12 +1,12 @@
 # Where things stand
 
-1 January 2027. `main` has everything up to pull request #17, [Sprint 12](sprint-12.md), river banks and fields. Nothing is waiting to be merged, and nothing is agreed for next.
+2 January 2027. `main` has everything up to pull request #18, [Sprint 13](sprint-13.md), roads cut into the hills. Nothing is waiting to be merged. Next is Sprint 14, the jet.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
 ## The game
 
-Two courses, both in an F-15, in one build: the **Canyon Run**, which still plays and looks exactly as the original did, and the **Mach Loop**, free flight over real mid-Wales with 22 markers and a target of 3:30. "Mach Loop" is a working title. The single-file build is 9.1 MB.
+Two courses, both in an F-15, in one build: the **Canyon Run**, which still plays and looks exactly as the original did, and the **Mach Loop**, free flight over real mid-Wales with 22 markers and a target of 3:30. "Mach Loop" is a working title. The single-file build is 9.2 MB.
 
 ## Sprints
 
@@ -26,37 +26,38 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 | [9](sprint-9.md)       | Results that show where to improve, and less drawing while paused          | #14          | `9758dc3` |
 | [10](sprint-10.md)     | Flights that start sharp, and nothing left to prepare in flight            | #15          | `3040cad` |
 | [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | #16          | `92d753d` |
-| [12](sprint-12.md)     | Real field shades and gravel bars, and banks with an edge                  | #17          | see #17   |
+| [12](sprint-12.md)     | Real field shades and gravel bars, and banks with an edge                  | #17          | `e9a6466` |
+| [13](sprint-13.md)     | A roads level, smooth and cut into the hills                               | #18          | see #18   |
 
 ## On Rob's iPhone
 
 Targets for a full ranked Mach Loop run on Auto, flown beside the last version on the same day at a similar speed. Runs differ by about 1.5 fps.
 
-|                      | Target         | Sprint 12, 1.15× | Sprint 11, 1.05× | Sprint 10, first run, 1.15× | Sprint 10, second run, 1.15× | Sprint 9, second run, 1.25× | Sprint 6, finishing at 2.0× |
-| -------------------- | -------------- | ---------------- | ---------------- | --------------------------- | ---------------------------- | --------------------------- | --------------------------- |
-| Average              | 57 fps or more | 59.5             | 59.3             | 59.5                        | 59.4                         | 59.3                        | 59.2                        |
-| Slowest 5% of frames | 23 ms or less  | 18.1 ms          | 18.1 ms          | 18.1 ms                     | 18.1 ms                      | 19.1 ms                     | 19.1 ms                     |
-| Frames over 33.4 ms  | 0.5% or less   | 2 frames         | 0.1%             | 1 frame                     | 0.1%                         | 0.1%                        | 0.1%                        |
-| At 1.28× or sharper  | 95% or more    | 100%             | 100%             | 100%                        | 100%                         | 96.0%                       | 100%                        |
+|                      | Target         | Sprint 13, 1.15× | Sprint 12, 1.15× | Sprint 11, 1.05× | Sprint 10, first run, 1.15× | Sprint 10, second run, 1.15× | Sprint 9, second run, 1.25× | Sprint 6, finishing at 2.0× |
+| -------------------- | -------------- | ---------------- | ---------------- | ---------------- | --------------------------- | ---------------------------- | --------------------------- | --------------------------- |
+| Average              | 57 fps or more | 58.4             | 59.5             | 59.3             | 59.5                        | 59.4                         | 59.3                        | 59.2                        |
+| Slowest 5% of frames | 23 ms or less  | 21.1 ms          | 18.1 ms          | 18.1 ms          | 18.1 ms                     | 18.1 ms                      | 19.1 ms                     | 19.1 ms                     |
+| Frames over 33.4 ms  | 0.5% or less   | 2 frames         | 2 frames         | 0.1%             | 1 frame                     | 0.1%                         | 0.1%                        | 0.1%                        |
+| At 1.28× or sharper  | 95% or more    | 100%             | 100%             | 100%             | 100%                        | 100%                         | 96.0%                       | 100%                        |
 
 Turn Low Power Mode off first. It holds the phone to 30 fps, and the summary then says "held to 30 fps". Sprint 12's first run was lost to it.
 
 In #12's run the longest frame was 34 ms, and building the world ahead never took more than 2 ms. So predictive streaming and Web Workers have no case for now.
 
-The heaviest place is near Corris: about 559k triangles, and 236 draw calls at most round the loop. Before Sprint 11 it was 670k and 257, in the forest near Esgairgeiliog, and the iPhone held its targets there too. Treat those older figures as the ceiling. The ground's shader uses 14 of the 16 textures an iPhone allows.
+The heaviest place is near Corris: about 561k triangles, and 239 draw calls at most round the loop. Before Sprint 11 it was 670k and 257, in the forest near Esgairgeiliog, and the iPhone held its targets there too. Treat those older figures as the ceiling. The ground's shader uses 14 of the 16 textures an iPhone allows.
 
 ### Heat check, waiting for Rob
 
 Rob noticed the phone had warmed up by the end of one run. That run didn't slow down, but nobody has flown several in a row and measured it.
 
 - **What to do:** three ranked Mach Loop runs back to back on Auto, from a cool phone, unplugged and with Low Power Mode off. Turn on Stats, and take a picture of the summary after each run. If that's a nuisance, the last one matters most.
-- **Which build:** `mach-loop-sprint-12.html`, which is the same game as `main` now.
+- **Which build:** the latest single-file build he has.
 - **What it means:** if the third run still meets the four targets, heat isn't a problem worth sprint time. If it misses, the difference between the first and third runs says how much has to come off.
 - Don't run the spare test first. It heats the phone, and spoiled Sprint 8's first run.
 
 ## Keep as it is
 
-- `height.bin`. Height, crashes and scores depend on it.
+- `height.bin` and `groundAt`. Height, crashes and scores depend on them. Near the A roads what's drawn is a few metres different, which is `drawnAt`.
 - Scoring, controls, camera feel, storage keys and saved scores.
 - The Canyon Run, pixel for pixel. `tests/play/pictures.mjs` checks it.
 - The evening light at Corris. If the marker there ever needs help, change the marker, not the light.
@@ -67,10 +68,13 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 - Sprint 10's second run had one frame of 65 ms, 390 m before Minllyn, and nobody knows why. It didn't come back in Sprint 11's run.
 - Just after the finish, Sprint 11's run read 42 fps for a moment and Auto turned the motion blur off. It isn't part of the scored run. The frosted panels coming back are the likeliest cause, not proven.
 - Nothing since Sprint 9 has been flown faster than 1.15×.
-- The title ran at 28 fps at some point before Sprint 12's run, and 41 fps before Sprint 10's. It didn't affect either flight. Look at it again next time.
+- The title's frame rate comes and goes: 41 fps before Sprint 10's run, 28 before Sprint 12's and 51 before Sprint 13's. It hasn't affected a flight.
+- Sprint 13's run was 1.1 fps slower than Sprint 12's, and its slowest 5% of frames took 21.1 ms, from 18.1. That's near what one build varies by, so it isn't known how much is the roads. There's 1.9 ms left before the target is missed, so **start Sprint 14 by flying both on the same day**.
 - Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, several runs in a row, and any phone but Rob's have never been tested.
 - Two to four small shadow shaders for the canyon's scenery are still prepared in flight there. See [Sprint 10](sprint-10.md).
 - Apart from the two bridges at Machynlleth, roads cross rivers flat, on the water.
+- The A roads' real shape is only how they look. The jet still hits the old ground beside them.
+- On a small phone held sideways, 667 by 375, the top of the title's "Start ranked run" is cut off.
 - How much Rob's iPhone has to spare isn't known, because the game stops at 60 frames a second. The first try at measuring it, in Sprint 8, was too uneven to use but gave no sign of any. Plan as if there's none.
 - Trees, hedges, buildings and bridges can't be hit.
 - How pale each field is comes from a satellite picture of one day, 4 September 2023. The colours themselves are made up, and so is everything about a building except its shape, size and place.
@@ -78,8 +82,15 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 ## Next
 
-1. Suggested, not agreed: a few lorries on the A roads, and simple bridges where they cross other rivers.
-2. Left out of Sprint 11 on purpose: flat pictures of trees for the distance, tested on their own iPhone page first.
-3. Left out of Sprint 12: reedbed and saltmarsh on the estuary, as every flight starts beyond nearly all of it.
+Agreed in outline with Rob on 1 January 2027, each with its own brief first:
+
+1. **Sprint 14, the jet:** a smaller engine glow, flames that change with power, and reflections of the right course. These apply to the Canyon Run too, so its pixel check needs a new baseline for the jet alone. Look into the slow title as well.
+2. **Sprint 15:** a new F-15 with a clear licence, then its materials.
+3. **Sprint 16:** traffic on the A roads, and simple bridges where they cross other rivers.
+
+Not agreed:
+
+- Left out of Sprint 11 on purpose: flat pictures of trees for the distance, tested on their own iPhone page first.
+- Left out of Sprint 12: reedbed and saltmarsh on the estuary, as every flight starts beyond nearly all of it.
 
 Longer-term ideas are in the [foundation design](superpowers/specs/2026-12-28-foundation-design.md): other places, other aircraft, training and landings.

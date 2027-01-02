@@ -38,7 +38,7 @@ const region = new Region(info, heights),
   { size } = info.cover,
   survey = new Survey(surveyed, gunzipSync(read('survey.bin')), PLOT),
   roads = new Roads(info.cover, readLines(read('roads.bin'))),
-  land = { sunlit: () => 1 } as unknown as Land,
+  land = { sunlit: () => 1, drawnAt: (x: number, z: number) => region.groundAt(x, z) } as unknown as Land,
   built = { inside: () => false, block: () => false },
   // The river at Machynlleth, with real trees and hedges, and the forest
   places = [8800, 51000].map((s) => route.at(s, new THREE.Vector3())),

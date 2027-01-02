@@ -50,5 +50,5 @@ export const WORDS: Words = {
   restart: 'From the river',
   title: `${markers.length - 1} markers, target 3:30`,
   credit:
-    'Contains OS data © Crown copyright and database right 2026. Houses, hedges and trees from Welsh Government LiDAR. Contains modified Copernicus Sentinel data 2023. Contains, or is based on, information supplied by the Forestry Commission. © Crown copyright and database right 2022 Ordnance Survey [100021242]. Contains public sector information licensed under the Open Government Licence v3.0.',
+    'Contains OS data © Crown copyright and database right 2026. Houses, hedges, trees and roads from Welsh Government LiDAR. Contains modified Copernicus Sentinel data 2023. Contains, or is based on, information supplied by the Forestry Commission. © Crown copyright and database right 2022 Ordnance Survey [100021242]. Contains public sector information licensed under the Open Government Licence v3.0.',
 };
