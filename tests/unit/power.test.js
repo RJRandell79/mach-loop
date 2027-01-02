@@ -26,11 +26,11 @@ describe('how hard the engines should be working', () => {
     expect(wanted(flying(1.6, 1))).toBe(0);
   });
   it('counts a hard turn in guided flight, where speed never drops, and only there', () => {
-    expect(wanted(flying(1, 1, 5), true)).toBeGreaterThan(wanted(flying(1, 1, 1), true) + 0.2);
-    expect(wanted(flying(1, 1, 5), false)).toBe(wanted(flying(1, 1, 1), false));
-    // Level flight must be as calm as in the Mach Loop, and pushing over the top mustn't put them out
-    expect(wanted(flying(1, 1, 1), true)).toBe(wanted(flying(1), false));
-    expect(wanted(flying(1.15, 1.15, -2), true)).toBe(wanted(flying(1.15), true));
+    expect(wanted(flying(1, 1, 5), true)).toBeGreaterThan(wanted(flying(1), true) + 0.3);
+    expect(wanted(flying(1, 1, 5), false)).toBe(wanted(flying(1), false));
+  });
+  it('stays calm round the canyon’s gentle bends, and pushing over the top doesn’t put the engines out', () => {
+    for (const g of [-2, 1, 2]) expect(wanted(flying(1.15, 1.15, g), true)).toBe(wanted(flying(1.15), false));
   });
 });
 

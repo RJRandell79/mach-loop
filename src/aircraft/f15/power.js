@@ -6,7 +6,8 @@ import { clamp, damp, smoothstep } from '../../core/math.js';
 export const engines = { lit: 0 };
 
 const PUSH = 3, // how much more a shortfall in speed counts than speed itself
-  TURN = 0.06, // what each G adds in guided flight
+  TURN = 0.08, // what each G over GENTLE adds in guided flight. That makes the canyon's engines about as lively as the Mach Loop's
+  GENTLE = 2,
   EASY = 0.95,
   FULL = 1.6;
 
@@ -16,7 +17,7 @@ const PUSH = 3, // how much more a shortfall in speed counts than speed itself
  */
 export function wanted({ speed, want, g }, guided = false) {
   const push = clamp(want - speed, -0.6, 1),
-    turning = guided ? Math.max(0, g - 1) * TURN : 0;
+    turning = guided ? Math.max(0, g - GENTLE) * TURN : 0;
   return smoothstep(speed + push * PUSH + turning, EASY, FULL);
 }
 /** They light faster than they die. With no time passing, as when paused, nothing moves. */

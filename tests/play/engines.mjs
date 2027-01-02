@@ -166,7 +166,42 @@ if (await page.evaluate(() => !!window.__game.engines)) {
     `in cruise the nozzles glow but nothing round or behind them does: ${calmOut.toFixed(3)}% of the picture, and ${fullOut.toFixed(2)}% flat out`,
   );
 }
+/** A minute of the canyon, where speed never drops and hard turns count instead. */
+function canyon(speed) {
+  const G = window.__game;
+  window.draw ??= G.composer.render;
+  G.composer.render = () => {};
+  G.showTitle(false);
+  G.setManual(false, true);
+  G.world.reset();
+  G.setSpeed(speed);
+  G.S.speed = speed;
+  G.startLine();
+  G.emit('cut');
+  const gentle = [],
+    all = [];
+  for (let i = 0; i < 60 * 60; i++) {
+    G.tick(1 / 60);
+    all.push(G.engines.lit);
+    // It takes a second or so for them to die down after a hard turn
+    gentle.last = G.S.g > 2 ? 0 : (gentle.last ?? 0) + 1;
+    if (gentle.last > 90) gentle.push(G.engines.lit);
+  }
+  return { gentle: Math.max(...gentle), most: Math.max(...all), middle: all.sort((a, b) => a - b)[all.length >> 1] };
+}
 await page.close();
+{
+  const { page, errors: more } = await open(chrome, 'new', { ...size, run: 'canyon' });
+  if (await page.evaluate(() => !!window.__game.engines)) {
+    const c = await page.evaluate(canyon, 1);
+    check(
+      c.gentle < 0.05 && c.most > 0.35,
+      `the canyon at 1.0×: ${two(c.gentle)} at most in gentle bends, ${two(c.most)} in the hardest turn, usually ${two(c.middle)}`,
+    );
+  }
+  errors.push(...more);
+  await page.close();
+}
 
 /* Pictures. Each holds the jet at one speed, with the slider where it has to be for the power wanted */
 function pose([view, place, speed, roll]) {
@@ -191,6 +226,7 @@ function pose([view, place, speed, roll]) {
   G.emit('cut');
   G.shot.n = 0;
   G.setCam(view);
+  G.tick(dt); // the jet is only put where it was told to be when time next passes
   if (roll) G.setManual(true);
   for (let i = 0; i < 70; i++) {
     keyIn.r = roll && i > 30 ? 1 : 0;
