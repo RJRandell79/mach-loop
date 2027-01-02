@@ -24,7 +24,7 @@ const shapes = () => {
   add(MASK, new THREE.CylinderGeometry(0.02, 0.02, 0.2, 5, 1, true), [0.03, -0.2, 0.15], [0.2, 0, 0.3]);
   add(SUIT, new THREE.CylinderGeometry(0.07, 0.1, 0.13, 7, 1, true), [0, -0.155, -0.02]);
   // Shoulders, chest, and the harness and life jacket over it
-  add(SUIT, new THREE.CapsuleGeometry(0.082, 0.24, 2, 8), [0, -0.265, -0.03], [0, 0, Math.PI / 2]);
+  add(SUIT, new THREE.CapsuleGeometry(0.082, 0.24, 1, 8), [0, -0.265, -0.03], [0, 0, Math.PI / 2]);
   add(SUIT, new THREE.CylinderGeometry(0.15, 0.13, 0.42, 9, 1, true).scale(1.25, 1, 0.8), [0, -0.46, -0.03]);
   add(
     MASK,
@@ -32,8 +32,8 @@ const shapes = () => {
     [0, -0.37, -0.022],
   );
   for (const s of [1, -1]) {
-    add(SUIT, new THREE.CapsuleGeometry(0.06, 0.2, 2, 6), [s * 0.235, -0.38, -0.01], [-0.22, 0, s * 0.18]); // upper arm
-    add(SUIT, new THREE.CapsuleGeometry(0.048, 0.22, 2, 6), [s * 0.225, -0.53, 0.14], [-1.25, 0, -s * 0.3]); // forearm
+    add(SUIT, new THREE.CapsuleGeometry(0.06, 0.2, 1, 6), [s * 0.235, -0.38, -0.01], [-0.22, 0, s * 0.18]); // upper arm
+    add(SUIT, new THREE.CapsuleGeometry(0.048, 0.22, 1, 6), [s * 0.225, -0.53, 0.14], [-1.25, 0, -s * 0.3]); // forearm
   }
   return list;
 };

@@ -27,7 +27,7 @@ FINGERPRINT = '602a238a186e2cabb229957413fc419faca50b7454a7b3c6d0f2fd0ddcae7845'
 SCALE, SHIFT, NOZZLE_X = 1 / 100.67, (2.552, -1.43, -1.17), .73              # the nozzles are this far either side of the middle
 PLATES = {386, 354, 132, 124, 93, 108}                                       # how many triangles each of a nozzle's plates and struts has, which tells them from everything else on it. Two are cut off by the edge of a mesh
 PARTS = ('body', 'lid', 'glass', 'ailP', 'ailS', 'stabP', 'stabS')
-KINDS = HULL, FRAME, METAL, STORE, DARK, GLASS = range(6)                    # paint, canopy frame, nozzles, pylons and pods, cockpit and gun, glass
+HULL, FRAME, METAL, STORE, DARK, GLASS = range(6); EDGE = 10                 # KINDS: paint, canopy frame, nozzles, pylons and pods, cockpit and gun, glass, and thin edges of painted parts. crew.js uses the rest
 SHEETS = TOP, UNDER, PORT, STARBOARD, FIN_PORT, FIN_STARBOARD = range(6)     # the last two are for whichever faces of the fins look that way
 root = pathlib.Path(__file__).resolve().parents[1]; out = root / 'src/aircraft/f15/strike-eagle.mesh.bin'
 
@@ -106,14 +106,17 @@ def boxes(at, tris):
 
 def smooth_over(at, way, tris, shell, thin):
     """The walls of those gaps, the thin edges of the tailplanes, flaps and ailerons, and any other flat step in the skin under LOW high are
-    narrower than a pixel from where the camera is. Lit from the side they'd come and go as dots, so on top of the aircraft they're shaded as
-    if they faced up, like the skin around them."""
+    narrower than a pixel from where the camera is. Lit from the side they'd come and go as dots. So on top of the aircraft the ones that face
+    forward or back are shaded as if they faced up, like the skin around them, and the ones that face sideways get less sun, as EDGE. The gaps
+    round the rudders are shaded like the outside of the fins."""
     at, way = at[tris], way[tris]; middle, n = at.mean(1), way.mean(1); x, y, z = np.abs(middle[:, 0]), middle[:, 1], middle[:, 2]
     sides = np.linalg.norm(at - np.roll(at, 1, 1), axis=2).max(1); low = np.linalg.norm(np.cross(at[:, 1] - at[:, 0], at[:, 2] - at[:, 0]), axis=1) / (sides + 1e-9)
     flat, fin = np.linalg.norm(n, axis=1) > .998, (np.abs(x - 1.72) < .2) & (y > .5)
     edge = np.isin(shell, thin) | (flat & (low < LOW) & (y > .1) & (z < 3.2) & ~fin)
     for (x0, x1), (z0, z1) in GAPS: edge |= (x > x0) & (x < x1) & (z > z0) & (z < z1) & (y > .1)
-    way[edge & (np.abs(n[:, 1]) < .6)] = 0, 1, 0; return at.reshape(-1, 3), way.reshape(-1, 3), np.arange(len(tris) * 3).reshape(-1, 3)
+    edge &= np.abs(n[:, 1]) < .6; side = edge & (np.abs(n[:, 0]) > np.abs(n[:, 2])); way[edge & ~side] = 0, 1, 0
+    rudder = (np.abs(x - 1.72) < .12) & (y > .5) & (y < 2.15) & (z > -7.7) & (z < -7) & (np.abs(n[:, 0]) < .5); way[rudder] = (np.sign(middle[rudder, :1]) * (1, 0, 0))[:, None]
+    return at.reshape(-1, 3), way.reshape(-1, 3), np.arange(len(tris) * 3).reshape(-1, 3), side
 
 
 def sheet(at, way, tris):
@@ -133,10 +136,11 @@ for k, (at, way, tris) in meshes.items():
         shell = shells(at, tris); box = {s: (at[tris[shell == s]].reshape(-1, 3).min(0), at[tris[shell == s]].reshape(-1, 3).max(0)) for s in np.unique(shell)}
         piece = lambda x, z: next(s for s, (lo, hi) in box.items() if lo[0] < x < hi[0] and lo[2] < z < hi[2] and hi[0] - lo[0] < 4)
         for name, (x, z) in MOVING.items(): part[shell == piece(x, z)], part[shell == piece(-x, z)] = name + 'P', name + 'S'
-        at, way, tris = smooth_over(at, way, tris, shell, [piece(side * x, z) for x, z in (*MOVING.values(), FLAP) for side in (1, -1)])
+        at, way, tris, side = smooth_over(at, way, tris, shell, [piece(side * x, z) for x, z in (*MOVING.values(), FLAP) for side in (1, -1)])
     for p in set(part):
         t = tris[part == p]; s = sheet(at, way, t)
         if k == SPEED_BRAKE: edge = np.abs(way[t].mean(1)[:, 1]) < .5; groups[p].append((at, way, DARK, t[edge], s[edge])); t, s = t[~edge], s[~edge]      # only a dark gap, or they glint
+        if k == 0: edge = side[part == p]; groups[p].append((at, way, EDGE, t[edge], s[edge])); t, s = t[~edge], s[~edge]
         groups[p].append((at, way, kind, t, s))
 
 known, corners, ways, kinds, sheets, lists = {}, [], [], [], [], []

@@ -1,12 +1,12 @@
 # Where things stand
 
-2 January 2027. `main` has everything up to pull request #19, [Sprint 14](sprint-14.md), the jet. Nothing is waiting to be merged. Next is Sprint 15, a new F-15.
+2 January 2027. `main` has everything up to pull request #19, [Sprint 14](sprint-14.md), the engines. Pull request #20, [Sprint 15](sprint-15.md), the Strike Eagle, is waiting for Rob to fly it.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
 ## The game
 
-Two courses, both in an F-15, in one build: the **Canyon Run**, which still plays exactly as the original did and looks the same in everything but the engines, and the **Mach Loop**, free flight over real mid-Wales with 22 markers and a target of 3:30. "Mach Loop" is a working title. The single-file build is 9.2 MB.
+Two courses, both in an F-15E Strike Eagle, in one build: the **Canyon Run**, which still plays exactly as the original did and looks the same in everything but the jet, and the **Mach Loop**, free flight over real mid-Wales with 22 markers and a target of 3:30. "Mach Loop" is a working title. The single-file build is 8.3 MB.
 
 ## Sprints
 
@@ -28,7 +28,8 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 | [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | #16          | `92d753d` |
 | [12](sprint-12.md)     | Real field shades and gravel bars, and banks with an edge                  | #17          | `e9a6466` |
 | [13](sprint-13.md)     | A roads level, smooth and cut into the hills                               | #18          | `13d72b7` |
-| [14](sprint-14.md)     | Engines that follow power, and a title that can lose its frosted glass      | #19          | see #19   |
+| [14](sprint-14.md)     | Engines that follow power, and a title that can lose its frosted glass      | #19          | `20c81e9` |
+| [15](sprint-15.md)     | An F-15E Strike Eagle, detailed and weathered, with a crew of two          | #20          | not yet   |
 
 ## On Rob's iPhone
 
@@ -45,7 +46,7 @@ Turn Low Power Mode off first. It holds the phone to 30 fps, and the summary the
 
 In #12's run the longest frame was 34 ms, and building the world ahead never took more than 2 ms. So predictive streaming and Web Workers have no case for now.
 
-The heaviest place is near Corris: about 561k triangles, and 239 draw calls at most round the loop, with the engines lit. Before Sprint 11 it was 670k and 257, in the forest near Esgairgeiliog, and the iPhone held its targets there too. Treat those older figures as the ceiling. The ground's shader uses 14 of the 16 textures an iPhone allows.
+The heaviest place is near Corris: about 515k triangles in cruise. Round the loop it's 235 draw calls at most in cruise, 239 with the engines lit, and 246 flat out with vapour off the wings. Before Sprint 15's jet it was 559k triangles and the same draw calls. Before Sprint 11 it was 670k and 257, in the forest near Esgairgeiliog, and the iPhone held its targets there too. Treat those older figures as the ceiling. The ground's shader uses 14 of the 16 textures an iPhone allows.
 
 ### Heat check, waiting for Rob
 
@@ -60,7 +61,7 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 - `height.bin` and `groundAt`. Height, crashes and scores depend on them. Near the A roads what's drawn is a few metres different, which is `drawnAt`.
 - Scoring, controls, camera feel, storage keys and saved scores.
-- The Canyon Run, pixel for pixel, all but the engines' fire. `tests/play/pictures.mjs` checks it, leaving that out.
+- The Canyon Run, pixel for pixel, all but the jet seen from outside and its vapour. `tests/play/pictures.mjs` checks it, leaving those out.
 - The evening light at Corris. If the marker there ever needs help, change the marker, not the light.
 - The branch `control-sprint-3`, held as the first benchmark. Don't commit to it.
 
@@ -79,17 +80,21 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 - How much Rob's iPhone has to spare isn't known, because the game stops at 60 frames a second. The first try at measuring it, in Sprint 8, was too uneven to use but gave no sign of any. Plan as if there's none.
 - Trees, hedges, buildings and bridges can't be hit.
 - How pale each field is comes from a satellite picture of one day, 4 September 2023. The colours themselves are made up, and so is everything about a building except its shape, size and place.
-- **Before any public release:** the F-15 model was AI-generated from a reference whose source isn't known, and the pilot's voice was built on one with its own terms. See Credits in the [README](../README.md).
+- The cockpit's stores page still says three tanks and eight missiles, and the Strike Eagle carries neither. Changing it would break the Canyon check.
+- The jet takes no shadow on itself. On a phone its own shadow looked like blocks.
+- **Whenever the game is shown,** the title has to credit RaduCarstean for the jet. The model is CC BY 4.0.
+- **Before any public release:** the pilot's voice was built on one with its own terms. The first F-15, AI-generated from a picture whose source isn't known, is now only in `prototype/canyon-run.html`. See Credits in the [README](../README.md).
 
 ## Next
 
 Agreed in outline with Rob on 1 January 2027, each with its own brief first:
 
-1. **Sprint 15:** a new F-15 with a clear licence, then its materials. The flames, glow and reflections carry over.
-2. **Sprint 16:** traffic on the A roads, and simple bridges where they cross other rivers.
+1. **Sprint 15:** the Strike Eagle, which is waiting for Rob's iPhone.
+2. **Sprint 16:** his to choose. Either traffic on the A roads and simple bridges where they cross other rivers, or a second aircraft, an F-35, with its own handling, target time and leaderboard.
 
 Not agreed:
 
+- Eroded cliffs for the Canyon Run, with ledges and gullies cut by water, and real stone on every side of them. Rob asked for these to be kept for later. Both would mean the canyon stops matching the original.
 - Left out of Sprint 11 on purpose: flat pictures of trees for the distance, tested on their own iPhone page first.
 - Left out of Sprint 12: reedbed and saltmarsh on the estuary, as every flight starts beyond nearly all of it.
 

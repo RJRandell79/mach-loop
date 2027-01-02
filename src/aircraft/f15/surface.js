@@ -6,7 +6,7 @@ import { litMaterial } from '../../terrain/material.js';
    There's no painted texture. Two sheets are drawn here when the game loads: the detail, which is panel lines, dirt and how far each panel
    has faded, and the markings. All distances are metres on the aircraft: x to port, y up, z forward.                                       */
 
-/** What each corner of the mesh is made of. The first six are in the order tools/prepare_strike_eagle.py writes them; crew.js makes the rest. */
+/** What each corner of the mesh is made of. tools/prepare_strike_eagle.py writes the first six and the last; crew.js makes the rest. */
 export const HULL = 0,
   FRAME = 1,
   METAL = 2,
@@ -16,7 +16,8 @@ export const HULL = 0,
   HELMET = 6,
   VISOR = 7,
   MASK = 8,
-  SUIT = 9;
+  SUIT = 9,
+  EDGE = 10;
 
 /* Where each view of the aircraft sits on the detail sheet, in the order the tool writes them: seen from above, from below (one half, used for
    both), from port, from starboard, and the two sides of the fins. Each has its left and top edge on a sheet 2048 across, which way runs
@@ -730,8 +731,6 @@ export function makeSkin(size) {
       reflective(
         new THREE.MeshStandardMaterial({
           envMapIntensity: 1.15,
-          roughness: 0.5,
-          metalness: 0.18,
           side: THREE.DoubleSide,
         }),
       ),
@@ -744,7 +743,8 @@ export function makeSkin(size) {
         pars: `varying float vKind; varying vec2 vAt; varying vec3 vNr; uniform sampler2D uMarks, uDetail; float shine, metal, sun = 1.;
     float strip(vec2 p, vec2 at, vec2 size){ vec2 w = fwidth(p)+1e-4, e = 1. - smoothstep(size-w, size+w, abs(p-at)); return e.x*e.y; }`,
         albedo: `{
-    float k = vKind, ax = abs(vLp.x), port = step(0., vNr.x); vec3 an = abs(vNr), c;
+    float k = vKind; if (k > 9.5) { k = 0.; sun = .25; }                                        // a thin edge is painted like the rest, but gets less sun
+    float ax = abs(vLp.x), port = step(0., vNr.x); vec3 an = abs(vNr), c;
     float mottle = pn(vec2(vLp.x*2.3+vLp.y*1.7+9., vLp.z*.9+60.), 512.), fine = pn(vec2(vLp.x*9.+vLp.y*7.+5., vLp.z*3.1+90.), 512.);
     if (k < .5) {
       vec3 d = texture2D(uDetail, vAt).rgb;
@@ -752,7 +752,7 @@ export function makeSkin(size) {
       c = vLp.z > 7.75 ? vec3(.060,.066,.0735) : vec3(.069,.078,.087);                          // another material, so another grey
       c *= (.90 + .20*mottle) * (1. + .62*fade);
       c = mix(c, c*vec3(.50,.46,.41), dirt);
-      shine = .58 + .26*dirt - .14*fade + .12*(mottle-.5); metal = 0.;
+      shine = .65 + .22*dirt - .14*fade + .12*(mottle-.5); metal = 0.;
       // Bare metal round the engines, stained by heat. It starts further forward underneath, and each panel has its own edge
       float from = mix(-4.3, -6.05, smoothstep(-.15, .25, vLp.y)), bare = step(vLp.z, from)*step(ax, 1.36)*step(vLp.y, .97)*step(-6.96, vLp.z) + step(vLp.z, -6.96)*step(ax, 1.3)*step(vLp.y, .97);
       if (bare > .5) {

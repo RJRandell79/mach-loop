@@ -100,7 +100,8 @@ export async function loadModel() {
     const m = (part[name] = new THREE.Mesh(g, name === 'glass' ? glass : skin));
     // It casts a shadow but takes none. On a phone each spot of shadow is 25 cm across, and its own looked like blocks on the tail.
     // It still goes dark behind a mountain, which is jetLight
-    m.castShadow = name !== 'glass';
+    // The canopy's shadow would fall inside the rest, and cost a draw call
+    m.castShadow = name !== 'glass' && name !== 'lid';
     m.frustumCulled = false;
   }
   exterior.add(part.body);
