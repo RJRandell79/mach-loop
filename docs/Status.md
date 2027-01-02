@@ -1,6 +1,6 @@
 # Where things stand
 
-2 January 2027. `main` has everything up to pull request #19, [Sprint 14](sprint-14.md), the engines. Pull request #20, [Sprint 15](sprint-15.md), the Strike Eagle, met all four targets on Rob's iPhone and is waiting for his word on how it looks.
+2 January 2027. `main` has everything up to pull request #20, [Sprint 15](sprint-15.md), the Strike Eagle. Nothing is waiting to be merged. Sprint 16 is Rob's to choose.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -28,19 +28,19 @@ Two courses, both in an F-15E Strike Eagle, in one build: the **Canyon Run**, wh
 | [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | #16          | `92d753d` |
 | [12](sprint-12.md)     | Real field shades and gravel bars, and banks with an edge                  | #17          | `e9a6466` |
 | [13](sprint-13.md)     | A roads level, smooth and cut into the hills                               | #18          | `13d72b7` |
-| [14](sprint-14.md)     | Engines that follow power, and a title that can lose its frosted glass      | #19          | `20c81e9` |
-| [15](sprint-15.md)     | An F-15E Strike Eagle, detailed and weathered, with a crew of two          | #20          | not yet   |
+| [14](sprint-14.md)     | Engines that follow power, and a title that can lose its frosted glass     | #19          | `20c81e9` |
+| [15](sprint-15.md)     | An F-15E Strike Eagle, detailed and weathered, with a crew of two          | #20          | see #20   |
 
 ## On Rob's iPhone
 
 Targets for a full ranked Mach Loop run on Auto, flown beside the last version on the same day at a similar speed. Runs differ by about 1.5 fps.
 
 |                      | Target         | Sprint 15, 1.15× | Sprint 14, 1.15× | Sprint 13, 1.15× | Sprint 12, 1.15× | Sprint 11, 1.05× | Sprint 10, first run, 1.15× | Sprint 10, second run, 1.15× | Sprint 9, second run, 1.25× | Sprint 6, finishing at 2.0× |
-| -------------------- | -------------- | --- | ---------------- | ---------------- | ---------------- | ---------------- | --------------------------- | ---------------------------- | --------------------------- | --------------------------- |
-| Average              | 57 fps or more | 59.3 | 59.6             | 58.4             | 59.5             | 59.3             | 59.5                        | 59.4                         | 59.3                        | 59.2                        |
-| Slowest 5% of frames | 23 ms or less  | 19.1 ms | 18.1 ms          | 21.1 ms          | 18.1 ms          | 18.1 ms          | 18.1 ms                     | 18.1 ms                      | 19.1 ms                     | 19.1 ms                     |
-| Frames over 33.4 ms  | 0.5% or less   | 6 frames | 1 frame          | 2 frames         | 2 frames         | 0.1%             | 1 frame                     | 0.1%                         | 0.1%                        | 0.1%                        |
-| At 1.28× or sharper  | 95% or more    | 100% | 100%             | 100%             | 100%             | 100%             | 100%                        | 100%                         | 96.0%                       | 100%                        |
+| -------------------- | -------------- | ---------------- | ---------------- | ---------------- | ---------------- | ---------------- | --------------------------- | ---------------------------- | --------------------------- | --------------------------- |
+| Average              | 57 fps or more | 59.3             | 59.6             | 58.4             | 59.5             | 59.3             | 59.5                        | 59.4                         | 59.3                        | 59.2                        |
+| Slowest 5% of frames | 23 ms or less  | 19.1 ms          | 18.1 ms          | 21.1 ms          | 18.1 ms          | 18.1 ms          | 18.1 ms                     | 18.1 ms                      | 19.1 ms                     | 19.1 ms                     |
+| Frames over 33.4 ms  | 0.5% or less   | 6 frames         | 1 frame          | 2 frames         | 2 frames         | 0.1%             | 1 frame                     | 0.1%                         | 0.1%                        | 0.1%                        |
+| At 1.28× or sharper  | 95% or more    | 100%             | 100%             | 100%             | 100%             | 100%             | 100%                        | 100%                         | 96.0%                       | 100%                        |
 
 Turn Low Power Mode off first. It holds the phone to 30 fps, and the summary then says "held to 30 fps". Sprint 12's first run was lost to it.
 
@@ -87,10 +87,10 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 ## Next
 
-Agreed in outline with Rob on 1 January 2027, each with its own brief first:
+**Sprint 16** is Rob's to choose, and needs its own brief first. Either:
 
-1. **Sprint 15:** the Strike Eagle, which is waiting for Rob's word on how it looks.
-2. **Sprint 16:** his to choose. Either traffic on the A roads and simple bridges where they cross other rivers, or a second aircraft, an F-35, with its own handling, target time and leaderboard.
+- **Traffic on the A roads,** and simple bridges where they cross other rivers, or
+- **A second aircraft,** an F-35, with its own handling, target time and leaderboard.
 
 Not agreed:
 

@@ -1,6 +1,6 @@
 # Sprint 15: the Strike Eagle
 
-2 January 2027. Branch `sprint-15-strike-eagle`, pull request #20. **Flown on Rob's iPhone, where it met all four targets. Not merged yet: he hasn't said how it looks.** The control is `main` with Sprint 14 merged, `20c81e9`.
+2 January 2027. Branch `sprint-15-strike-eagle`, pull request #20. **Flown on Rob's iPhone, where it met all four targets and looked right to him, and he approved merging it.** The control is `main` with Sprint 14 merged, `20c81e9`.
 
 **For the player:** the aircraft you look at for the whole flight is now a proper F-15E Strike Eagle, the type that flies the real Mach Loop from RAF Lakenheath. It has crisp edges, nozzles made of plates, two people under the canopy, and a surface that looks used.
 
@@ -144,7 +144,6 @@ On a phone each spot of shadow is 25 cm across, and the jet's own looked like bl
 
 ## Not tested
 
-- By eye, on a phone: whether the surface flickers, whether the jet is clear enough against dark hills, and whether it's worn enough. Rob has flown it but hasn't said yet.
 - On a phone: the Canyon Run with this jet, and anything faster than 1.15×.
 - On a desktop, its sharper sheet is 4,096 pixels across. That hasn't been timed.
 
@@ -169,6 +168,7 @@ One full ranked Mach Loop run on Auto with each build, both on 2 January 2027. S
 - **It isn't measurably slower, and there's no sign it's faster.** Every small difference goes against the new jet, but runs of one build have differed by 1.5 fps and 2 ms, so this is within that. The game stops at 60 frames a second, so drawing less can't show up as a higher average.
 - **Two of its three longest frames came on the way in,** at 0:00 and 0:06. The other, 36 ms, was 290 m before Corris Corner.
 - **Auto stepped in on the title for the first time since Sprint 14,** at 38 fps, and took the frosted glass off. The title averaged 56.3 fps over 10 seconds, slowest 5% 24.1 ms, against 54.9 fps over 5 seconds and 27.1 ms. The summary doesn't split that into before and after, so it still doesn't prove that the glass is the cause.
+- **By eye,** Rob saw no shimmering or flickering, thinks the jet looks good and weathered, and found it clear against the hills of Cad East.
 
 ## Known gaps
 
