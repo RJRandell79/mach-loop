@@ -1,3 +1,4 @@
+import { CREDIT } from '../aircraft/f15/model.js';
 import { AC } from '../audio/index.js';
 import { setCam } from '../cameras/index.js';
 import { call, CALL_MAX, CALL_MIN, onAir, setCall, setSpoken, spoken, tidy } from '../career/callsign.js';
@@ -132,7 +133,9 @@ on('mission', () => {
   byId('ranked').lastElementChild.textContent = mission.words.title;
   document.body.dataset.course = mission.id;
   for (const b of names) b.setAttribute('aria-pressed', b.dataset.run === mission.id);
-  byId('credit').textContent = mission.words.credit || '';
+  // The aircraft is the same everywhere, so its maker is credited on every course
+  byId('credit').textContent = mission.words.credit ? mission.words.credit + ' ' : '';
+  byId('credit').insertAdjacentHTML('beforeend', CREDIT);
   byId('sea').lastChild.textContent = mission.words.restart;
   byId('sea').title = `${mission.words.restart} again (R)`;
   topLine();

@@ -4,7 +4,7 @@ Low-level jet flying in the browser, built with Three.js.
 
 [Where things stand](docs/Status.md) lists what's been built, what must stay as it is, the known gaps and what's next.
 
-There are two runs, both in an F-15:
+There are two runs, both in an F-15E Strike Eagle:
 
 - **Mach Loop:** free flight over 50 km by 40 km of mid-Wales at its real size, from Ordnance Survey data. In along the River Dyfi, then once round the valleys that jets really train in.
 - **Canyon Run:** in from the sea, then five laps of a canyon and under 27 bridges. The jet is guided, so there's nothing to crash into.
@@ -28,7 +28,7 @@ npm run build:single   # one file that opens on its own, in dist-single/index.ht
 | ------------ | ------------------------------------------------------------------------------------------- |
 | `core/`      | Main loop, drawing, shared state, saved data, messages between systems                      |
 | `input/`     | Touch stick and keyboard                                                                    |
-| `aircraft/`  | One folder per aircraft: model, paint, moving parts, engine power, cockpit, ghost           |
+| `aircraft/`  | One folder per aircraft: model, surface, crew, moving parts, engine power, cockpit, ghost   |
 | `flight/`    | Free flight (`free.ts`), guided flight (`guided.js`), G-force                               |
 | `geography/` | Real places: height and land cover from map data                                            |
 | `terrain/`   | Ground that sharpens as you approach (`land.ts`), woods, villages, roads and how they're cut into the hills (`cuttings.ts`), bridges, textures |
@@ -74,6 +74,8 @@ Along the valleys of the Mach Loop, the hedges, trees and field shapes are real 
 | Pull down to climb, or push                                                               | `PULL_TO_CLIMB` in `flight/guided.js`                                           |
 | When you black out                                                                        | `flight/load.js`                                                                |
 | When the engines light                                                                    | The numbers at the top of `aircraft/f15/power.js`                               |
+| Where the jet's nozzles, wingtips, hinges, lights and crew are                            | The top of `aircraft/f15/model.js`                                              |
+| The jet's paint, markings, panel lines and wear                                           | `aircraft/f15/surface.js`                                                       |
 | Radio lines                                                                               | `radio` in each run's folder. New words also need recording in its `voices.mp3` |
 
 ### Graphics
@@ -104,6 +106,7 @@ node tests/play/messages.mjs           # the points message keeps clear of the b
 node tests/play/weight.mjs             # how much there is to draw round Machynlleth. ALL=1 for the whole loop
 node tests/play/markers.mjs            # how clearly each marker stands out from what's behind it
 CONTROL=other/dist-test node tests/play/jet.mjs [out]   # how well the jet stands out from behind, and how steady its surface is, beside another version. About four minutes
+node tests/play/portraits.mjs out      # the jet from six sides, on both courses, upright and sideways, to compare versions
 node tests/play/above.mjs out name:-3979,1300,8502:-3979,0,8502:1200   # pictures from anywhere, or a flat plan
 npm run types
 ```
@@ -129,7 +132,8 @@ Callsign, settings and scores stay in the player's browser. Each run has its own
 | Conifer or broadleaf, in the woods | [National Forest Inventory 2020](https://datamap.gov.wales/layers/geonode:nfi_wales_2020), Forestry Commission, from the Welsh Government's copy | Open Government Licence. **"Contains, or is based on, information supplied by the Forestry Commission. © Crown copyright and database right 2022 Ordnance Survey [100021242]" must be shown**, and is, on the title screen |
 | Measurements of the A487 viaduct                               | Welsh Government, [A487 New Dyfi Bridge environmental statement](https://gov.wales/a487-new-dyfi-bridge-environmental-statement-volume-1), 2017                                                | Figures only. Nothing is copied from it                                                                                                                                     |
 | Grass, bracken and rock along the valleys                      | Poly Haven: [Leafy Grass](https://polyhaven.com/a/leafy_grass), [Brown Mud Leaves 01](https://polyhaven.com/a/brown_mud_leaves_01), [Aerial Rocks 02](https://polyhaven.com/a/aerial_rocks_02) | CC0                                                                                                                                                                         |
-| F-15 model                                                     | ["F-15 Eagle"](https://www.summerengine.com/asset-store/f-15-eagle-b27fdc1f) by kaarosukamikazen, repainted and re-packed                                                                      | Listed as "Free", which the store [defines as CC0](https://docs.summerengine.com/art-system/licensing). It was AI-generated from a reference image whose source isn't given |
+| F-15E model                                                    | ["F-15 Eagle No Textures"](https://sketchfab.com/3d-models/f-15-eagle-no-textures-2ccc179201f844fb97ebeefd15183b64) by [RaduCarstean](https://sketchfab.com/RaduCarstean). Changed: wheels, bomb racks and small parts left out, the nozzles rebuilt, all of it painted and weathered in code, two crew added | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), **credit required**, and shown on the title screen of both runs |
+| F-15 model in `prototype/canyon-run.html`, and nowhere else since Sprint 15 | ["F-15 Eagle"](https://www.summerengine.com/asset-store/f-15-eagle-b27fdc1f) by kaarosukamikazen, repainted and re-packed                                                                      | Listed as "Free", which the store [defines as CC0](https://docs.summerengine.com/art-system/licensing). It was AI-generated from a reference image whose source isn't given |
 | Pilot's voice                                                  | Piper voice trained on the CSTR VCTK Corpus, University of Edinburgh                                                                                                                           | CC BY 4.0, **credit required**                                                                                                                                              |
 | Control's voice                                                | Piper "cori" voice, trained on LibriVox recordings                                                                                                                                             | Public domain                                                                                                                                                               |
 

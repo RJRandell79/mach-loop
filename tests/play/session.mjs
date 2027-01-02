@@ -33,6 +33,11 @@ const { page, errors } = await open(chrome, 'new', { width: 390, height: 844, ph
 await run(page, 1);
 assert.match(await text(page, 'best'), /21,571, HAVOC/);
 step('old score carried over to the title');
+// The model's licence depends on this being shown
+const JET_CREDIT = /F-15E adapted from RaduCarstean’s model, CC BY 4\.0/;
+assert.match(await text(page, 'credit'), JET_CREDIT);
+assert.equal(await shown(page, 'credit'), true);
+step("the aircraft is credited on the canyon's title");
 await page.locator('#scores').tap();
 assert.match(await text(page, 'runs'), /1HAVOCPilot21,571/);
 step('old score on the leaderboard as Pilot');
@@ -156,7 +161,8 @@ await page.waitForFunction(
 await run(page, 1);
 assert.equal(await text(page, 'run-name'), 'Mach Loop');
 assert.match(await text(page, 'credit'), /Contains OS data © Crown copyright/);
-step('switches to the Mach Loop, with its map credit');
+assert.match(await text(page, 'credit'), JET_CREDIT);
+step("switches to the Mach Loop, with its map credit and the aircraft's");
 await page.locator('#ranked').tap();
 await page.locator('#takeoff').tap();
 await page.waitForTimeout(700);

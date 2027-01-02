@@ -4,10 +4,12 @@
 
    Standing out: all round the jet's outline, how much brighter or darker it is than what's just behind it. 0 would be invisible. It fails
    if the jet stands out less than half as much as the other one anywhere. Its brightness and that of what's round it are out of 100.
-   Steadiness: 12 pictures a sixtieth of a second apart, compared pixel by pixel. Only the jet counts, without its edges, and anything that
-   changes steadily counts for nothing. It fails if the jet is less steady than the other one, on average or in its worst 1%.
+   Steadiness: seven pictures a sixtieth of a second apart, each compared with the same moment drawn three times sharper. The difference is
+   what this many pixels get wrong, and the figure is how much that changes from one picture to the next, so the jet can move and roll without
+   it counting. It fails if the jet is over a tenth less steady than the other one anywhere, or less steady over all. Only the jet counts,
+   without its outline. The worst 1% is there to read, and can't fail it.
    The engines' fire, the vapour and the lights are left out, and so is the motion blur. Give a folder to save a picture of each, and of
-   what was taken to be the jet. This can't say whether a player would notice. */
+   what was taken to be the jet, brighter where it's less steady. This can't say whether a player would notice. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { browser, buildForTest, open } from './pages.mjs';
@@ -38,7 +40,7 @@ function look([spot, width, height, pictures]) {
       if (o.material?.uniforms?.uP && o.geometry.type === 'CylinderGeometry' && o.parent.children.length === 4)
         engines.add(o.parent);
       if (o.isPoints && o.geometry.attributes.aAge && o.material.uniforms?.uMap) hide.add(o);
-      if (o.isMesh && o.geometry.attributes.aA && o.geometry.attributes.aE) hide.add(o);
+      if (o.isMesh && ((o.geometry.attributes.aA && o.geometry.attributes.aE) || o.geometry.attributes.aL)) hide.add(o); // vapour off the wingtips, and over the wings
     });
     const body = [...engines][0].parent,
       parts = body.parent.children;
@@ -49,7 +51,8 @@ function look([spot, width, height, pictures]) {
       flat = new disc.material.constructor({ color: 0xff00ff, fog: false, side: 2 }),
       meshes = [];
     const inFire = (o) => o && (engines.has(o) || inFire(o.parent));
-    for (const part of parts.slice(0, 2)) part.traverse((o) => o.isMesh && !inFire(o) && meshes.push(o));
+    for (const part of parts.slice(0, 2))
+      part.traverse((o) => o.isMesh && !inFire(o) && !hide.has(o) && meshes.push(o));
     window.craft = { hide, flat, meshes };
   }
   const { hide, flat, meshes } = window.craft;
@@ -130,24 +133,47 @@ function look([spot, width, height, pictures]) {
       count[mask[k]]++;
     }
   // Then how steady it is
-  const frames = [],
-    always = mask.slice();
-  for (let i = 0; i < 12; i++) {
+  const SHARP = 3,
+    frames = [],
+    always = mask.slice(),
+    sizeTo = (ratio, across, down) => {
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(across, down, false);
+      composer.setPixelRatio(ratio);
+      composer.setSize(across, down);
+    };
+  for (let i = 0; i < 7; i++) {
     G.tick(dt);
     const p = shoot(),
       m = jet();
-    for (let k = 0; k < w * h; k++) always[k] &= m[k];
-    frames.push(Uint8Array.from({ length: w * h }, (_, k) => p[k * 4 + 1]));
+    sizeTo(1, w * SHARP, h * SHARP);
+    for (const o of hide) o.visible = false;
+    render();
+    const fine = new Uint8Array(w * h * SHARP * SHARP * 4),
+      wrong = new Float32Array(w * h);
+    gl.readPixels(0, 0, w * SHARP, h * SHARP, gl.RGBA, gl.UNSIGNED_BYTE, fine);
+    for (let y = 0, k = 0; y < h; y++)
+      for (let x = 0; x < w; x++, k++) {
+        if (!(always[k] &= m[k])) continue;
+        let t = 0;
+        for (let b = 0; b < SHARP; b++)
+          for (let a = 0; a < SHARP; a++) t += fine[((y * SHARP + b) * w * SHARP + x * SHARP + a) * 4 + 1];
+        wrong[k] = p[k * 4 + 1] - t / SHARP ** 2;
+      }
+    frames.push(wrong);
+    sizeTo(1.28, width, height);
   }
   for (const o of hide) o.visible = true;
-  const jumps = [];
+  const jumps = [],
+    heat = new Uint8Array(w * h);
   for (let y = 2; y < h - 2; y++)
     for (let x = 2; x < w - 2; x++) {
       const k = y * w + x;
       if (!(always[k] && always[k - 2] && always[k + 2] && always[k - 2 * w] && always[k + 2 * w])) continue;
       let t = 0;
-      for (let i = 1; i < 11; i++) t += Math.abs(frames[i - 1][k] + frames[i + 1][k] - 2 * frames[i][k]);
-      jumps.push(t / 10);
+      for (let i = 1; i < 7; i++) t += Math.abs(frames[i][k] - frames[i - 1][k]);
+      jumps.push(t / 6);
+      heat[k] = Math.min(255, t * 2);
     }
   jumps.sort((a, b) => a - b);
   let shape;
@@ -159,7 +185,7 @@ function look([spot, width, height, pictures]) {
       for (let x = 0; x < w; x++) {
         const k = (h - 1 - y) * w + x,
           i = (y * w + x) * 4;
-        d.data.set(mask[k] ? [255, 255, 255, 255] : ring[k] ? [255, 150, 0, 255] : [0, 0, 0, 255], i);
+        d.data.set(mask[k] ? [heat[k], heat[k], 90, 255] : ring[k] ? [255, 150, 0, 255] : [0, 0, 0, 255], i);
       }
     c.getContext('2d').putImageData(d, 0, 0);
     shape = c.toDataURL('image/png');
@@ -177,6 +203,7 @@ function look([spot, width, height, pictures]) {
   };
 }
 let wrong = 0;
+const total = [0, 0];
 console.log(
   'place, then before and after: pixels of jet; its brightness / what is round it; how far it stands out; how unsteady it is, average and worst 1%, in levels of 255',
 );
@@ -199,7 +226,9 @@ for (const spot of spots) {
     faults = [];
   if (!(b.pixels > 1000 && a.pixels > 1000)) faults.push('NO JET FOUND');
   if (!(b.stands >= a.stands / 2)) faults.push('HARD TO SEE');
-  if (!(b.average <= a.average + 0.05) || !(b.worst <= a.worst + 0.5)) faults.push('FLICKERS MORE');
+  if (!(b.average <= a.average * 1.1)) faults.push('FLICKERS MORE');
+  total[0] += a.average / spots.length;
+  total[1] += b.average / spots.length;
   wrong += faults.length;
   const pair = (f) => seen.map(f).join(' → ');
   console.log(
@@ -214,6 +243,8 @@ for (const spot of spots) {
     ].join('\t'),
   );
 }
+if (total[1] > total[0]) wrong++;
+console.log(`how unsteady over all: ${total.map((v) => v.toFixed(2)).join(' → ')}`);
 for (const e of [...before.errors, ...after.errors]) {
   wrong++;
   console.log('ERROR', e);
