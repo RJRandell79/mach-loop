@@ -1,6 +1,6 @@
 # Where things stand
 
-2 January 2027. `main` has everything up to pull request #17, [Sprint 12](sprint-12.md), river banks and fields. **[Sprint 13](sprint-13.md), roads cut into the hills, met all four targets on Rob's iPhone and is waiting for his word to merge.**
+2 January 2027. `main` has everything up to pull request #18, [Sprint 13](sprint-13.md), roads cut into the hills. Nothing is waiting to be merged. Next is Sprint 14, the jet.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -27,7 +27,7 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 | [10](sprint-10.md)     | Flights that start sharp, and nothing left to prepare in flight            | #15          | `3040cad` |
 | [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | #16          | `92d753d` |
 | [12](sprint-12.md)     | Real field shades and gravel bars, and banks with an edge                  | #17          | `e9a6466` |
-| [13](sprint-13.md)     | A roads level, smooth and cut into the hills                               | #18          | not yet   |
+| [13](sprint-13.md)     | A roads level, smooth and cut into the hills                               | #18          | see #18   |
 
 ## On Rob's iPhone
 

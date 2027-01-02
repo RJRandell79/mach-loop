@@ -1,6 +1,6 @@
 # Sprint 13: roads cut into the hills
 
-1 January 2027. Branch `sprint-13-roads`, pull request #18. **Flown on Rob's iPhone, where it met all four targets, and he thought it looked good. Waiting for his word to merge.** The control is `main` with Sprint 12 merged, `e9a6466`.
+1 January 2027. Branch `sprint-13-roads`, pull request #18. **Flown on Rob's iPhone, where it met all four targets, and he thought it looked good, and approved merging it.** The control is `main` with Sprint 12 merged, `e9a6466`.
 
 **For the player:** the A470, A487 and A489, which you follow for most of the loop, look built and not painted. They're level and smooth, with a bank above and a slope below.
 
