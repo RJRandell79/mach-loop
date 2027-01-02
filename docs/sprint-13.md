@@ -1,6 +1,6 @@
 # Sprint 13: roads cut into the hills
 
-1 January 2027. Branch `sprint-13-roads`, pull request #18. **Waiting for Rob's iPhone run and his word to merge.** The control is `main` with Sprint 12 merged, `e9a6466`.
+1 January 2027. Branch `sprint-13-roads`, pull request #18. **Flown on Rob's iPhone, where it met all four targets, and he thought it looked good. Waiting for his word to merge.** The control is `main` with Sprint 12 merged, `e9a6466`.
 
 **For the player:** the A470, A487 and A489, which you follow for most of the loop, look built and not painted. They're level and smooth, with a bank above and a slope below.
 
@@ -113,10 +113,32 @@ Software renderer, 61 goes at each place, compared in pairs. The limit was 5%.
 
 The times, flicker and heaviest views were measured before one last small fix, to heights where one A road ends against another. Everything else here was run again after it, and so were the pictures of the junctions.
 
+## On Rob's iPhone
+
+One full ranked Mach Loop run on Auto, sent at 10:07 on 2 January 2027, with the game's code as it is at `eebaf24`. **It meets all four targets.**
+
+| | Target | Sprint 13 | Sprint 12, the day before |
+|---|---|---|---|
+| Time, with the way in | | 3:22 | 3:23 |
+| Speed setting at the end | 1.15× or faster | 1.15× | 1.15× |
+| Average | 57 fps or more | 58.4 | 59.5 |
+| By the minute | | 58.0, 58.4, 59.3 | 59.6, 59.8, 58.8 |
+| Slowest 5% of frames | 23 ms or less | 21.1 ms | 18.1 ms |
+| Frames over 33.4 ms | 0.5% or less | 0%, which was 2 frames | 0%, which was 2 frames |
+| At 1.28× or sharper | 95% or more | 100% | 100% |
+| Changes of sharpness | | 0 | 0 |
+| 99% and 99.9% of frames within | | 26.1 and 31.1 ms | 23.1 and 30.1 ms |
+| Longest frame | | 36 ms | 34 ms |
+| Most time building ahead in one frame | | 3 ms | 3 ms |
+
+- **It was a little slower than Sprint 12's run:** 1.1 fps, and 3 ms on the slowest 5%. Runs of the same build have differed by 1.5 fps and 2 ms, so one run each, on different days, can't say how much of it is the roads.
+- Rob saw no obvious shifting, shimmer or gaps in the roads.
+- The title ran at 51 fps before the flight. It was 28 before Sprint 12's.
+
 ## Not tested
 
-- **On a phone.** Nothing here says how it runs on one.
-- Whether a road can be seen to move as it settles into shape, at 500 to 700 m. Most move by under 1 m, which is about a pixel there.
+- This build and Sprint 12's on the same day, which is what it would take to measure the cost of the roads on a phone.
+- Landscape, and faster than 1.15×.
 
 ## Known gaps
 
