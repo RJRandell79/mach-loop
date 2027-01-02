@@ -1,6 +1,6 @@
 # Where things stand
 
-2 January 2027. `main` has everything up to pull request #18, [Sprint 13](sprint-13.md), roads cut into the hills. Pull request #19, [Sprint 14](sprint-14.md), the jet, met all four targets on Rob's iPhone and is waiting for him to approve it.
+2 January 2027. `main` has everything up to pull request #19, [Sprint 14](sprint-14.md), the jet. Nothing is waiting to be merged. Next is Sprint 15, a new F-15.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
@@ -28,7 +28,7 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 | [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | #16          | `92d753d` |
 | [12](sprint-12.md)     | Real field shades and gravel bars, and banks with an edge                  | #17          | `e9a6466` |
 | [13](sprint-13.md)     | A roads level, smooth and cut into the hills                               | #18          | `13d72b7` |
-| [14](sprint-14.md)     | Engines that follow power, and a title that can lose its frosted glass      | #19          | not yet   |
+| [14](sprint-14.md)     | Engines that follow power, and a title that can lose its frosted glass      | #19          | see #19   |
 
 ## On Rob's iPhone
 
@@ -85,9 +85,8 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 Agreed in outline with Rob on 1 January 2027, each with its own brief first:
 
-1. **Sprint 14, the jet:** built and flown, and waiting for approval. See [its notes](sprint-14.md).
-2. **Sprint 15:** a new F-15 with a clear licence, then its materials. The flames, glow and reflections carry over.
-3. **Sprint 16:** traffic on the A roads, and simple bridges where they cross other rivers.
+1. **Sprint 15:** a new F-15 with a clear licence, then its materials. The flames, glow and reflections carry over.
+2. **Sprint 16:** traffic on the A roads, and simple bridges where they cross other rivers.
 
 Not agreed:
 

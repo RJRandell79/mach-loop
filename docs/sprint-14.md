@@ -1,6 +1,6 @@
 # Sprint 14: the jet
 
-2 January 2027. Branch `sprint-14-jet`, pull request #19. **Flown on Rob's iPhone, where it met all four targets. Not merged yet.** The control is `main` with Sprint 13 merged, `13d72b7`.
+2 January 2027. Branch `sprint-14-jet`, pull request #19. **Flown on Rob's iPhone, where it met all four targets and looked right to him, and he approved merging it.** The control is `main` with Sprint 13 merged, `13d72b7`.
 
 **For the player:** the jet shows what its engines are doing. They're nearly out when you cruise, and light when you climb, turn hard or push the speed up. You can see the back of the aircraft, which a fixed glow used to hide. And if the title is slow, Auto can now do something about it.
 
@@ -111,7 +111,7 @@ The drawing and loading times, draw calls and triangles were measured before the
 
 ## Not tested
 
-- On a phone: the title without its frosted glass, the Canyon Run, the heat check, and anything faster than 1.15×.
+- On a phone: the title without its frosted glass, the Canyon Run's frame rate, the heat check, and anything faster than 1.15×.
 
 ## On Rob's iPhone
 
@@ -134,7 +134,8 @@ One full ranked Mach Loop run on Auto with each build, both on 2 January 2027. S
 - **It isn't slower than Sprint 13.** It was 1.2 fps quicker, but runs of one build have differed by 1.5 fps, so that isn't proof of a gain.
 - **The roads probably aren't why Sprint 13's run was slow.** This build draws the same roads, and ran level with Sprint 12's 59.5 fps and 18.1 ms.
 - **The title averaged 54.9 fps over 5 seconds,** with its slowest 5% at 27.1 ms. That's a little slow. Auto never stepped down there, so the frosted glass stayed on, and this run can't say whether the glass is the cause.
-- Still to hear from Rob: whether the engines light when he works the jet, any flicker as they come and go, and whether the back of the jet is clear in cruise.
+- **By eye,** Rob says the engines clearly light when he turns hard or climbs, there's no obvious flicker, and the back of the jet is clear in cruise.
+- He flew the Canyon Run too, and saw the same changes there. No figures were taken for it.
 
 ## Known gaps
 
