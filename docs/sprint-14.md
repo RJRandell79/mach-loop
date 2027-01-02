@@ -1,6 +1,6 @@
 # Sprint 14: the jet
 
-2 January 2027. Branch `sprint-14-jet`, pull request #19. **Not flown on a phone yet, and not merged.** The control is `main` with Sprint 13 merged, `13d72b7`.
+2 January 2027. Branch `sprint-14-jet`, pull request #19. **Flown on Rob's iPhone, where it met all four targets. Not merged yet.** The control is `main` with Sprint 13 merged, `13d72b7`.
 
 **For the player:** the jet shows what its engines are doing. They're nearly out when you cruise, and light when you climb, turn hard or push the speed up. You can see the back of the aircraft, which a fixed glow used to hide. And if the title is slow, Auto can now do something about it.
 
@@ -69,7 +69,7 @@ Auto eased off on the title, at 19 fps: 1.28× > 1.28×
 
 The second line used to read "Before this, on the title: 1.28× > 1.28×  41 fps". That was the one second that made Auto act, and it was easily taken for an average.
 
-**Whether frosted glass is why the title is slow isn't known yet.** Only the iPhone can show it. Turn on Stats before the run.
+**Whether frosted glass is why the title is slow still isn't known.** On Rob's iPhone the title wasn't slow enough for Auto to step in, so the glass stayed on.
 
 ## The Canyon check
 
@@ -111,24 +111,30 @@ The drawing and loading times, draw calls and triangles were measured before the
 
 ## Not tested
 
-- **Anything on a phone.** See below.
-- The heat check, several runs in a row, and faster than 1.15× on a phone.
+- On a phone: the title without its frosted glass, the Canyon Run, the heat check, and anything faster than 1.15×.
 
-## On Rob's iPhone, still to do
+## On Rob's iPhone
 
-Same day, Low Power Mode off, Stats on, one full ranked Mach Loop run on Auto at 1.15× with each:
+One full ranked Mach Loop run on Auto with each build, both on 2 January 2027. Sprint 13's is the run already in [its notes](sprint-13.md), finished by 10:06. Sprint 14's finished by 12:21, with the game's code as it is at `74215a5`. **It meets all four targets.**
 
-1. `mach-loop-sprint-13.html`
-2. `mach-loop-sprint-14.html`
+| | Target | Sprint 13 | Sprint 14 |
+|---|---|---|---|
+| Time, with the way in | | 3:22 | 3:23 |
+| Speed setting at the end | 1.15× | 1.15× | 1.15× |
+| Average | 57 fps or more | 58.4 | 59.6 |
+| By the minute | | 58.0, 58.4, 59.3 | 59.6, 59.9, 59.5 |
+| Slowest 5% of frames | 23 ms or less | 21.1 ms | 18.1 ms |
+| Frames over 33.4 ms | 0.5% or less | 0%, which was 2 frames | 0%, which was 1 frame |
+| At 1.28× or sharper | 95% or more | 100% | 100% |
+| Changes of sharpness | | 0 | 0 |
+| 99% and 99.9% of frames within | | 26.1 and 31.1 ms | 22.1 and 30.1 ms |
+| Longest frame | | 36 ms | 34 ms |
+| Most time building ahead in one frame | | 3 ms | 2 ms |
 
-| | Target |
-|---|---|
-| Average | 57 fps or more |
-| Slowest 5% of frames | 23 ms or less |
-| Frames over 33.4 ms | 0.5% or less |
-| At 1.28× or sharper | 95% or more |
-
-And by eye: do the engines light when you work the jet, is there any flicker as they come and go, and is the back of the jet clear in cruise?
+- **It isn't slower than Sprint 13.** It was 1.2 fps quicker, but runs of one build have differed by 1.5 fps, so that isn't proof of a gain.
+- **The roads probably aren't why Sprint 13's run was slow.** This build draws the same roads, and ran level with Sprint 12's 59.5 fps and 18.1 ms.
+- **The title averaged 54.9 fps over 5 seconds,** with its slowest 5% at 27.1 ms. That's a little slow. Auto never stepped down there, so the frosted glass stayed on, and this run can't say whether the glass is the cause.
+- Still to hear from Rob: whether the engines light when he works the jet, any flicker as they come and go, and whether the back of the jet is clear in cruise.
 
 ## Known gaps
 
