@@ -1,8 +1,9 @@
-import { flames, glassParts, hinge, interior, jet, nav } from './model.js';
+import { flames, glassParts, hinge, HOT, interior, jet, nav } from './model.js';
 import { jetLight } from './paint.js';
+import { engines, setPower, stepPower } from './power.js';
 import { on } from '../../core/events.ts';
-import { clamp, damp } from '../../core/math.js';
-import { world } from '../../core/mission.ts';
+import { clamp, damp, lerp, smoothstep } from '../../core/math.js';
+import { mission, world } from '../../core/mission.ts';
 import { pose, state } from '../../core/state.js';
 /* What the F-15 does as it flies: position, moving tail and ailerons, burners and lights */
 export function stepAircraft(dt) {
@@ -17,21 +18,29 @@ export function stepAircraft(dt) {
   const sh = world.sunlit(pose.pos.x, pose.pos.y, pose.pos.z);
   jetLight.value.x = damp(jetLight.value.x, 0.36 + 0.64 * sh, 12, dt || 1);
 }
-export function stepBurners() {
-  const pow = clamp(0.55 + state.speed * 0.4 + (state.want - state.speed) * 1.2, 0.3, 1.7);
+/* The flames, the disc and the halo all follow the engines' power. Easy, there's only a dull glow inside the nozzles */
+export function stepBurners(dt) {
+  stepPower(dt, state, mission.flight === 'guided');
+  const { lit } = engines,
+    burning = lit > 0.02,
+    strength = 1.15 * smoothstep(lit, 0, 0.35) * (0.7 + 0.3 * lit),
+    n = 1 + 0.07 * Math.sin(state.t * 61) + 0.05 * Math.sin(state.t * 37 + 1);
   for (const f of flames) {
-    const n = 1 + 0.07 * Math.sin(state.t * 61) + 0.05 * Math.sin(state.t * 37 + 1);
-    f.outer.scale.set(1, 1, 4.6 * pow * n);
-    f.inner.scale.set(1, 1, 3.1 * pow * n);
+    f.outer.scale.z = lerp(1.2, 6.5, lit) * n;
+    f.inner.scale.z = lerp(0.8, 4.5, lit) * n;
     for (const m of [f.outer, f.inner]) {
+      m.visible = burning;
       m.material.uniforms.uT.value = state.t;
-      m.material.uniforms.uP.value = 0.65 + 0.4 * pow;
+      m.material.uniforms.uP.value = strength;
     }
-    f.halo.scale.setScalar((2.7 + 1.3 * pow) * n);
-    f.halo.material.opacity = 0.5 * pow;
+    f.halo.scale.setScalar(lerp(1.3, 2.8, lit) * n);
+    f.halo.material.opacity = lerp(0.05, 0.45, lit);
+    f.disc.material.color.copy(HOT).multiplyScalar(lerp(0.12, 1, lit));
   }
   nav.forEach(([s, k]) => (s.visible = k ? state.t % 1.1 < 0.07 : true));
 }
+// A flight mustn't start with the last one's engines dying down
+on('cut', () => setPower(state, mission.flight === 'guided'));
 on('camera', (m) => {
   interior.visible = m === 'cockpit';
   glassParts.visible = m !== 'cockpit';

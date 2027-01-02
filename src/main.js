@@ -4,6 +4,7 @@ import './input/keys.js';
 import { ghostAt } from './aircraft/f15/ghost.js';
 import { stepAircraft } from './aircraft/f15/index.js';
 import { loadModel } from './aircraft/f15/model.js';
+import { engines } from './aircraft/f15/power.js';
 import { AC } from './audio/index.js';
 import { radio, sound } from './audio/state.js';
 import { setCam } from './cameras/index.js';
@@ -52,6 +53,7 @@ async function start() {
         cam,
         shot,
         gate,
+        engines,
         ghost: ghostAt,
         get world() {
           return world;

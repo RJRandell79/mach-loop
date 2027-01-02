@@ -25,6 +25,8 @@ export const NOZ = [
     [6.5, 0.46, -4.6],
     [-6.5, 0.46, -4.6],
   ];
+/** The disc inside each nozzle, with the engines at full power. */
+export const HOT = new THREE.Color(3.4, 1.5, 0.5);
 const VERTS = 27401,
   PARTS = { body: 104118, lid: 4428, ailP: 459, ailS: 504, stabP: 1569, stabS: 1602 };
 export async function loadModel() {
@@ -253,7 +255,7 @@ export async function loadModel() {
       inner = cone(0.25, true);
     const disc = new THREE.Mesh(
       new THREE.CircleGeometry(0.36, 24).rotateY(Math.PI),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 1.5, 0.5), fog: false, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({ color: HOT, fog: false, side: THREE.DoubleSide }),
     );
     disc.position.z = 0.45;
     g.add(disc);
