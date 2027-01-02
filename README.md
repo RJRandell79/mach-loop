@@ -88,7 +88,7 @@ The title screen offers three settings. **Auto** draws less when frames run late
 npm test                               # scoring, saved scores, real heights, houses, roads, cuttings, bridges and trees, frame timing, and the rules above, in a few seconds
 npx playwright install chromium        # once, before the slower checks
 npm run test:play                      # the canyon: simulated pilots must score exactly as they did in the original
-node tests/play/pictures.mjs           # the canyon: 30 pictures, compared with the original pixel by pixel, all but the engines' fire
+node tests/play/pictures.mjs           # the canyon: 30 pictures, compared with the original pixel by pixel, all but the jet seen from outside
 node tests/play/engines.mjs [out]      # the engines follow power, and nothing glows when they're out. Give a folder to save pictures
 node tests/play/loop.mjs               # the Mach Loop: the autopilot gets round safely, pilots can finish and crash
 node tests/play/ghost.mjs [out]        # the ghost must follow the recorded run. Give a folder to save pictures

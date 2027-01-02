@@ -1,6 +1,7 @@
 /* The new build must look like the original: the same moments, compared pixel by pixel, with the same drawing work.
-   All but the engines, that is. Since Sprint 14 they follow power, so their fire is left out of both pictures: the flames, the disc
-   and glow in each nozzle, and the puffs behind. The jet itself, its reflections, the cockpit and the scenery are all still compared. */
+   All but the jet seen from outside, that is. Since Sprint 15 it's a different aircraft, so both pictures leave out the whole airframe,
+   its canopy, its engines' fire and the puffs behind them, and the vapour off its wingtips, which aren't in quite the same place.
+   The cockpit, the scenery and everything on the screen are all still compared. */
 import fs from 'node:fs';
 import { PNG } from 'pngjs';
 import { browser, buildForTest, open } from './pages.mjs';
@@ -64,17 +65,25 @@ for (const [width, height] of SIZES) {
       const r = G.composer.render.bind(G.composer),
         { scene } = G.composer.passes[0],
         engines = new Set(),
-        puffs = new Set();
+        puffs = new Set(),
+        ribbons = new Set();
       scene.traverse((o) => {
         // An engine is four things on one parent, two of them cones with a power. The vapour has a power too, but it's on the jet itself
         if (o.material?.uniforms?.uP && o.geometry.type === 'CylinderGeometry' && o.parent.children.length === 4)
           engines.add(o.parent);
         if (o.isPoints && o.geometry.attributes.aAge && o.material.uniforms?.uMap) puffs.add(o);
+        if (o.isMesh && o.geometry.attributes.aA && o.geometry.attributes.aE) ribbons.add(o); // the wingtip vapour
       });
       if (engines.size !== 2 || puffs.size !== 1)
         throw new Error(`found ${engines.size} engines and ${puffs.size} lots of puffs to leave out, not 2 and 1`);
+      if (ribbons.size !== 2) throw new Error(`found ${ribbons.size} vapour trails to leave out, not 2`);
+      // The engines are fixed to the airframe. Beside it on the jet are the canopy, left out too, and the cockpit, which stays
+      const body = [...engines][0].parent,
+        parts = body.parent.children;
+      if (parts.length !== 3 || parts[0] !== body) throw new Error('the jet is not put together as expected');
+      const airframe = parts.slice(0, 2);
       G.render = () => {
-        for (const o of [...engines, ...puffs]) o.visible = false;
+        for (const o of [...airframe, ...puffs, ...ribbons]) o.visible = false;
         i.reset();
         r();
       };
