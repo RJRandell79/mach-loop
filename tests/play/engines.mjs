@@ -21,8 +21,8 @@ const check = (ok, what) => {
 };
 const two = (v) => v.toFixed(2);
 
-/** Once round on the autopilot, from just after the start. */
-function round([speed, from, seconds]) {
+/** Once round on the autopilot. Gives the power at the least, 5%, middle, 95% and most, all the way and while the speed was steady. */
+function round(speed) {
   const G = window.__game;
   window.draw ??= G.composer.render;
   G.composer.render = () => {};
@@ -36,14 +36,20 @@ function round([speed, from, seconds]) {
   G.S.speed = speed;
   G.startLine();
   G.emit('cut');
-  const lit = [];
-  for (let i = 0; i < seconds * 60; i++) {
+  const lit = [],
+    steady = [];
+  for (let i = 0, s = 0, last = 0; i < 60 * 420 && s > last - 20000; i++) {
     G.tick(1 / 60);
-    if (i > from * 60) lit.push(G.engines.lit);
+    last = s;
+    s = G.world.route.nearest(G.P.x, G.P.z);
+    lit.push(G.engines.lit);
+    if (Math.abs(G.S.speed - speed) < 0.01) steady.push(G.engines.lit);
   }
   G.world.place = place;
-  lit.sort((a, b) => a - b);
-  return [0, 0.05, 0.5, 0.95, 1].map((q) => lit[Math.round((lit.length - 1) * q)]);
+  return [lit, steady].map((list) => {
+    list.sort((a, b) => a - b);
+    return [0, 0.05, 0.5, 0.95, 1].map((q) => list[Math.round((list.length - 1) * q)]);
+  });
 }
 /** Stop the clock with the slider moved right up, then jump to a new flight. */
 function still() {
@@ -65,7 +71,7 @@ function still() {
   G.tick(1 / 60);
   return { before, paused, hot, cut: G.engines.lit };
 }
-/** How much of the picture the engines light up, in cruise and flat out: draw it with and without them. */
+/** How much of the picture the engines light up beyond the nozzles themselves: draw it with and without them. */
 function shine(speed) {
   const G = window.__game,
     { scene } = G.composer.passes[0],
@@ -96,22 +102,34 @@ function shine(speed) {
     a = take(true),
     b = take(false);
   take(true);
-  let lit = 0,
-    most = 0;
-  for (let i = 0; i < a.length; i += 4) {
-    const d = Math.max(a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]);
-    if (d > 8) lit++;
-    most = Math.max(most, d);
-  }
-  return { share: (lit / (c.width * c.height)) * 100, most };
+  // Each nozzle is 0.4 m from its middle to its rim
+  const camera = scene.children.find((o) => o.isCamera),
+    holes = [...fires]
+      .filter((f) => !f.isPoints)
+      .map((f) => {
+        const at = f.getWorldPosition(G.P.clone()),
+          away = at.distanceTo(camera.position),
+          size = (0.8 / away / Math.tan((camera.fov * Math.PI) / 360)) * (c.height / 2);
+        at.project(camera);
+        return [((at.x + 1) / 2) * c.width, ((1 - at.y) / 2) * c.height, size];
+      });
+  let inside = 0,
+    beyond = 0;
+  for (let y = 0, i = 0; y < c.height; y++)
+    for (let x = 0; x < c.width; x++, i += 4) {
+      if (Math.max(a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]) <= 8) continue;
+      if (holes.some(([u, v, r]) => Math.hypot(x - u, y - v) < r)) inside++;
+      else beyond++;
+    }
+  return [inside, beyond].map((n) => (n / (c.width * c.height)) * 100);
 }
 const { page, errors } = await open(chrome, 'new', { ...size, run: 'mach-loop' });
 if (await page.evaluate(() => !!window.__game.engines)) {
-  const [, easyLow, easy, easyHigh] = await page.evaluate(round, [1, 2, 20]);
-  check(easyHigh < 0.05, `in over the sea at 1.0×: ${two(easyLow)} to ${two(easyHigh)}, usually ${two(easy)}`);
-  const lap = await page.evaluate(round, [1.15, 2, 420]);
+  const [, calm] = await page.evaluate(round, 1),
+    [lap] = await page.evaluate(round, 1.15);
+  check(calm[4] < 0.05, `at a steady 1.0× anywhere round the loop: ${two(calm[4])} at most, usually ${two(calm[2])}`);
   check(
-    lap[1] > 0.15 && lap[1] < 0.3 && lap[3] > 0.4 && lap[3] < 0.7,
+    lap[1] > 0.15 && lap[1] < 0.3 && lap[3] > 0.45 && lap[3] < 0.7,
     `a lap on the autopilot at 1.15×: mostly ${two(lap[1])} to ${two(lap[3])}, ${two(lap[0])} at least and ${two(lap[4])} at most`,
   );
   const hard = await page.evaluate(
@@ -141,11 +159,11 @@ if (await page.evaluate(() => !!window.__game.engines)) {
   const s = await page.evaluate(still);
   check(s.paused === s.before && s.before > 0.1, `paused, nothing moves: ${two(s.before)} before and after`);
   check(s.hot > 0.95 && s.cut < 0.05, `a new flight starts afresh: ${two(s.hot)}, then ${two(s.cut)}`);
-  const out1 = await page.evaluate(shine, 1),
-    full = await page.evaluate(shine, 2);
+  const [calmIn, calmOut] = await page.evaluate(shine, 1),
+    [, fullOut] = await page.evaluate(shine, 2);
   check(
-    out1.share < 0.1 && full.share > out1.share * 10,
-    `the engines light ${out1.share.toFixed(3)}% of the picture in cruise, and ${full.share.toFixed(2)}% flat out`,
+    calmIn > 0.05 && calmOut < 0.01 && fullOut > 2,
+    `in cruise the nozzles glow but nothing round or behind them does: ${calmOut.toFixed(3)}% of the picture, and ${fullOut.toFixed(2)}% flat out`,
   );
 }
 await page.close();

@@ -4,7 +4,8 @@
 
    The other one must already be built with "vite build --mode test". The first place is the comparison view, the river approach to
    Machynlleth, as places.mjs has it. Give a folder to save a picture of each. Times come from a software renderer: compare them with
-   each other, never with a phone. TURNS sets how many goes each version has at each place, 9 unless given. */
+   each other, never with a phone. TURNS sets how many goes each version has at each place, 9 unless given. SPEED sets the slider, 1
+   unless given: the engines burn more the faster it's asked to go. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { browser, buildForTest, open } from './pages.mjs';
@@ -21,7 +22,7 @@ const chrome = await browser(),
   after = await open(chrome, 'new', size);
 
 /** Fly on autopilot to a place, and stop there. */
-function go([spot, width, height]) {
+function go([spot, width, height, speed]) {
   const G = window.__game,
     dt = 1 / 60;
   let s = 5;
@@ -33,6 +34,8 @@ function go([spot, width, height]) {
   G.setManual(false, true);
   const gate = G.world.gates.find((g) => g.name === 'Machynlleth');
   G.S.t = 0;
+  G.setSpeed(speed);
+  G.S.speed = speed;
   G.startLine(spot === 'view' ? gate.s - 3980 - 1500 : +spot);
   G.emit('cut');
   G.setCam('chase');
@@ -73,7 +76,7 @@ for (const spot of spots) {
     ['before', before],
     ['after', after],
   ]) {
-    const { picture, ...info } = await page.evaluate(go, [spot, size.width, size.height]);
+    const { picture, ...info } = await page.evaluate(go, [spot, size.width, size.height, +(process.env.SPEED || 1)]);
     if (out) fs.writeFileSync(`${out}/${spot}-${name}.png`, Buffer.from(picture.split(',')[1], 'base64'));
     seen.push(info);
   }
