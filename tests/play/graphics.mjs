@@ -44,6 +44,17 @@ const pressed = () =>
 assert.equal(await pressed(), 'auto');
 assert.equal(await page.locator('#stats').isVisible(), false);
 step('starts on Auto, with nothing extra on screen');
+/** Everything with frosted glass behind it, whether or not it's showing. Safari redoes it on every frame. */
+const frosted = () =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('body *')]
+      .filter((e) => getComputedStyle(e).backdropFilter !== 'none')
+      .map((e) => e.id || e.dataset.graphics || e.className),
+  );
+const some = await frosted();
+assert.ok(some.includes('demo') && some.includes('card'));
+for (const solid of ['ranked', 'takeoff']) assert.ok(!some.includes(solid), `${solid} is solid, so frost does nothing`);
+step(`frosted glass behind ${some.length} things, and not the solid buttons`);
 const auto = await size();
 assert.equal(auto, Math.floor(390 * 1.28));
 await page.locator('[data-graphics="performance"]').tap();
@@ -51,6 +62,7 @@ assert.equal(await pressed(), 'performance');
 assert.equal(await saved('graphics'), 'performance');
 assert.ok((await size()) < auto);
 assert.equal(await page.evaluate(() => document.body.classList.contains('no-frost')), true);
+assert.deepEqual(await frosted(), []);
 step(`Performance draws less: ${await size()} px across instead of ${auto}`);
 await page.locator('[data-graphics="quality"]').tap();
 assert.equal(await size(), 390 * 1.6);
@@ -75,12 +87,17 @@ const look = () =>
       const { info } = window.__game.renderer,
         scene = window.__game.composer.passes[0].scene;
       let sun;
-      scene.traverse((o) => o.isDirectionalLight && (sun = o));
+      const mirrors = new Set();
+      scene.traverse((o) => {
+        if (o.isDirectionalLight) sun = o;
+        if (o.material?.envMap) mirrors.add(o.material.envMap.uuid);
+      });
       return {
         ...info.memory,
         programs: info.programs.length,
         sun: sun.color.getHexString(),
         air: scene.fog.isFogExp2 ? 'even' : 'layered',
+        mirrors: [...mirrors].join(' and '),
       };
     }),
   go = async (id) => {
@@ -113,7 +130,10 @@ for (const l of seen.canyon) assert.equal(l.air, 'even');
 for (const l of seen['mach-loop']) assert.equal(l.air, 'layered');
 assert.equal(seen.canyon[0].sun, 'ffae66');
 assert.notEqual(seen['mach-loop'][0].sun, 'ffae66');
-step('each run keeps its own light and air, and four round trips leave nothing behind');
+for (const id in seen) assert.equal(new Set(seen[id].map((l) => l.mirrors)).size, 1);
+assert.ok(!(seen.canyon[0].mirrors + seen['mach-loop'][0].mirrors).includes(' and '));
+assert.notEqual(seen.canyon[0].mirrors, seen['mach-loop'][0].mirrors);
+step('each run keeps its own light, air and reflections, and four round trips leave nothing behind');
 // Everything must be ready before the flight. A phone stops for a moment to prepare a shader the first time it's needed
 const prepared = await page.evaluate(() => {
   const G = window.__game,
@@ -140,6 +160,43 @@ await chrome.close();
 const ghost = JSON.stringify(
   JSON.parse(fs.readFileSync(new URL('../unit/runs/run-a.json', import.meta.url), 'utf8')).run,
 );
+/** The jet by itself, at the start of the course and lit as it is there: the average colour of each part of the picture. */
+function jetAlone() {
+  const G = window.__game,
+    { scene, camera } = G.composer.passes[0],
+    draw = G.composer.render;
+  G.composer.render = () => {};
+  G.setCam('chase');
+  G.startLine();
+  G.S.t = 0; // the lights and the engines flicker by this
+  G.emit('cut');
+  for (let i = 0; i < 90; i++) G.tick(1 / 60);
+  G.composer.render = draw;
+  let body;
+  scene.traverse((o) => (body ??= o.castShadow && o.material?.envMap ? o : null));
+  let jet = body;
+  while (jet.parent !== scene) jet = jet.parent;
+  const was = scene.children.map((o) => o.visible),
+    placed = [jet.position, jet.quaternion, camera.position, camera.quaternion],
+    before = placed.map((v) => v.clone());
+  for (const o of scene.children) o.visible = Boolean(o === jet || o.isCamera || o.isLight);
+  jet.position.set(0, 0, 0);
+  jet.quaternion.identity();
+  camera.position.set(9, 7, -20);
+  camera.lookAt(0, 0, 0);
+  G.composer.passes[1].enabled = false;
+  G.composer.render();
+  const c = document.createElement('canvas'),
+    q = c.getContext('2d');
+  [c.width, c.height] = [16, 28];
+  q.drawImage(G.renderer.domElement, 0, 0, 16, 28);
+  G.composer.passes[1].enabled = true;
+  scene.children.forEach((o, i) => (o.visible = was[i]));
+  placed.forEach((v, i) => v.copy(before[i]));
+  G.setCam('flyby');
+  return [...q.getImageData(0, 0, 16, 28).data];
+}
+const jets = { canyon: [], 'mach-loop': [] };
 for (const [first, second] of [
   ['mach-loop', 'canyon'],
   ['canyon', 'mach-loop'],
@@ -166,6 +223,7 @@ for (const [first, second] of [
       );
       await page.evaluate(() => window.__game.tick(1 / 60));
     }
+    jets[id].push(await page.evaluate(jetAlone));
     const late = await page.evaluate((last) => {
       const G = window.__game,
         { S, run } = G,
@@ -228,5 +286,64 @@ for (const [first, second] of [
   assert.deepEqual(wrong, []);
   await own.close();
 }
+for (const id in jets) {
+  const [a, b] = jets[id],
+    apart = a.reduce((most, v, i) => Math.max(most, Math.abs(v - b[i])), 0);
+  // One shade is rounding
+  assert.ok(apart <= 1, `the jet in the ${id} looks ${apart} shades different, depending on which course came first`);
+}
 step('and so are the ones for the marker squares, the ghost, the cockpit and a crash, on both courses');
+// The summary of a run says how the title before it went, on average. This needs the game's own loop, so drawing is swapped for a wait:
+// long on the title, as if its frosted glass were slow, and short in flight
+{
+  const own = await browser(),
+    { page, errors: wrong } = await open(own, 'new', {
+      run: 'mach-loop',
+      width: 390,
+      height: 844,
+      phone: true,
+      density: 3,
+      saved: { 'mach-loop/stats': 'on' },
+    }),
+    take = (ms) =>
+      page.evaluate((t) => {
+        window.__game.composer.render = () => {
+          const from = performance.now();
+          while (performance.now() - from < t);
+        };
+      }, ms),
+    frost = () =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll('body *')].filter((e) => getComputedStyle(e).backdropFilter !== 'none').length,
+      ),
+    summary = async (seconds) => {
+      await page.waitForTimeout(seconds * 1000);
+      await page.locator('#play').tap();
+      await page.waitForTimeout(700);
+      const all = await page.locator('#stats').textContent();
+      await page.locator('#play').tap();
+      return all;
+    },
+    title = /^On the title for (\d+:\d\d): ([\d.]+) fps, slowest 5% ([\d.]+) ms$/m;
+  await take(50);
+  await page.evaluate(() => window.__game.startLoop());
+  assert.ok((await frost()) > 5);
+  await page.waitForTimeout(5000);
+  assert.equal(await frost(), 0);
+  step('a slow title loses all its frosted glass');
+  await take(1);
+  await page.locator('#demo').tap();
+  const first = await summary(3);
+  assert.ok((await frost()) > 5, 'the flight has its glass back');
+  assert.match(first, title);
+  const [line, time, fps, slow] = first.match(title);
+  assert.ok(+time.split(':')[1] >= 4 && +fps > 10 && +fps < 21 && +slow >= 50, line);
+  assert.match(first, /^Auto eased off on the title, at 1\d fps: 1\.28× > /m);
+  assert.ok(+first.match(/^This flight .* ([\d.]+) fps$/m)[1] > +fps * 1.3, 'the title is kept out of the flight');
+  assert.ok((await summary(3)).includes(line), 'and the flight out of the title');
+  assert.deepEqual(wrong, []);
+  await own.close();
+  step(`the run summary says how the title went: "${line}"`);
+}
 console.log('Graphics settings work');

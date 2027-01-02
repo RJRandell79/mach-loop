@@ -14,6 +14,7 @@ let shown = asked || load('stats') === 'on',
   recent = new RecentFrames(),
   work = new RecentFrames(),
   flight = new FlightFrames(),
+  title = new FlightFrames(), // what came before the flight, which has frosted glass to draw as well
   over = false,
   wait = 0,
   // What the last frame did. The time since it began is only known once the next one starts
@@ -43,6 +44,9 @@ const fresh = () => {
 on('restarted', fresh);
 on('mission', fresh);
 on('run:finish', () => (over = true));
+on('covered', (where) => {
+  if (where === 'title') title = new FlightFrames();
+});
 // A jump to somewhere new builds everything there at once, behind a fade. That isn't a stutter
 on('cut', () => (jumped = 3));
 byId('stats-on').onclick = () => showStats(!shown);
@@ -77,12 +81,15 @@ export function closeFrame(rt, spent, building, counts = true) {
     recent.push(rt * 1000);
     work.push(spent);
   }
-  if (counts && state.playing && state.flying && !over && !jumped) flight.push(rt * 1000, g.scale, g.look, did, where);
+  const fair = counts && state.playing && !jumped;
+  if (fair && !state.flying) title.push(rt * 1000, g.scale);
+  if (fair && state.flying && !over) flight.push(rt * 1000, g.scale, g.look, did, where);
   if ((wait -= rt) > 0) return;
   wait = 0.25;
   const now = recent.read(),
     { calls, triangles } = renderer.info.render,
-    all = flight.read();
+    all = flight.read(),
+    waited = title.read();
   const lines = [
     `${now.fps.toFixed(0)} fps   ${ms(now.typical)}, slowest 5% ${ms(now.slow)}`,
     `${g.width} × ${g.height}   ${g.scale.toFixed(2)}× scale`,
@@ -100,10 +107,17 @@ export function closeFrame(rt, spent, building, counts = true) {
       `99% within ${ms(all.worst[0])}, 99.9% within ${ms(all.worst[1])}`,
       `Worst ${all.worst[2].toFixed(0)} ms   over 33: ${all.over[0]}, 50: ${all.over[1]}, 100: ${all.over[2]}`,
       `Building ahead: 99.9% within ${ms(all.building[0])}, most ${ms(all.building[1])}`,
-      // Auto may have drawn less behind the title or the results. The flight doesn't start from there, but it's worth knowing
+      // How the last title ran, all the time it was up
+      ...(waited
+        ? [
+            `On the title for ${formatClock(waited.seconds)}: ${waited.fps.toFixed(1)} fps, slowest 5% ${ms(waited.slow)}`,
+          ]
+        : []),
+      // Auto may have drawn less behind the title or the results. The flight doesn't start from there, but it's worth knowing. The
+      // frame rate is the one second that made it act, not an average
       ...(g.before
         ? [
-            `Before this, on the ${g.before.where}: ${g.before.from.toFixed(2)}× > ${g.before.to.toFixed(2)}×  ${g.before.fps.toFixed(0)} fps`,
+            `Auto eased off on the ${g.before.where}, at ${g.before.fps.toFixed(0)} fps: ${g.before.from.toFixed(2)}× > ${g.before.to.toFixed(2)}×`,
           ]
         : []),
       ...(all.shaders ? [`Shaders prepared in flight: ${all.shaders}`] : []),

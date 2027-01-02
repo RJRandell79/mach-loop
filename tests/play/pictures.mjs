@@ -1,4 +1,6 @@
-/* The new build must look like the original: the same moments, compared pixel by pixel, with the same drawing work */
+/* The new build must look like the original: the same moments, compared pixel by pixel, with the same drawing work.
+   All but the engines, that is. Since Sprint 14 they follow power, so their fire is left out of both pictures: the flames, the disc
+   and glow in each nozzle, and the puffs behind. The jet itself, its reflections, the cockpit and the scenery are all still compared. */
 import fs from 'node:fs';
 import { PNG } from 'pngjs';
 import { browser, buildForTest, open } from './pages.mjs';
@@ -59,8 +61,20 @@ for (const [width, height] of SIZES) {
       const G = window.__game,
         i = G.renderer.info;
       i.autoReset = false;
-      const r = G.composer.render.bind(G.composer);
+      const r = G.composer.render.bind(G.composer),
+        { scene } = G.composer.passes[0],
+        engines = new Set(),
+        puffs = new Set();
+      scene.traverse((o) => {
+        // An engine is four things on one parent, two of them cones with a power. The vapour has a power too, but it's on the jet itself
+        if (o.material?.uniforms?.uP && o.geometry.type === 'CylinderGeometry' && o.parent.children.length === 4)
+          engines.add(o.parent);
+        if (o.isPoints && o.geometry.attributes.aAge && o.material.uniforms?.uMap) puffs.add(o);
+      });
+      if (engines.size !== 2 || puffs.size !== 1)
+        throw new Error(`found ${engines.size} engines and ${puffs.size} lots of puffs to leave out, not 2 and 1`);
       G.render = () => {
+        for (const o of [...engines, ...puffs]) o.visible = false;
         i.reset();
         r();
       };

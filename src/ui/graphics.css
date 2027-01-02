@@ -33,9 +33,12 @@
     line-height: 1.35;
   }
 }
-/* Frosted glass has to be redone over every new frame, so it goes when frames are short of time */
+/* Frosted glass has to be redone over every new frame, so it goes when frames are short of time. Anything frosted must be listed
+   here, with a more solid background to keep it readable. tests/play/graphics.mjs checks that nothing is missed */
 .no-frost .panel,
-.no-frost #radio {
+.no-frost #radio,
+.no-frost #card,
+.no-frost .pick button {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -44,6 +47,15 @@
 }
 .no-frost.racing .panel {
   background: rgba(34, 20, 30, 0.46);
+}
+.no-frost .pick button {
+  background: rgba(34, 20, 30, 0.72);
+}
+.no-frost .pick .tune button[aria-pressed='true'] {
+  background: linear-gradient(rgba(255, 180, 105, 0.3), rgba(255, 180, 105, 0.3)), rgba(34, 20, 30, 0.5);
+}
+.no-frost #card {
+  background: rgba(34, 20, 30, 0.94);
 }
 /* Graphics settings, on the title */
 .tune {

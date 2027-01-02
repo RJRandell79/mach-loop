@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { NOZ, TIP } from '../aircraft/f15/model.js';
+import { engines } from '../aircraft/f15/power.js';
 import { on } from '../core/events.ts';
-import { clamp, Vector3 } from '../core/math.js';
+import { clamp, smoothstep, Vector3 } from '../core/math.js';
 import { _a, _b, _s } from '../core/scratch.js';
 import { scene } from '../core/stage.js';
 import { BASE, pose, state } from '../core/state.js';
@@ -10,11 +11,11 @@ import { sheetU } from './spray.js';
 /* ───────────────────────── Trails and dust ─────────────────────────── */
 const N_P = 360,
   pPos = new Float32Array(N_P * 3),
-  pAge = new Float32Array(N_P * 2).fill(9),
+  pAge = new Float32Array(N_P * 3).fill(9), // how far through its life, how big, and how bright it was made
   pVel = Array.from({ length: N_P }, () => new Vector3());
 const puffGeo = new THREE.BufferGeometry();
 puffGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-puffGeo.setAttribute('aAge', new THREE.BufferAttribute(pAge, 2));
+puffGeo.setAttribute('aAge', new THREE.BufferAttribute(pAge, 3));
 const puffs = new THREE.Points(
   puffGeo,
   new THREE.ShaderMaterial({
@@ -22,7 +23,7 @@ const puffs = new THREE.Points(
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     uniforms: { uMap: { value: glowTex }, uH: { value: 800 } },
-    vertexShader: `attribute vec2 aAge; varying float vA; varying float vR; uniform float uH; void main(){ vec4 m=modelViewMatrix*vec4(position,1.); float d=-m.z; vA=clamp(aAge.x,0.,1.); vR=smoothstep(9.,28.,d)*step(aAge.x,1.); gl_Position=projectionMatrix*m; gl_PointSize=min(uH*(.6+vA*2.2)*aAge.y/max(d,1.),uH*.09); }`,
+    vertexShader: `attribute vec3 aAge; varying float vA; varying float vR; uniform float uH; void main(){ vec4 m=modelViewMatrix*vec4(position,1.); float d=-m.z; vA=clamp(aAge.x,0.,1.); vR=smoothstep(9.,28.,d)*step(aAge.x,1.)*aAge.z; gl_Position=vR>0. ? projectionMatrix*m : vec4(2.,2.,2.,1.); gl_PointSize=min(uH*(.6+vA*2.2)*aAge.y/max(d,1.),uH*.09); }`,
     fragmentShader: `uniform sampler2D uMap; varying float vA,vR; void main(){ float a=texture2D(uMap,gl_PointCoord).a*pow(clamp(1.-vA,0.,1.),1.8)*vR; if(a<.004) discard; vec3 c=mix(vec3(1.6,.75,.3),vec3(.32,.22,.42),smoothstep(0.,.45,vA)); gl_FragColor=vec4(c,a*.26); }`,
   }),
 );
@@ -74,14 +75,16 @@ export function stepTrails(dt) {
   const v = BASE * state.speed;
   // Exhaust puffs, spaced evenly along the path whatever the frame rate
   for (let i = 0; i < N_P; i++) {
-    if (pAge[i * 2] > 1) continue;
-    pAge[i * 2] += dt / (0.36 + 0.12 / state.speed);
+    if (pAge[i * 3] > 1) continue;
+    pAge[i * 3] += dt / (0.36 + 0.12 / state.speed);
     pPos[i * 3] += pVel[i].x * dt;
     pPos[i * 3 + 1] += pVel[i].y * dt;
     pPos[i * 3 + 2] += pVel[i].z * dt;
   }
   emitGap += v * dt;
-  const gap = 1.3 * Math.max(1, state.speed);
+  // None while the engines are easy. Each keeps the brightness it was made with, so a burst stays where it happened
+  const gap = 1.3 * Math.max(1, state.speed),
+    bright = smoothstep(engines.lit, 0.05, 1);
   while (emitGap > gap) {
     emitGap -= gap;
     for (const n of NOZ) {
@@ -92,8 +95,9 @@ export function stepTrails(dt) {
       pPos[i * 3] = _a.x;
       pPos[i * 3 + 1] = _a.y;
       pPos[i * 3 + 2] = _a.z;
-      pAge[i * 2] = (emitGap / v) * 2;
-      pAge[i * 2 + 1] = 0.8 + Math.random() * 0.5;
+      pAge[i * 3] = (emitGap / v) * 2;
+      pAge[i * 3 + 1] = 0.8 + Math.random() * 0.5;
+      pAge[i * 3 + 2] = bright;
       pVel[i]
         .copy(pose.fwd)
         .multiplyScalar(v * 0.12)
@@ -145,7 +149,7 @@ export function stepTrails(dt) {
 
 for (const e of ['cut', 'crash'])
   on(e, () => {
-    for (let i = 0; i < N_P; i++) pAge[i * 2] = 2;
+    for (let i = 0; i < N_P; i++) pAge[i * 3] = 2;
     puffGeo.attributes.aAge.needsUpdate = true;
     for (const w of vapour) {
       w.seeded = false;

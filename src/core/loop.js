@@ -34,7 +34,7 @@ export function tick(rt) {
   }
   stepDemo(dt);
   stepRadio(dt);
-  stepBurners();
+  stepBurners(dt);
   world.animate();
   stepEffects(dt);
   stepCamera(dt, rt);

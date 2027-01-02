@@ -1,12 +1,12 @@
 # Where things stand
 
-2 January 2027. `main` has everything up to pull request #18, [Sprint 13](sprint-13.md), roads cut into the hills. Nothing is waiting to be merged. Next is Sprint 14, the jet.
+2 January 2027. `main` has everything up to pull request #19, [Sprint 14](sprint-14.md), the jet. Nothing is waiting to be merged. Next is Sprint 15, a new F-15.
 
 Start here, then read the notes for the latest sprint. Update this page whenever a sprint is merged.
 
 ## The game
 
-Two courses, both in an F-15, in one build: the **Canyon Run**, which still plays and looks exactly as the original did, and the **Mach Loop**, free flight over real mid-Wales with 22 markers and a target of 3:30. "Mach Loop" is a working title. The single-file build is 9.2 MB.
+Two courses, both in an F-15, in one build: the **Canyon Run**, which still plays exactly as the original did and looks the same in everything but the engines, and the **Mach Loop**, free flight over real mid-Wales with 22 markers and a target of 3:30. "Mach Loop" is a working title. The single-file build is 9.2 MB.
 
 ## Sprints
 
@@ -27,24 +27,25 @@ Two courses, both in an F-15, in one build: the **Canyon Run**, which still play
 | [10](sprint-10.md)     | Flights that start sharp, and nothing left to prepare in flight            | #15          | `3040cad` |
 | [11](sprint-11.md)     | Real clearings, heights and kinds of tree, and wooded hillsides far off    | #16          | `92d753d` |
 | [12](sprint-12.md)     | Real field shades and gravel bars, and banks with an edge                  | #17          | `e9a6466` |
-| [13](sprint-13.md)     | A roads level, smooth and cut into the hills                               | #18          | see #18   |
+| [13](sprint-13.md)     | A roads level, smooth and cut into the hills                               | #18          | `13d72b7` |
+| [14](sprint-14.md)     | Engines that follow power, and a title that can lose its frosted glass      | #19          | see #19   |
 
 ## On Rob's iPhone
 
 Targets for a full ranked Mach Loop run on Auto, flown beside the last version on the same day at a similar speed. Runs differ by about 1.5 fps.
 
-|                      | Target         | Sprint 13, 1.15× | Sprint 12, 1.15× | Sprint 11, 1.05× | Sprint 10, first run, 1.15× | Sprint 10, second run, 1.15× | Sprint 9, second run, 1.25× | Sprint 6, finishing at 2.0× |
-| -------------------- | -------------- | ---------------- | ---------------- | ---------------- | --------------------------- | ---------------------------- | --------------------------- | --------------------------- |
-| Average              | 57 fps or more | 58.4             | 59.5             | 59.3             | 59.5                        | 59.4                         | 59.3                        | 59.2                        |
-| Slowest 5% of frames | 23 ms or less  | 21.1 ms          | 18.1 ms          | 18.1 ms          | 18.1 ms                     | 18.1 ms                      | 19.1 ms                     | 19.1 ms                     |
-| Frames over 33.4 ms  | 0.5% or less   | 2 frames         | 2 frames         | 0.1%             | 1 frame                     | 0.1%                         | 0.1%                        | 0.1%                        |
-| At 1.28× or sharper  | 95% or more    | 100%             | 100%             | 100%             | 100%                        | 100%                         | 96.0%                       | 100%                        |
+|                      | Target         | Sprint 14, 1.15× | Sprint 13, 1.15× | Sprint 12, 1.15× | Sprint 11, 1.05× | Sprint 10, first run, 1.15× | Sprint 10, second run, 1.15× | Sprint 9, second run, 1.25× | Sprint 6, finishing at 2.0× |
+| -------------------- | -------------- | ---------------- | ---------------- | ---------------- | ---------------- | --------------------------- | ---------------------------- | --------------------------- | --------------------------- |
+| Average              | 57 fps or more | 59.6             | 58.4             | 59.5             | 59.3             | 59.5                        | 59.4                         | 59.3                        | 59.2                        |
+| Slowest 5% of frames | 23 ms or less  | 18.1 ms          | 21.1 ms          | 18.1 ms          | 18.1 ms          | 18.1 ms                     | 18.1 ms                      | 19.1 ms                     | 19.1 ms                     |
+| Frames over 33.4 ms  | 0.5% or less   | 1 frame          | 2 frames         | 2 frames         | 0.1%             | 1 frame                     | 0.1%                         | 0.1%                        | 0.1%                        |
+| At 1.28× or sharper  | 95% or more    | 100%             | 100%             | 100%             | 100%             | 100%                        | 100%                         | 96.0%                       | 100%                        |
 
 Turn Low Power Mode off first. It holds the phone to 30 fps, and the summary then says "held to 30 fps". Sprint 12's first run was lost to it.
 
 In #12's run the longest frame was 34 ms, and building the world ahead never took more than 2 ms. So predictive streaming and Web Workers have no case for now.
 
-The heaviest place is near Corris: about 561k triangles, and 239 draw calls at most round the loop. Before Sprint 11 it was 670k and 257, in the forest near Esgairgeiliog, and the iPhone held its targets there too. Treat those older figures as the ceiling. The ground's shader uses 14 of the 16 textures an iPhone allows.
+The heaviest place is near Corris: about 561k triangles, and 239 draw calls at most round the loop, with the engines lit. Before Sprint 11 it was 670k and 257, in the forest near Esgairgeiliog, and the iPhone held its targets there too. Treat those older figures as the ceiling. The ground's shader uses 14 of the 16 textures an iPhone allows.
 
 ### Heat check, waiting for Rob
 
@@ -59,17 +60,17 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 - `height.bin` and `groundAt`. Height, crashes and scores depend on them. Near the A roads what's drawn is a few metres different, which is `drawnAt`.
 - Scoring, controls, camera feel, storage keys and saved scores.
-- The Canyon Run, pixel for pixel. `tests/play/pictures.mjs` checks it.
+- The Canyon Run, pixel for pixel, all but the engines' fire. `tests/play/pictures.mjs` checks it, leaving that out.
 - The evening light at Corris. If the marker there ever needs help, change the marker, not the light.
 - The branch `control-sprint-3`, held as the first benchmark. Don't commit to it.
 
 ## Known gaps
 
 - Sprint 10's second run had one frame of 65 ms, 390 m before Minllyn, and nobody knows why. It didn't come back in Sprint 11's run.
-- Just after the finish, Sprint 11's run read 42 fps for a moment and Auto turned the motion blur off. It isn't part of the scored run. The frosted panels coming back are the likeliest cause, not proven.
+- Just after the finish, Sprint 11's run read 42 fps for a moment and Auto turned the motion blur off. It isn't part of the scored run. The frosted panels coming back are the likeliest cause, not proven. Since Sprint 14 Auto can take the frost off the results card too.
 - Nothing since Sprint 9 has been flown faster than 1.15×.
-- The title's frame rate comes and goes: 41 fps before Sprint 10's run, 28 before Sprint 12's and 51 before Sprint 13's. It hasn't affected a flight.
-- Sprint 13's run was 1.1 fps slower than Sprint 12's, and its slowest 5% of frames took 21.1 ms, from 18.1. That's near what one build varies by, so it isn't known how much is the roads. There's 1.9 ms left before the target is missed, so **start Sprint 14 by flying both on the same day**.
+- The title is sometimes slow. The 41, 28 and 51 fps read before Sprint 10's, 12's and 13's runs were each one second's reading, when Auto first gave way, not an average. Since Sprint 14 the summary gives the title's own average, and Auto can take off all the frosted glass, which is the likeliest cause. Sprint 14's title averaged 54.9 fps over 5 seconds, too good for Auto to step in, so the cause still isn't proven. It hasn't affected a flight.
+- Sprint 13's run was 1.1 fps slower than Sprint 12's. Sprint 14's, with the same roads and on the same day, was back to 59.6 fps and 18.1 ms. So the roads probably aren't the reason, and there's 4.9 ms left on the slowest 5% of frames.
 - Not tested on a phone: Sprint 7 at 2.0×, where the dashes on the roads may seem to crawl. Landscape, several runs in a row, and any phone but Rob's have never been tested.
 - Two to four small shadow shaders for the canyon's scenery are still prepared in flight there. See [Sprint 10](sprint-10.md).
 - Apart from the two bridges at Machynlleth, roads cross rivers flat, on the water.
@@ -84,9 +85,8 @@ Rob noticed the phone had warmed up by the end of one run. That run didn't slow 
 
 Agreed in outline with Rob on 1 January 2027, each with its own brief first:
 
-1. **Sprint 14, the jet:** a smaller engine glow, flames that change with power, and reflections of the right course. These apply to the Canyon Run too, so its pixel check needs a new baseline for the jet alone. Look into the slow title as well.
-2. **Sprint 15:** a new F-15 with a clear licence, then its materials.
-3. **Sprint 16:** traffic on the A roads, and simple bridges where they cross other rivers.
+1. **Sprint 15:** a new F-15 with a clear licence, then its materials. The flames, glow and reflections carry over.
+2. **Sprint 16:** traffic on the A roads, and simple bridges where they cross other rivers.
 
 Not agreed:
 

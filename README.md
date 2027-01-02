@@ -28,7 +28,7 @@ npm run build:single   # one file that opens on its own, in dist-single/index.ht
 | ------------ | ------------------------------------------------------------------------------------------- |
 | `core/`      | Main loop, drawing, shared state, saved data, messages between systems                      |
 | `input/`     | Touch stick and keyboard                                                                    |
-| `aircraft/`  | One folder per aircraft: model, paint, moving parts, cockpit, ghost                         |
+| `aircraft/`  | One folder per aircraft: model, paint, moving parts, engine power, cockpit, ghost           |
 | `flight/`    | Free flight (`free.ts`), guided flight (`guided.js`), G-force                               |
 | `geography/` | Real places: height and land cover from map data                                            |
 | `terrain/`   | Ground that sharpens as you approach (`land.ts`), woods, villages, roads and how they're cut into the hills (`cuttings.ts`), bridges, textures |
@@ -58,7 +58,7 @@ To compare results by stretch, give the run `stretches`: its markers' names, and
 
 A run is flown `'free'` or `'guided'`. A free world needs a `route` for the autopilot. A guided one needs a `guide` line with edges.
 
-A world can bring its own `light`. Left out, it gets the canyon's low orange evening. The Mach Loop also puts up its own sky and haze when it's shown, from `weather/valley.ts`, and takes them down when you leave.
+A world can bring its own `light`. Left out, it gets the canyon's low orange evening. Add `beneath`, the colour of the ground, and the jet reflects that world's own sky and ground too. The Mach Loop also puts up its own sky and haze when it's shown, from `weather/valley.ts`, and takes them down when you leave.
 
 For a real place in Great Britain, copy `tools/regions/mach-loop.json`, change the area and the points along the route, and run `tools/prepare_region.py`. The notes at the top say what to download. It finds the way along the valleys, sets a safe height for the autopilot and writes everything the run needs, about 2.5 MB.
 
@@ -73,11 +73,12 @@ Along the valleys of the Mach Loop, the hedges, trees and field shapes are real 
 | How much speed pays, how long the multiplier lasts                                        | Top of `scoring/run.js`                                                         |
 | Pull down to climb, or push                                                               | `PULL_TO_CLIMB` in `flight/guided.js`                                           |
 | When you black out                                                                        | `flight/load.js`                                                                |
+| When the engines light                                                                    | The numbers at the top of `aircraft/f15/power.js`                               |
 | Radio lines                                                                               | `radio` in each run's folder. New words also need recording in its `voices.mp3` |
 
 ### Graphics
 
-The title screen offers three settings. **Auto** draws less when frames run late and works its way back up when they don't. On a touch screen it goes no higher than 1.28×, which an iPhone can hold. **Performance** starts lower, for a steady frame rate. **Quality** is the sharpest, 1.6× on a phone, and never gives way. It judges each flight on its own, not on how the title or the results ran. The rules are in `core/quality.ts`.
+The title screen offers three settings. **Auto** draws less when frames run late and works its way back up when they don't. On a touch screen it goes no higher than 1.28×, which an iPhone can hold. **Performance** starts lower, for a steady frame rate. **Quality** is the sharpest, 1.6× on a phone, and never gives way. It judges each flight on its own, not on how the title or the results ran. If those are slow it takes the frosted glass off them, and leaves it off until you fly. The rules are in `core/quality.ts`.
 
 **Stats** on the title, `P` in flight or `?stats` in the address shows the frame rate, drawing size, draw calls and active effects. Pause or finish a run for a summary of the whole flight. While paused, the picture is drawn about ten times a second (`core/pace.ts`). [Finding stutters](docs/stutter.md) says how to read it. [Sprint 1](docs/sprint-1.md) explains how to test on a phone.
 
@@ -87,14 +88,15 @@ The title screen offers three settings. **Auto** draws less when frames run late
 npm test                               # scoring, saved scores, real heights, houses, roads, cuttings, bridges and trees, frame timing, and the rules above, in a few seconds
 npx playwright install chromium        # once, before the slower checks
 npm run test:play                      # the canyon: simulated pilots must score exactly as they did in the original
-node tests/play/pictures.mjs           # the canyon: 30 pictures, compared with the original pixel by pixel
+node tests/play/pictures.mjs           # the canyon: 30 pictures, compared with the original pixel by pixel, all but the engines' fire
+node tests/play/engines.mjs [out]      # the engines follow power, and nothing glows when they're out. Give a folder to save pictures
 node tests/play/loop.mjs               # the Mach Loop: the autopilot gets round safely, pilots can finish and crash
 node tests/play/ghost.mjs [out]        # the ghost must follow the recorded run. Give a folder to save pictures
 node tests/play/look.mjs out chase:41500   # take pictures anywhere along the loop. PLAIN=1 leaves out the screens and blur
 node tests/play/shimmer.mjs            # how much the distance flickers as you fly, to compare versions. LOW=1 for the ground near the jet
 node tests/play/session.mjs            # every screen, with real taps and keys
 node tests/play/results.mjs [out]      # the Mach Loop's results card, in every case. Give a folder to save pictures
-node tests/play/graphics.mjs           # graphics settings, the read-out, memory after moving between runs, and that every shader is ready before the flight, the ghost's and the cockpit's included
+node tests/play/graphics.mjs           # graphics settings, the read-out, frosted glass, reflections, memory after moving between runs, and that every shader is ready before the flight, the ghost's and the cockpit's included
 node tests/play/places.mjs out         # the same three moments of the Mach Loop, to compare versions
 CONTROL=other/dist-test node tests/play/time.mjs   # how long this version and another take to draw the same places, turn about
 node tests/play/survey.mjs             # the real hedges, trees, woods, roads, field shades and gravel against the map

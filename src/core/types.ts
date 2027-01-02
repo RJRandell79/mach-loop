@@ -77,6 +77,8 @@ export interface Light {
   sky: number;
   ground: number;
   skyPower: number;
+  /** The colour below the horizon in the jet's reflections. Left out, the jet keeps the canyon's reflections, sky and all. */
+  beneath?: number;
 }
 
 /** A place to fly. Everything shared asks this instead of knowing where it is. */
