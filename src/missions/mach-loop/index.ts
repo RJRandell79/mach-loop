@@ -61,7 +61,7 @@ const world: World = {
   route,
   margin: (x, z) => region.margin(x, z),
   // The same low sun, but paler: the canyon's orange turned every green field brown. Cool light from the sky fills the shade
-  light: { sun: 0xffc285, sunPower: 7.2, sky: 0x9db2f0, ground: 0x66703f, skyPower: 1.7 },
+  light: { sun: 0xffc285, sunPower: 7.2, sky: 0x9db2f0, ground: 0x66703f, skyPower: 1.7, beneath: 0x2c3318 },
 
   async build(progress) {
     region = await Region.load(info, heightUrl, coverUrl, { clearings: clearingsUrl, trees: treesUrl });

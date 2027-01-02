@@ -1,7 +1,7 @@
 import meshUrl from './f15.mesh.bin?url';
 import skinUrl from './f15.skin.webp?url';
 import * as THREE from 'three';
-import { env, jetLight } from './paint.js';
+import { jetLight, reflective } from './paint.js';
 import { readBytes } from '../../core/bytes.ts';
 import { TOUCH } from '../../core/device.js';
 import { TAU } from '../../core/math.js';
@@ -131,14 +131,15 @@ export async function loadModel() {
 
   // The model's canopy is painted on, so its white and black areas become tinted, reflective glass here
   const skin = litMaterial(
-    new THREE.MeshStandardMaterial({
-      map,
-      envMap: env,
-      envMapIntensity: 1.15,
-      roughness: 0.5,
-      metalness: 0.18,
-      side: THREE.DoubleSide,
-    }),
+    reflective(
+      new THREE.MeshStandardMaterial({
+        map,
+        envMapIntensity: 1.15,
+        roughness: 0.5,
+        metalness: 0.18,
+        side: THREE.DoubleSide,
+      }),
+    ),
     'eagle',
     {
       uniform: jetLight,
